@@ -1,0 +1,2838 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>মডার্ণ স্পোর্টিং ক্লাব - ফিন্যান্স ম্যানেজমেন্ট</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Icons (Lucide) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Barcode & QR Code -->
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+    <!-- HTML to PDF (Best for Bengali fonts - kept for single receipts & report fallback) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&display=swap');
+        
+        html, body {
+            font-family: 'Tiro Bangla', serif;
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            position: fixed;
+            inset: 0;
+            overscroll-behavior: none;
+            -webkit-text-size-adjust: 100%;
+            touch-action: manipulation;
+        }
+
+        .tab-btn.active { border-bottom: 2px solid #2563eb; color: #2563eb; font-weight: bold; }
+        .hidden { display: none !important; }
+        
+        /* Hide scrollbars on horizontal nav tabs on mobile while keeping scroll functional */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        #pdf-wrapper {
+            position: fixed;
+            top: -10000px;
+            left: -10000px;
+            width: 800px;
+            height: 0;
+            overflow: hidden;
+            z-index: -9999;
+            visibility: hidden;
+            background: white;
+            pointer-events: none;
+        }
+
+        #receipt-template {
+            width: 794px; /* A4 Width */
+            min-height: 1000px;
+            padding: 40px; 
+            background: white; 
+            border: 2px solid #333;
+            margin: 0; 
+            position: relative; 
+            color: black;
+            box-sizing: border-box; 
+        }
+        .receipt-header { text-align: center; margin-bottom: 15px; border-bottom: 2px dashed #ccc; padding-bottom: 10px;}
+        .receipt-title { font-size: 26px; font-weight: bold; color: #1e3a8a; }
+        .receipt-address { font-size: 14px; color: #4b5563; }
+        .qr-placeholder { position: absolute; top: 15px; right: 20px; width: 60px; height: 60px; }
+        .flex-between { display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 15px; }
+        .receipt-body { margin-top: 20px; font-size: 16px; line-height: 1.6; }
+        .signature-area { display: flex; justify-content: space-between; margin-top: 30px; }
+        .sign-box { text-align: center; font-size: 15px;}
+        .sign-img { width: 130px; height: 23px; object-fit: contain; margin-bottom: 2px; border-bottom: 1px solid black; }
+        .barcode-area { text-align: center; margin-top: 20px; }
+        
+        /* Auto-suggestion list */
+        .suggestion-box {
+            position: absolute; background: white; border: 1px solid #ccc; width: 100%; z-index: 30;
+            max-height: 240px; overflow-y: auto; border-radius: 6px; box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+        .suggestion-item { padding: 8px 12px; cursor: pointer; font-size: 14px; }
+        .suggestion-item:hover { background: #f3f4f6; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-3 right-3 left-3 sm:left-auto sm:w-96 z-[10000] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Login Screen (Locked to screen viewport) -->
+    <div id="login-screen" class="fixed inset-0 h-full w-full flex items-center justify-center bg-blue-50 p-4 overflow-y-auto overflow-x-hidden">
+        <div class="bg-white p-6 sm:p-8 rounded-xl shadow-lg w-full max-w-md my-auto">
+            <div class="text-center mb-6">
+                <i data-lucide="shield-check" class="w-14 h-14 sm:w-16 sm:h-16 text-blue-600 mx-auto mb-2"></i>
+                <h2 class="text-xl sm:text-2xl font-bold text-gray-800">মডার্ণ স্পোর্টিং ক্লাব</h2>
+                <p class="text-gray-500 text-sm sm:text-base">অ্যাকাউন্ট ম্যানেজমেন্ট সিস্টেম</p>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">ইউজার আইডি</label>
+                    <input type="text" id="login-username" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2.5 border text-base" placeholder="ইউজার নেম লিখুন">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">পাসওয়ার্ড</label>
+                    <input type="password" id="login-password" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2.5 border text-base" placeholder="পাসওয়ার্ড লিখুন">
+                </div>
+                <button onclick="handleLogin()" class="w-full flex justify-center py-2.5 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none">
+                    লগইন করুন
+                </button>
+                <p id="login-error" class="text-red-500 text-sm text-center hidden">ভুল ক্রেডেনশিয়াল!</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App Layout (Fixed Viewport Fit on Mobile & Desktop) -->
+    <div id="app-screen" class="hidden fixed inset-0 h-full w-full flex flex-col overflow-hidden bg-gray-50">
+        <!-- Header -->
+        <header class="bg-white shadow-sm shrink-0 z-20 w-full">
+            <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+                <div class="flex justify-between items-center h-13 sm:h-16 py-2">
+                    <div class="flex items-center min-w-0">
+                        <i data-lucide="building-2" class="text-blue-600 w-6 h-6 sm:w-8 sm:h-8 mr-2 shrink-0"></i>
+                        <span class="text-base sm:text-xl font-bold text-gray-900 truncate">মডার্ণ স্পোর্টিং ক্লাব</span>
+                    </div>
+                    <div class="flex items-center gap-2 sm:gap-4 shrink-0">
+                        <span id="user-role-display" class="bg-blue-100 text-blue-800 text-xs font-semibold px-2.5 py-0.5 rounded">Admin</span>
+                        <button onclick="logout()" class="text-gray-500 hover:text-red-600 flex items-center gap-1 text-xs sm:text-sm font-medium">
+                            <i data-lucide="log-out" class="w-4 h-4"></i> লগআউট
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <!-- Navigation Tabs -->
+            <div class="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 border-t">
+                <nav class="flex space-x-1 sm:space-x-4 overflow-x-auto no-scrollbar" aria-label="Tabs">
+                    <button onclick="switchTab('income-entry')" class="tab-btn active text-gray-600 py-2.5 sm:py-3 px-2.5 sm:px-3 block text-xs sm:text-sm font-medium whitespace-nowrap shrink-0">আয়ের হিসাব</button>
+                    <button onclick="switchTab('saved-income')" class="tab-btn text-gray-600 py-2.5 sm:py-3 px-2.5 sm:px-3 block text-xs sm:text-sm font-medium whitespace-nowrap shrink-0">SAVED আয়</button>
+                    <button onclick="switchTab('expense-entry')" class="tab-btn text-gray-600 py-2.5 sm:py-3 px-2.5 sm:px-3 block text-xs sm:text-sm font-medium whitespace-nowrap shrink-0">ব্যায়ের হিসাব</button>
+                    <button onclick="switchTab('saved-expense')" class="tab-btn text-gray-600 py-2.5 sm:py-3 px-2.5 sm:px-3 block text-xs sm:text-sm font-medium whitespace-nowrap shrink-0">SAVED ব্যায়</button>
+                    <button onclick="switchTab('dashboard')" class="tab-btn text-gray-600 py-2.5 sm:py-3 px-2.5 sm:px-3 block text-xs sm:text-sm font-medium whitespace-nowrap shrink-0">রিপোর্ট ও ড্যাশবোর্ড</button>
+                    <button id="nav-settings" onclick="switchTab('settings')" class="tab-btn text-gray-600 py-2.5 sm:py-3 px-2.5 sm:px-3 block text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 hidden">সেটিংস</button>
+                </nav>
+            </div>
+        </header>
+
+        <!-- Main Content Area (Independently scrollable inside fixed shell) -->
+        <main class="flex-1 max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-3 sm:py-6 w-full overflow-y-auto overflow-x-hidden relative overscroll-contain">
+            
+            <!-- 1. আয়ের হিসাব (Income Entry) -->
+            <div id="tab-income-entry" class="tab-content">
+                <div class="bg-white rounded-lg shadow p-4 sm:p-6 max-w-2xl mx-auto">
+                    <h3 class="text-base sm:text-lg font-medium text-gray-900 mb-3 sm:mb-4 border-b pb-2">নতুন আয় এন্ট্রি</h3>
+                    <div class="grid grid-cols-1 gap-3.5 sm:gap-4">
+                        <div class="grid grid-cols-2 gap-3 sm:gap-4">
+                            <div>
+                                <label class="block text-xs sm:text-sm font-medium text-gray-700">ফাইন্যান্সিয়াল ইয়ার</label>
+                                <input type="text" id="inc-fy" readonly class="mt-1 block w-full bg-gray-100 border-gray-300 rounded-md shadow-sm p-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs sm:text-sm font-medium text-gray-700">তারিখ</label>
+                                <input type="date" id="inc-date" onchange="updateCustomFY('inc-date', 'inc-fy')" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border text-sm">
+                            </div>
+                        </div>
+                        <div class="relative">
+                            <label class="block text-xs sm:text-sm font-medium text-gray-700">প্রদানকারীর নাম (Donor) <span class="text-[11px] text-blue-600 font-normal">(বাংলা বা English লিখুন)</span></label>
+                            <input type="text" id="inc-donor" onkeyup="handleTranslationSuggest(this, 'donor-suggestions')" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 p-2 border text-sm" autocomplete="off" placeholder="e.g. Sagar Sarkar | সাগর সরকার">
+                            <div id="donor-suggestions" class="suggestion-box hidden"></div>
+                        </div>
+                        <div class="relative">
+                            <div class="flex justify-between items-center">
+                                <label class="block text-xs sm:text-sm font-medium text-gray-700">কোন খাতে দান (Category) <span class="text-[11px] text-green-700 font-normal">(একবার সিলেক্ট করলে স্থির থাকবে)</span></label>
+                                <button type="button" onclick="resetCategoryField('inc-category', 'inc-cat-suggestions', 'income')" class="text-xs text-blue-600 hover:underline">খাত পরিবর্তন / ক্লিয়ার</button>
+                            </div>
+                            <input type="text" id="inc-category" onkeyup="handleTranslationSuggest(this, 'inc-cat-suggestions')" onclick="showDefaultCategories(this, 'inc-cat-suggestions', 'income')" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 p-2 border text-sm bg-green-50/40 font-medium" autocomplete="off" placeholder="Type or click for options">
+                            <div id="inc-cat-suggestions" class="suggestion-box hidden"></div>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-3 sm:gap-4 bg-blue-50 p-3 rounded border border-blue-100">
+                            <div>
+                                <label class="block text-xs sm:text-sm font-medium text-gray-700">পেমেন্ট পদ্ধতি</label>
+                                <select id="inc-pay-mode" onchange="toggleAccountField()" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 p-2 border text-sm">
+                                    <option value="Cash">ক্যাশ (Cash)</option>
+                                    <option value="Online">অনলাইন (Online)</option>
+                                </select>
+                            </div>
+                            <div id="account-field-container" class="hidden">
+                                <label class="block text-xs sm:text-sm font-medium text-gray-700">কোন অ্যাকাউন্ট?</label>
+                                <input type="text" id="inc-account" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 p-2 border text-sm" placeholder="e.g. SBI / PhonePe">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs sm:text-sm font-medium text-gray-700">টাকার পরিমান</label>
+                            <input type="number" id="inc-amount" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 p-2 border text-sm" placeholder="e.g. 5000">
+                        </div>
+                        <div>
+                            <label class="block text-xs sm:text-sm font-medium text-gray-700">মন্তব্য (যদি থাকে)</label>
+                            <input type="text" id="inc-remarks" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 p-2 border text-sm">
+                        </div>
+                        <div class="flex gap-3 sm:gap-4 mt-2">
+                            <button onclick="saveIncome()" class="flex-1 bg-green-600 text-white py-2.5 px-3 rounded-md hover:bg-green-700 font-medium flex justify-center items-center gap-2 text-sm">
+                                <i data-lucide="save" class="w-4 h-4"></i> SAVE & DOWNLOAD SLIP
+                            </button>
+                            <button onclick="clearForm('income')" class="w-28 sm:w-36 bg-gray-200 text-gray-800 py-2.5 px-3 rounded-md hover:bg-gray-300 font-medium text-sm">CLEAR</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. SAVED আয় -->
+            <div id="tab-saved-income" class="tab-content hidden">
+                <div class="bg-white rounded-lg shadow overflow-hidden">
+                    <div class="p-3 sm:p-4 border-b flex flex-wrap justify-between items-center gap-2 bg-gray-50">
+                        <h3 class="text-base sm:text-lg font-medium">আয়ের তালিকা</h3>
+                        <div class="relative flex-1 sm:flex-initial max-w-xs">
+                            <input type="text" id="search-income" onkeyup="renderIncomeTable()" placeholder="Search by any key..." class="w-full border rounded-md pl-8 pr-3 py-1.5 text-sm focus:ring-blue-500 focus:border-blue-500">
+                            <i data-lucide="search" class="w-4 h-4 absolute left-2.5 top-2.5 text-gray-400"></i>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">রিসিপ্ট নং & তারিখ</th>
+                                    <th class="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">দাতার নাম</th>
+                                    <th class="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">কোন খাতে</th>
+                                    <th class="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">পরিমাণ (₹)</th>
+                                    <th class="px-3 sm:px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="income-table-body" class="bg-white divide-y divide-gray-200">
+                                <!-- Rendered via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <!-- Pagination -->
+                    <div class="bg-white px-3 sm:px-6 py-3 border-t border-gray-200 flex flex-wrap justify-between items-center gap-2" id="income-pagination">
+                        <!-- JS renders this -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. ব্যায়ের হিসাব (Expense Entry) -->
+            <div id="tab-expense-entry" class="tab-content hidden">
+                <div class="bg-white rounded-lg shadow p-4 sm:p-6 max-w-2xl mx-auto">
+                    <h3 class="text-base sm:text-lg font-medium text-gray-900 mb-3 sm:mb-4 border-b pb-2">নতুন ব্যায় এন্ট্রি</h3>
+                    <div class="grid grid-cols-1 gap-3.5 sm:gap-4">
+                        <div class="grid grid-cols-2 gap-3 sm:gap-4">
+                            <div>
+                                <label class="block text-xs sm:text-sm font-medium text-gray-700">ফাইন্যান্সিয়াল ইয়ার</label>
+                                <input type="text" id="exp-fy" readonly class="mt-1 block w-full bg-gray-100 border-gray-300 rounded-md shadow-sm p-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs sm:text-sm font-medium text-gray-700">তারিখ</label>
+                                <input type="date" id="exp-date" onchange="updateCustomFY('exp-date', 'exp-fy')" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border text-sm">
+                            </div>
+                        </div>
+                        <div class="relative">
+                            <label class="block text-xs sm:text-sm font-medium text-gray-700">খরচের কারণ (Reason) <span class="text-[11px] text-blue-600 font-normal">(বাংলা বা English লিখুন)</span></label>
+                            <input type="text" id="exp-reason" onkeyup="handleTranslationSuggest(this, 'exp-reason-suggestions')" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 p-2 border text-sm" autocomplete="off" placeholder="Type for phonetics...">
+                            <div id="exp-reason-suggestions" class="suggestion-box hidden"></div>
+                        </div>
+                        <div class="relative">
+                            <div class="flex justify-between items-center">
+                                <label class="block text-xs sm:text-sm font-medium text-gray-700">কোন খাতে খরচ (Category) <span class="text-[11px] text-red-700 font-normal">(একবার সিলেক্ট করলে স্থির থাকবে)</span></label>
+                                <button type="button" onclick="resetCategoryField('exp-category', 'exp-cat-suggestions', 'expense')" class="text-xs text-blue-600 hover:underline">খাত পরিবর্তন / ক্লিয়ার</button>
+                            </div>
+                            <input type="text" id="exp-category" onkeyup="handleTranslationSuggest(this, 'exp-cat-suggestions')" onclick="showDefaultCategories(this, 'exp-cat-suggestions', 'expense')" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 p-2 border text-sm bg-red-50/40 font-medium" autocomplete="off" placeholder="Type or click for options">
+                            <div id="exp-cat-suggestions" class="suggestion-box hidden"></div>
+                        </div>
+                        <div>
+                            <label class="block text-xs sm:text-sm font-medium text-gray-700">টাকার পরিমান</label>
+                            <input type="number" id="exp-amount" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 p-2 border text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs sm:text-sm font-medium text-gray-700">মন্তব্য (যদি থাকে)</label>
+                            <input type="text" id="exp-remarks" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 p-2 border text-sm">
+                        </div>
+                        
+                        <!-- Image Upload Area -->
+                        <div class="border-2 border-dashed border-gray-300 rounded-md p-3 sm:p-4 mt-1 bg-gray-50 relative">
+                            <label class="block text-xs sm:text-sm font-medium text-gray-700 mb-2">বিলের ছবি আপলোড করুন</label>
+                            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                                <label class="cursor-pointer bg-blue-100 text-blue-800 py-2 px-3 rounded-md hover:bg-blue-200 flex items-center gap-1.5 transition-colors border border-blue-300 shadow-sm text-xs sm:text-sm font-bold">
+                                    <i data-lucide="camera" class="w-4 h-4"></i> ক্যামেরা দিয়ে তুলুন
+                                    <input type="file" id="exp-image-cam" accept="image/*" capture="environment" class="hidden" onchange="handleImageSelect(event)">
+                                </label>
+                                <label class="cursor-pointer bg-green-100 text-green-800 py-2 px-3 rounded-md hover:bg-green-200 flex items-center gap-1.5 transition-colors border border-green-300 shadow-sm text-xs sm:text-sm font-bold">
+                                    <i data-lucide="image" class="w-4 h-4"></i> গ্যালারি থেকে নিন
+                                    <input type="file" id="exp-image-file" accept="image/*" class="hidden" onchange="handleImageSelect(event)">
+                                </label>
+                                <span id="img-status" class="text-xs sm:text-sm text-gray-600 font-medium w-full mt-1">কোনো ছবি নেই</span>
+                            </div>
+                            
+                            <div id="img-preview-container" class="hidden mt-3 relative inline-block">
+                                <img id="exp-img-preview" src="" class="max-h-28 rounded border shadow-sm">
+                                <button onclick="removeImage()" class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 shadow">
+                                    <i data-lucide="x" class="w-4 h-4"></i>
+                                </button>
+                                <p class="text-xs text-green-600 mt-1"><i data-lucide="check-circle-2" class="w-3 h-3 inline"></i> Compressed & Ready (300KB>)</p>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-3 sm:gap-4 mt-2">
+                            <button onclick="saveExpense()" class="flex-1 bg-red-600 text-white py-2.5 px-3 rounded-md hover:bg-red-700 font-medium flex justify-center items-center gap-2 text-sm">
+                                <i data-lucide="save" class="w-4 h-4"></i> SAVE EXPENSE
+                            </button>
+                            <button onclick="clearForm('expense')" class="w-28 sm:w-36 bg-gray-200 text-gray-800 py-2.5 px-3 rounded-md hover:bg-gray-300 font-medium text-sm">CLEAR</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. SAVED ব্যায় -->
+            <div id="tab-saved-expense" class="tab-content hidden">
+                <div class="bg-white rounded-lg shadow overflow-hidden">
+                    <div class="p-3 sm:p-4 border-b flex flex-wrap justify-between items-center gap-2 bg-gray-50">
+                        <h3 class="text-base sm:text-lg font-medium">ব্যায়ের তালিকা</h3>
+                        <div class="relative flex-1 sm:flex-initial max-w-xs">
+                            <input type="text" id="search-expense" onkeyup="renderExpenseTable()" placeholder="Search by any key..." class="w-full border rounded-md pl-8 pr-3 py-1.5 text-sm focus:ring-blue-500 focus:border-blue-500">
+                            <i data-lucide="search" class="w-4 h-4 absolute left-2.5 top-2.5 text-gray-400"></i>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">তারিখ</th>
+                                    <th class="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ব্যায়ের কারণ</th>
+                                    <th class="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">খাত</th>
+                                    <th class="px-3 sm:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">পরিমাণ (₹)</th>
+                                    <th class="px-3 sm:px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">বিল</th>
+                                    <th class="px-3 sm:px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="expense-table-body" class="bg-white divide-y divide-gray-200">
+                                <!-- Rendered via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <!-- Pagination -->
+                    <div class="bg-white px-3 sm:px-6 py-3 border-t border-gray-200 flex flex-wrap justify-between items-center gap-2" id="expense-pagination"></div>
+                </div>
+            </div>
+
+            <!-- 5. রিপোর্ট ও ড্যাশবোর্ড -->
+            <div id="tab-dashboard" class="tab-content hidden">
+                <div class="grid grid-cols-3 gap-2.5 sm:gap-6 mb-4 sm:mb-6">
+                    <div class="bg-green-100 p-3 sm:p-6 rounded-lg shadow-sm border border-green-200">
+                        <h4 class="text-green-800 text-xs sm:text-base font-medium">মোট আয়</h4>
+                        <p class="text-lg sm:text-3xl font-bold text-green-600 mt-1 sm:mt-2" id="dash-total-income">₹ 0</p>
+                    </div>
+                    <div class="bg-red-100 p-3 sm:p-6 rounded-lg shadow-sm border border-red-200">
+                        <h4 class="text-red-800 text-xs sm:text-base font-medium">মোট ব্যায়</h4>
+                        <p class="text-lg sm:text-3xl font-bold text-red-600 mt-1 sm:mt-2" id="dash-total-expense">₹ 0</p>
+                    </div>
+                    <div class="bg-blue-100 p-3 sm:p-6 rounded-lg shadow-sm border border-blue-200">
+                        <h4 class="text-blue-800 text-xs sm:text-base font-medium">বর্তমান ব্যালেন্স</h4>
+                        <p class="text-lg sm:text-3xl font-bold text-blue-600 mt-1 sm:mt-2" id="dash-balance">₹ 0</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 sm:p-6 rounded-lg shadow">
+                    <h3 class="text-base sm:text-lg font-medium mb-3 sm:mb-4">বিস্তারিত রিপোর্ট ও প্রোজেক্ট ব্যালেন্স শিট জেনারেট করুন</h3>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 items-end mb-4">
+                        <div>
+                            <label class="block text-xs sm:text-sm text-gray-600">From Date</label>
+                            <input type="date" id="report-start" class="border rounded p-2 w-full text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs sm:text-sm text-gray-600">To Date</label>
+                            <input type="date" id="report-end" class="border rounded p-2 w-full text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs sm:text-sm text-gray-600">রিপোর্টের ধরন</label>
+                            <select id="report-type" onchange="updateReportCategoryOptions()" class="border rounded p-2 w-full text-sm">
+                                <option value="all">আয় ও ব্যয় (Balance Sheet + Details)</option>
+                                <option value="project_wise">Project-wise (আলাদা ব্যালেন্স শিট + Details)</option>
+                                <option value="income">শুধুমাত্র আয়</option>
+                                <option value="expense">শুধুমাত্র ব্যয়</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs sm:text-sm text-gray-600">আয়/ব্যায়ের খাত বা প্রোজেক্ট</label>
+                            <select id="report-category" class="border rounded p-2 w-full text-sm">
+                                <option value="all">সব খাত (All Categories)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- REPORT COLUMN FILTERS -->
+                    <div class="p-3 sm:p-4 border rounded bg-gray-50 mb-4 mt-3">
+                        <h4 class="text-xs sm:text-sm font-bold text-gray-700 mb-2">রিপোর্টে যে কলামগুলো দেখতে চান নির্বাচন করুন:</h4>
+                        
+                        <div class="mb-3">
+                            <span class="text-xs font-semibold text-blue-600 block mb-1">আয়ের কলাম (Income):</span>
+                            <div class="flex flex-wrap gap-3 sm:gap-4 text-xs sm:text-sm text-gray-700">
+                                <label class="flex items-center gap-1"><input type="checkbox" id="col-inc-id-date" checked> Receipt No. & Date</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" id="col-inc-donor" checked> দাতার নাম</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" id="col-inc-cat" checked> আয়ের খাত</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" id="col-inc-amt" checked> অর্থের পরিমান</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" id="col-inc-remark" checked> Remarks</label>
+                            </div>
+                        </div>
+
+                        <div>
+                            <span class="text-xs font-semibold text-red-600 block mb-1">ব্যয়ের কলাম (Expense):</span>
+                            <div class="flex flex-wrap gap-3 sm:gap-4 text-xs sm:text-sm text-gray-700">
+                                <label class="flex items-center gap-1"><input type="checkbox" id="col-exp-id-date" checked> Ref No. & Date</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" id="col-exp-reason" checked> ব্যয়ের কারণ</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" id="col-exp-cat" checked> প্রোজেক্ট বা খাত</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" id="col-exp-amt" checked> ব্যয়ের পরিমান</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" id="col-exp-remark" checked> Remarks</label>
+                                <label class="flex items-center gap-1"><input type="checkbox" id="col-exp-bill" checked> View Bill</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-3">
+                        <button onclick="updateReportCategoryOptions(true)" class="text-xs sm:text-sm bg-gray-200 text-gray-800 px-3 py-2 rounded hover:bg-gray-300 flex items-center gap-1">
+                            <i data-lucide="refresh-cw" class="w-4 h-4 inline"></i> ক্যাটাগরি লোড করুন
+                        </button>
+                        <button onclick="generateDetailedReport()" class="bg-indigo-600 text-white px-5 py-2 rounded flex items-center gap-2 hover:bg-indigo-700 font-medium text-xs sm:text-sm">
+                            <i data-lucide="file-text" class="w-4 h-4"></i> Text-PDF জেনারেট করুন
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 6. সেটিংস (Admin Only) -->
+            <div id="tab-settings" class="tab-content hidden">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                    <!-- Categories -->
+                    <div class="bg-white p-4 sm:p-6 rounded-lg shadow">
+                        <h3 class="text-base sm:text-lg font-medium mb-4 flex items-center gap-2"><i data-lucide="list"></i> খাত ও প্রোজেক্ট পরিচালনা</h3>
+                        
+                        <div class="mb-6">
+                            <h4 class="text-sm font-semibold text-gray-600 mb-2">আয়ের খাত</h4>
+                            <div class="flex gap-2 mb-2 relative">
+                                <input type="text" id="new-inc-cat" onkeyup="handleTranslationSuggest(this, 'set-inc-cat-suggestions')" class="border rounded px-2 py-1.5 flex-1 text-sm" placeholder="নতুন আয়ের খাত (বাংলা বা English)">
+                                <button onclick="addCategory('income')" class="bg-blue-600 text-white px-3 py-1.5 rounded text-sm">+</button>
+                                <div id="set-inc-cat-suggestions" class="suggestion-box hidden top-10"></div>
+                            </div>
+                            <ul id="settings-inc-cat-list" class="text-sm space-y-1 max-h-40 overflow-y-auto"></ul>
+                        </div>
+
+                        <div>
+                            <h4 class="text-sm font-semibold text-gray-600 mb-2">ব্যায়ের খাত</h4>
+                            <div class="flex gap-2 mb-2 relative">
+                                <input type="text" id="new-exp-cat" onkeyup="handleTranslationSuggest(this, 'set-exp-cat-suggestions')" class="border rounded px-2 py-1.5 flex-1 text-sm" placeholder="নতুন ব্যায়ের খাত (বাংলা বা English)">
+                                <button onclick="addCategory('expense')" class="bg-red-600 text-white px-3 py-1.5 rounded text-sm">+</button>
+                                <div id="set-exp-cat-suggestions" class="suggestion-box hidden top-10"></div>
+                            </div>
+                            <ul id="settings-exp-cat-list" class="text-sm space-y-1 max-h-40 overflow-y-auto"></ul>
+                        </div>
+                    </div>
+
+                    <!-- Signatories -->
+                    <div class="bg-white p-4 sm:p-6 rounded-lg shadow">
+                        <h3 class="text-base sm:text-lg font-medium mb-4 flex items-center gap-2"><i data-lucide="pen-tool"></i> স্বাক্ষরকারী পরিচালনা (Signatory)</h3>
+                        <div class="bg-gray-50 p-4 rounded border mb-4">
+                            <input type="text" id="sig-name" placeholder="নাম" class="w-full border rounded p-2 mb-2 text-sm">
+                            <input type="text" id="sig-desig" placeholder="Designation (e.g. Secretary / Treasurer)" class="w-full border rounded p-2 mb-2 text-sm">
+                            <label class="block text-xs text-gray-500 mb-1">স্বাক্ষর আপলোড (অটোমেটিক 100x50 resize হবে)</label>
+                            <input type="file" id="sig-file" accept="image/*" onchange="handleSignatureUpload(event)" class="w-full text-sm mb-2">
+                            <img id="sig-preview-temp" class="hidden h-12 border bg-white mb-2">
+                            <button onclick="saveSignatory()" class="w-full bg-gray-800 text-white py-2 rounded text-sm">সংযোজন করুন</button>
+                        </div>
+                        <div id="signatories-list" class="space-y-3">
+                            <!-- JS Populated -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <!-- Edit/View Modal Generic Container -->
+    <div id="action-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-3 sm:p-4">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90dvh]">
+            <div class="px-4 sm:px-6 py-3 sm:py-4 border-b flex justify-between items-center bg-gray-50 shrink-0">
+                <h3 id="modal-title" class="text-base sm:text-lg font-semibold">Edit Data</h3>
+                <button onclick="closeModal()" class="text-gray-500 hover:text-gray-700"><i data-lucide="x"></i></button>
+            </div>
+            <div id="modal-content" class="p-4 sm:p-6 overflow-y-auto flex-1"></div>
+            <div id="modal-footer" class="px-4 sm:px-6 py-3 border-t bg-gray-50 flex justify-end gap-3 shrink-0">
+                <button onclick="closeModal()" class="px-4 py-2 bg-gray-200 rounded text-gray-800 text-sm">Cancel</button>
+                <button id="modal-save-btn" class="px-4 py-2 bg-blue-600 rounded text-white text-sm hidden">Update</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden Offscreen PDF Render Area -->
+    <div id="pdf-wrapper">
+        <div id="receipt-render-area" style="width: 800px; padding: 20px; background: white;">
+            <div id="receipt-template">
+                <div class="receipt-header">
+                    <div class="receipt-title">ইটিন্ডা রোড ধলতিথা মডার্ণ স্পোর্টিং ক্লাব</div>
+                    <div class="receipt-address">গভঃ রেজিঃ নং-S0035658,ইটিন্ডা রোড, ধলতিথা, বসিরহাট, উত্তর ২৪ পরগণা, পিন-৭৪৩৪১২</div>
+                    <div style="text-align: center; font-weight: bold; margin-top: 8px; font-size: 16px; border: 1px solid black; display: inline-block; padding: 2px 10px; border-radius: 5px; background: #f3f4f6;">ক্যাশ রিসিপ্ট মেমো</div>
+                    <canvas id="receipt-qr" class="qr-placeholder"></canvas>
+                </div>
+                
+                <div class="flex-between" style="font-weight: bold;">
+                    <div>রিসিপ্ট নং: <span id="pr-receipt-no">MSC/2023-24/001</span></div>
+                    <div>তারিখ: <span id="pr-date">12/10/2023</span></div>
+                </div>
+
+                <div class="receipt-body">
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <tr><td style="width: 180px;">দাতার নাম</td><td>: <strong id="pr-donor"></strong></td></tr>
+                        <tr><td>কোন খাতে দান</td><td>: <span id="pr-category"></span></td></tr>
+                        <tr><td>টাকার পরিমাণ (সংখ্যায়)</td><td>: <strong style="font-size: 20px;">₹ <span id="pr-amount-num"></span>/-</strong></td></tr>
+                        <tr><td>টাকার পরিমাণ (কথায়)</td><td>: <span id="pr-amount-words"></span> মাত্র</td></tr>
+                        <tr><td style="padding-top: 5px;">পেমেন্ট পদ্ধতি</td><td style="padding-top: 5px; font-weight: bold;">: <span id="pr-payment-mode"></span> <span id="pr-account-name" style="font-size: 14px; color: #555;"></span></td></tr>
+                    </table>
+                </div>
+
+                <div class="barcode-area"><svg id="receipt-barcode"></svg></div>
+
+                <div class="signature-area">
+                    <div class="sign-box" id="pr-sec-sign-area">
+                        <div style="border-top: 1px solid black; padding-top: 5px;">Secretary Signature</div>
+                    </div>
+                    <div class="sign-box" id="pr-tre-sign-area">
+                        <div style="border-top: 1px solid black; padding-top: 5px;">Treasurer Signature</div>
+                    </div>
+                </div>
+               
+                <div style="text-align: center; font-size: 10px; color: gray; margin-top: 25px; margin-bottom: 10px;">
+                    [System Generated Slip already signed no need signature-সফটওয়্যারটি নকশা,নির্মান,উৎস ও পরিচর্যায় © মডার্ণ স্পোর্টিং ক্লাব ]
+                </div>
+            </div>
+        </div>
+        <div id="report-pdf-render-area" style="width: 794px; background: white;"></div>
+    </div>
+
+
+    <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+    <script>
+        const State = {
+            currentUser: null, 
+            currentTab: 'income-entry',
+            fy: '',
+            incomeCat: ['মাসিক চাঁদা', 'টুর্নামেন্ট অনুদান', 'পূজা ডোনেশন', 'অন্যান্য'],
+            expenseCat: ['ইলেকট্রিক বিল', 'মাঠ সংস্কার', 'টুর্নামেন্ট খরচ', 'চা/জলখাবার', 'অন্যান্য'],
+            signatories: [],
+            incomeData: [],
+            expenseData: [],
+            incPage: 0,
+            expPage: 0,
+            rowsPerPage: 50,
+            tempBase64Image: null,
+            lastIncomeCategory: '',
+            lastExpenseCategory: ''
+        };
+
+        // 🌟 GOOGLE SHEET WEB APP URL & TRANSLATION APIS
+        const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzhostFDUTw6fNCBYNQHMw6ukE_J4QXCkEVW1DCxaeMmdhKrZoNAkgormyfUnDq--EB/exec";
+        const GOOGLE_INPUT_TOOLS_URL = "https://inputtools.google.com/request";
+        const GOOGLE_TRANSLATE_URL = "https://translate.googleapis.com/translate_a/single";
+
+        // Safe LocalStorage Helpers
+        function safeGetStorage(key) {
+            try { return localStorage.getItem(key); } catch (e) { return null; }
+        }
+        function safeSetStorage(key, val) {
+            try { localStorage.setItem(key, val); } catch (e) {}
+        }
+
+        // In-Page Toast Notification (Replaces blocking alert())
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const bgClass = type === 'error' ? 'bg-red-600' : (type === 'success' ? 'bg-green-600' : 'bg-blue-700');
+            toast.className = `${bgClass} text-white px-4 py-3 rounded-lg shadow-lg text-sm font-medium flex items-center justify-between gap-2 pointer-events-auto transition-all duration-300`;
+            toast.innerHTML = `<span>${message}</span><button onclick="this.parentElement.remove()" class="text-white/80 hover:text-white font-bold px-1">✕</button>`;
+            container.appendChild(toast);
+            setTimeout(() => { if (toast.parentNode) toast.remove(); }, 3500);
+        }
+
+        // In-Page Confirmation Dialog (Replaces blocking confirm())
+        function showConfirmModal(message, onConfirm, title = "নিশ্চিতকরণ (Confirmation)") {
+            const html = `
+                <div class="text-center py-2">
+                    <i data-lucide="alert-triangle" class="w-12 h-12 text-amber-500 mx-auto mb-3"></i>
+                    <p class="text-gray-800 font-medium mb-6">${message}</p>
+                    <div class="flex justify-center gap-3">
+                        <button id="confirm-yes-btn" class="bg-red-600 text-white px-5 py-2 rounded shadow hover:bg-red-700 text-sm font-medium">হ্যাঁ, নিশ্চিত (Yes)</button>
+                        <button onclick="closeModal()" class="bg-gray-200 text-gray-800 px-5 py-2 rounded hover:bg-gray-300 text-sm font-medium">বাতিল (Cancel)</button>
+                    </div>
+                </div>
+            `;
+            showModal(title, html, null);
+            const yesBtn = document.getElementById('confirm-yes-btn');
+            if (yesBtn) {
+                yesBtn.onclick = () => {
+                    closeModal();
+                    if (typeof onConfirm === 'function') onConfirm();
+                };
+            }
+            setTimeout(() => { if (window.lucide) lucide.createIcons(); }, 10);
+        }
+
+        lucide.createIcons();
+
+        window.onload = () => {
+            calculateFY();
+            mockData();
+            syncCategoriesFromData();
+            populateSelects();
+            restorePersistedCategories();
+            updateReportCategoryOptions();
+            fetchDataFromBackend();
+        };
+
+        function calculateFY() {
+            const today = new Date();
+            let year = today.getFullYear();
+            let nextYear = year + 1;
+            if (today.getMonth() < 3) { 
+                year = year - 1;
+                nextYear = year + 1;
+            }
+            State.fy = `${year}-${nextYear.toString().slice(-2)}`;
+            document.getElementById('inc-fy').value = State.fy;
+            document.getElementById('exp-fy').value = State.fy;
+            
+            const dateStr = today.toISOString().split('T')[0];
+            document.getElementById('inc-date').value = dateStr;
+            document.getElementById('exp-date').value = dateStr;
+        }
+
+        window.mockData = function() {
+            const savedIncome = safeGetStorage('msc_local_income');
+            const savedExpense = safeGetStorage('msc_local_expense');
+            const savedSigns = safeGetStorage('msc_local_signs');
+            const savedIncCat = safeGetStorage('msc_local_inc_cat');
+            const savedExpCat = safeGetStorage('msc_local_exp_cat');
+            const lastIncCat = safeGetStorage('msc_last_inc_cat');
+            const lastExpCat = safeGetStorage('msc_last_exp_cat');
+
+            if(savedIncome) { try { State.incomeData = JSON.parse(savedIncome); } catch(e){} }
+            if(savedExpense) { try { State.expenseData = JSON.parse(savedExpense); } catch(e){} }
+            if(savedSigns) { try { State.signatories = JSON.parse(savedSigns); } catch(e){} }
+            if(savedIncCat) { try { State.incomeCat = JSON.parse(savedIncCat); } catch(e){} }
+            if(savedExpCat) { try { State.expenseCat = JSON.parse(savedExpCat); } catch(e){} }
+            if(lastIncCat) State.lastIncomeCategory = lastIncCat;
+            if(lastExpCat) State.lastExpenseCategory = lastExpCat;
+        };
+
+        // Ensure all categories present in saved data are merged into State.incomeCat & State.expenseCat
+        function syncCategoriesFromData() {
+            const incSet = new Set(State.incomeCat.filter(Boolean));
+            const expSet = new Set(State.expenseCat.filter(Boolean));
+
+            (State.incomeData || []).forEach(d => {
+                if (d && d.category && String(d.category).trim()) {
+                    incSet.add(String(d.category).trim());
+                }
+            });
+            (State.expenseData || []).forEach(d => {
+                if (d && d.category && String(d.category).trim()) {
+                    expSet.add(String(d.category).trim());
+                }
+            });
+
+            State.incomeCat = Array.from(incSet);
+            State.expenseCat = Array.from(expSet);
+            safeSetStorage('msc_local_inc_cat', JSON.stringify(State.incomeCat));
+            safeSetStorage('msc_local_exp_cat', JSON.stringify(State.expenseCat));
+        }
+
+        function restorePersistedCategories() {
+            const incInput = document.getElementById('inc-category');
+            const expInput = document.getElementById('exp-category');
+            if (incInput && State.lastIncomeCategory && !incInput.value) {
+                incInput.value = State.lastIncomeCategory;
+            }
+            if (expInput && State.lastExpenseCategory && !expInput.value) {
+                expInput.value = State.lastExpenseCategory;
+            }
+        }
+
+        function resetCategoryField(inputId, boxId, type) {
+            const inputEl = document.getElementById(inputId);
+            if (!inputEl) return;
+            inputEl.value = '';
+            if (type === 'income') {
+                State.lastIncomeCategory = '';
+                safeSetStorage('msc_last_inc_cat', '');
+            } else {
+                State.lastExpenseCategory = '';
+                safeSetStorage('msc_last_exp_cat', '');
+            }
+            inputEl.focus();
+            showDefaultCategories(inputEl, boxId, type, true);
+        }
+
+        function handleLogin() {
+            const u = document.getElementById('login-username').value.trim().toLowerCase();
+            const p = document.getElementById('login-password').value.trim();
+            const err = document.getElementById('login-error');
+
+            if (u === 'admin' && p === '1234') {
+                State.currentUser = 'admin';
+                err.classList.add('hidden');
+                finishLogin();
+            } else if (u === 'member' && p === '1234') {
+                State.currentUser = 'member';
+                err.classList.add('hidden');
+                finishLogin();
+            } else {
+                err.classList.remove('hidden');
+            }
+        }
+
+        function finishLogin() {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('app-screen').classList.remove('hidden');
+            
+            const roleDisplay = document.getElementById('user-role-display');
+            roleDisplay.textContent = State.currentUser.toUpperCase();
+            
+            if (State.currentUser === 'admin') {
+                document.getElementById('nav-settings').classList.remove('hidden');
+                roleDisplay.className = "bg-red-100 text-red-800 text-xs font-semibold px-2.5 py-0.5 rounded";
+            } else {
+                document.getElementById('nav-settings').classList.add('hidden');
+                roleDisplay.className = "bg-green-100 text-green-800 text-xs font-semibold px-2.5 py-0.5 rounded";
+            }
+            
+            restorePersistedCategories();
+            switchTab('income-entry');
+            updateDashboard();
+            updateReportCategoryOptions();
+        }
+
+        function logout() {
+            State.currentUser = null;
+            document.getElementById('app-screen').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+            document.getElementById('login-username').value = '';
+            document.getElementById('login-password').value = '';
+        }
+
+        function switchTab(tabId) {
+            State.currentTab = tabId;
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            document.querySelectorAll(`[onclick="switchTab('${tabId}')"]`).forEach(el => el.classList.add('active'));
+
+            if(tabId === 'income-entry' || tabId === 'expense-entry') restorePersistedCategories();
+            if(tabId === 'saved-income') renderIncomeTable();
+            if(tabId === 'saved-expense') renderExpenseTable();
+            if(tabId === 'settings') renderSettings();
+            if(tabId === 'dashboard') {
+                updateDashboard();
+                updateReportCategoryOptions();
+            }
+        }
+
+        // ==================== BENGALI <-> ENGLISH GOOGLE API & MAPPING FUNCTIONS ====================
+        const BILINGUAL_PAIRS = [
+            // Club Categories & Projects
+            ['Monthly Subscription', 'মাসিক চাঁদা'],
+            ['Tournament Donation', 'টুর্নামেন্ট অনুদান'],
+            ['Puja Donation', 'পূজা ডোনেশন'],
+            ['Electric Bill', 'ইলেকট্রিক বিল'],
+            ['Ground Maintenance', 'মাঠ সংস্কার'],
+            ['Tournament Expense', 'টুর্নামেন্ট খরচ'],
+            ['Tea & Snacks', 'চা/জলখাবার'],
+            ['Annual Sports', 'বার্ষিক ক্রীড়া প্রতিযোগিতা'],
+            ['Cultural Program', 'সাংস্কৃতিক অনুষ্ঠান'],
+            ['Blood Donation Camp', 'রক্তদান শিবির'],
+            ['Eye Treatment Camp', 'চক্ষু পরীক্ষা শিবির'],
+            ['Drawing Competition', 'বসে আঁকো প্রতিযোগিতা'],
+            ['Saraswati Puja', 'সরস্বতী পূজা'],
+            ['Kali Puja', 'কালী পূজা'],
+            ['Durga Puja', 'দুর্গা পূজা'],
+            ['Basanti Puja', 'বাসন্তী পূজা'],
+            ['Football Tournament', 'ফুটবল টুর্নামেন্ট'],
+            ['Cricket Tournament', 'ক্রিকেট টুর্নামেন্ট'],
+            ['Club Maintenance', 'ক্লাব সংস্কার'],
+            ['Sound System', 'সাউন্ড সিস্টেম'],
+            ['Light & Illumination', 'লাইট ও আলোকসজ্জা'],
+            ['Decorator Bill', 'ডেকোরেটর বিল'],
+            ['Trophy & Prize', 'ট্রফি ও পুরস্কার'],
+            ['Jersey & Sports Kit', 'জার্সি ও খেলার সরঞ্জাম'],
+            ['Printing & Stationery', 'প্রিন্টিং ও স্টেশনারি'],
+            ['Transport & Fare', 'যাতায়াত ও গাড়ি ভাড়া'],
+            ['Food & Tiffin', 'টিফিন ও খাবার খরচ'],
+            ['Others', 'অন্যান্য'],
+            // Common Names & Surnames
+            ['Samiran', 'সমীরণ'], ['Sagar', 'সাগর'], ['Sarkar', 'সরকার'], ['Mondal', 'মন্ডল'],
+            ['Das', 'দাস'], ['Ghosh', 'ঘোষ'], ['Roy', 'রায়'], ['Bose', 'বসু'],
+            ['Dutta', 'দত্ত'], ['Chakraborty', 'চক্রবর্তী'], ['Banerjee', 'ব্যানার্জি'], ['Mukherjee', 'মুখার্জি'],
+            ['Chatterjee', 'চ্যাটার্জি'], ['Paul', 'পাল'], ['Sen', 'সেন'], ['Dey', 'দে'],
+            ['Biswas', 'বিশ্বাস'], ['Majumder', 'মজুমদার'], ['Saha', 'সাহা'], ['Karmakar', 'কর্মকার'],
+            ['Naskar', 'নস্কর'], ['Haldar', 'হালদার'], ['Sardar', 'সর্দার'], ['Gazi', 'গাজী'],
+            ['Molla', 'মোল্লা'], ['Sheikh', 'শেখ'], ['Mitra', 'মিত্র'], ['Kundu', 'কুন্ডু'],
+            ['Bhattacharya', 'ভট্টাচার্য'], ['Ganguly', 'গাঙ্গুলী'], ['Hazra', 'হাজরা'], ['Pramanik', 'প্রামাণিক'],
+            ['Bera', 'বেরা'], ['Maity', 'মাইতি'], ['jana', 'জানা'], ['Patra', 'পাত্র'],
+            ['Subrata', 'সুব্রত'], ['Debashis', 'দেবাশীষ'], ['Kaushik', 'কৌশিক'], ['Soumen', 'সৌমেন'],
+            ['Suman', 'সুমন'], ['Amit', 'অমিত'], ['Sumit', 'সুমিত'], ['Ratan', 'রতন'],
+            ['Kamal', 'কমল'], ['Tapan', 'তপন'], ['Swapan', 'স্বপন'], ['Bapi', 'বাপি'],
+            ['Raju', 'রাজু'], ['Sanjoy', 'সঞ্জয়'], ['jayanta', 'জয়ন্ত'], ['Anup', 'অনুপ'],
+            ['Pradip', 'প্রদীপ'], ['Dilip', 'দিলীপ'], ['Dipankar', 'দীপঙ্কর'], ['Arindam', 'অরিন্দম'],
+            ['Abhijit', 'অভিজিৎ'], ['Biswajit', 'বিশ্বজিৎ'], ['Chiranjit', 'চিরঞ্জিৎ'], ['Prosenjit', 'প্রসেনজিৎ'],
+            ['Goutam', 'গৌতম'], ['Uttam', 'উত্তম'], ['Shyamal', 'শ্যামল'], ['Bimal', 'বিমল'],
+            ['Amal', 'অমল'], ['Nirmal', 'নির্মল'], ['Partha', 'পার্থ'], ['Siddhartha', 'সিদ্ধার্থ'],
+            ['Sudip', 'সুদীপ'], ['Sandip', 'সন্দীপ'], ['Rajib', 'রাজীব'], ['Sanjib', 'সঞ্জীব'],
+            ['Tapas', 'তাপস'], ['Manas', 'মানস'], ['Bikash', 'বিকাশ'], ['Prakash', 'প্রকাশ'],
+            ['palash', 'পলাশ'], ['Subhash', 'সুভাষ'], ['Ashish', 'আশীষ'], ['snehashis', 'স্নেহাশীষ'],
+            ['Tarun', 'তরুণ'], ['Barun', 'বরুণ'], ['Arun', 'অরুণ'], ['Mithun', 'মিঠুন'],
+            ['gobinda', 'গোবিন্দ'], ['arabinda', 'অরবিন্দ'], [' Gopal', 'গোপাল'], ['Nepal', 'নেপাল']
+        ];
+
+        const EN_TO_BN_DICT = {};
+        const BN_TO_EN_DICT = {};
+        BILINGUAL_PAIRS.forEach(([en, bn]) => {
+            EN_TO_BN_DICT[en.trim().toLowerCase()] = bn.trim();
+            BN_TO_EN_DICT[bn.trim()] = en.trim();
+        });
+
+        function toTitleCase(str) {
+            return str.replace(/\b\w+/g, w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+        }
+
+        // Enhanced English -> Bengali Mapping Function (Dictionary + Syllable/Kar-aware Phonetic Engine)
+        function convertEnToBn(text) {
+            if (!text) return '';
+            const clean = text.trim();
+            if (EN_TO_BN_DICT[clean.toLowerCase()]) return EN_TO_BN_DICT[clean.toLowerCase()];
+
+            const words = clean.split(/\s+/);
+            const convertedWords = words.map(word => {
+                const lower = word.toLowerCase();
+                if (EN_TO_BN_DICT[lower]) return EN_TO_BN_DICT[lower];
+                return transliterateEnWordToBn(lower);
+            });
+            return convertedWords.join(' ');
+        }
+
+        function transliterateEnWordToBn(word) {
+            const digitMap = { '0':'০','1':'১','2':'২','3':'৩','4':'৪','5':'৫','6':'৬','7':'৭','8':'৮','9':'৯' };
+            const indepVowels = { 'aa':'আ','ee':'ঈ','oo':'ঊ','oi':'ঐ','ou':'ঔ','ri':'ঋ','a':'অ','i':'ই','u':'উ','e':'এ','o':'ও' };
+            const karVowels = { 'aa':'া','ee':'ী','oo':'ূ','oi':'ৈ','ou':'ৌ','ri':'ৃ','a':'া','i':'ি','u':'ু','e':'ে','o':'ো' };
+            const conjunctsAndConsonants = [
+                ['ksh', 'ক্ষ'], ['chh', 'ছ'], ['ng', 'ং'], ['nk', 'ঙ্ক'], ['nd', 'ন্দ'], ['nt', 'ন্ত'],
+                ['mp', 'ম্প'], ['mb', 'ম্ব'], ['tr', 'ত্র'], ['pr', 'প্র'], ['kr', 'ক্র'], ['gr', 'গ্র'],
+                ['br', 'ব্র'], ['dr', 'দ্র'], ['sr', 'শ্র'], ['sk', 'স্ক'], ['st', 'স্ত'], ['sp', 'স্প'],
+                ['kh', 'খ'], ['gh', 'ঘ'], ['ch', 'চ'], ['jh', 'ঝ'], ['th', 'থ'], ['dh', 'ধ'],
+                ['ph', 'ফ'], ['bh', 'ভ'], ['sh', 'শ'], ['rh', 'ঢ়'],
+                ['k', 'ক'], ['g', 'গ'], ['c', 'ক'], ['j', 'জ'], ['t', 'ত'], ['d', 'দ'],
+                ['n', 'ন'], ['p', 'প'], ['f', 'ফ'], ['b', 'ব'], ['v', 'ভ'], ['m', 'ম'],
+                ['z', 'জ'], ['r', 'র'], ['l', 'ল'], ['s', 'স'], ['h', 'হ'], ['y', 'য়'], ['w', 'ওয়'], ['q', 'ক'], ['x', 'ক্স']
+            ];
+
+            let res = '';
+            let i = 0;
+            let prevWasConsonant = false;
+
+            while (i < word.length) {
+                const ch = word[i];
+                if (digitMap[ch]) {
+                    res += digitMap[ch];
+                    prevWasConsonant = false;
+                    i++;
+                    continue;
+                }
+
+                // Check 2-char vowels first
+                const twoChar = word.slice(i, i + 2);
+                if (indepVowels[twoChar]) {
+                    res += prevWasConsonant ? karVowels[twoChar] : indepVowels[twoChar];
+                    prevWasConsonant = false;
+                    i += 2;
+                    continue;
+                }
+
+                // Check 1-char vowels
+                if (indepVowels[ch]) {
+                    if (prevWasConsonant) {
+                        // In English transliteration, 'a' after a consonant is often inherent or 'া'
+                        if (ch === 'a') {
+                            // If at start syllable (like 'sa-gar') or end, add 'া' unless followed by double consonant
+                            const nextTwo = word.slice(i + 1, i + 3);
+                            const isBeforeCluster = ['nd','nt','mp','nk','ng','rk','rm','rn'].includes(nextTwo);
+                            if (!isBeforeCluster && i < word.length - 1) res += 'া';
+                            else if (i === word.length - 1) res += 'া';
+                        } else {
+                            res += karVowels[ch];
+                        }
+                    } else {
+                        res += (ch === 'a' && i === 0 && word.length > 2) ? 'অ' : indepVowels[ch];
+                    }
+                    prevWasConsonant = false;
+                    i++;
+                    continue;
+                }
+
+                // Check consonants (longest match first)
+                let matchedConsonant = false;
+                for (const [pat, bnChar] of conjunctsAndConsonants) {
+                    if (word.startsWith(pat, i)) {
+                        res += bnChar;
+                        prevWasConsonant = (bnChar !== 'ং');
+                        i += pat.length;
+                        matchedConsonant = true;
+                        break;
+                    }
+                }
+
+                if (!matchedConsonant) {
+                    res += ch;
+                    prevWasConsonant = false;
+                    i++;
+                }
+            }
+            return res;
+        }
+
+        // Enhanced Bengali -> English Mapping Function (Dictionary + Conjunct & Syllable-aware Romanizer)
+        function convertBnToEn(text) {
+            if (!text) return '';
+            const clean = text.trim();
+            if (BN_TO_EN_DICT[clean]) return BN_TO_EN_DICT[clean];
+
+            const words = clean.split(/\s+/);
+            const convertedWords = words.map(word => {
+                if (BN_TO_EN_DICT[word]) return BN_TO_EN_DICT[word];
+                return toTitleCase(transliterateBnWordToEn(word));
+            });
+            return convertedWords.join(' ');
+        }
+
+        function transliterateBnWordToEn(word) {
+            // Replace common multi-char Bengali conjuncts first
+            const conjunctReplacements = [
+                ['ক্ষ', 'ksh'], ['জ্ঞ', 'gy'], ['ত্র', 'tr'], ['প্র', 'pr'], ['শ্র', 'shr'],
+                ['ক্র', 'kr'], ['গ্র', 'gr'], ['ব্র', 'br'], ['দ্র', 'dr'], ['ভ্র', 'bhr'],
+                ['ন্ড', 'nd'], ['ণ্ড', 'nd'], ['ন্ত', 'nt'], ['ন্দ', 'nd'], ['ম্প', 'mp'],
+                ['ম্ব', 'mb'], ['ঙ্গ', 'ng'], ['ঙ্ক', 'nk'], ['ঞ্চ', 'nch'], ['ঞ্জ', 'nj'],
+                ['ষ্ট', 'sht'], ['ষ্ঠ', 'shth'], ['স্ক', 'sk'], ['স্ত', 'st'], ['স্থ', 'sth'],
+                ['স্প', 'sp'], ['স্ফ', 'sph'], ['স্ব', 'sw'], ['স্ম', 'sm'], ['স্ন', 'sn'],
+                ['স্র', 'sr'], ['হ্ম', 'hm'], ['ট্ট', 'tt'], ['ড্ড', 'dd'], ['ল্ল', 'll'],
+                ['ন্ন', 'nn'], ['ম্ম', 'mm'], ['ক্ক', 'kk'], ['চ্চ', 'cch'], ['জ্জ', 'jj'],
+                ['ত্ত', 'tt'], ['দ্দ', 'dd'], ['প্প', 'pp'], ['ব্ব', 'bb']
+            ];
+
+            const digitMap = { '০':'0','১':'1','২':'2','৩':'3','৪':'4','৫':'5','৬':'6','৭':'7','৮':'8','৯':'9' };
+            const vowels = { 'অ':'a','আ':'a','ই':'i','ঈ':'ee','উ':'u','ঊ':'oo','ঋ':'ri','এ':'e','ঐ':'oi','ও':'o','ঔ':'ou' };
+            const kars = { 'া':'a','ি':'i','ী':'i','ু':'u','ূ':'u','ৃ':'ri','ে':'e','ৈ':'oi','ো':'o','ৌ':'ou' };
+            const consonants = {
+                'ক':'k','খ':'kh','গ':'g','ঘ':'gh','ঙ':'ng',
+                'চ':'ch','ছ':'chh','জ':'j','ঝ':'jh','ঞ':'n',
+                'ট':'t','ঠ':'th','ড':'d','ঢ':'dh','ণ':'n',
+                'ত':'t','থ':'th','দ':'d','ধ':'dh','ন':'n',
+                'প':'p','ফ':'ph','ব':'b','ভ':'bh','ম':'m',
+                'য':'j','র':'r','ল':'l','শ':'sh','ষ':'sh','স':'s','হ':'h',
+                'ড়':'r','ঢ়':'rh','য়':'y','ৎ':'t'
+            };
+            const modifiers = { 'ং':'ng','ঃ':'h','ঁ':'n','্':'' };
+
+            let res = '';
+            let i = 0;
+
+            while (i < word.length) {
+                // Check 3-char conjunct (Consonant + Hasanta + Consonant)
+                const three = word.slice(i, i + 3);
+                const conjMatch = conjunctReplacements.find(([bn]) => bn === three);
+                if (conjMatch) {
+                    res += conjMatch[1];
+                    const nextCh = word[i + 3];
+                    if (nextCh && kars[nextCh]) {
+                        res += kars[nextCh];
+                        i += 4;
+                    } else if (nextCh === '্') {
+                        i += 4;
+                    } else {
+                        if (i + 3 < word.length) res += 'a';
+                        i += 3;
+                    }
+                    continue;
+                }
+
+                // Handle J-phala (্য) and R-phala (্র) and B-phala (্ব)
+                if (consonants[word[i]] && word[i + 1] === '্' && (word[i + 2] === 'য' || word[i + 2] === 'র' || word[i + 2] === 'ব')) {
+                    const base = consonants[word[i]];
+                    const phala = word[i + 2] === 'য' ? (i === 0 ? 'y' : '') : (word[i + 2] === 'র' ? 'r' : 'w');
+                    res += base + phala;
+                    const nextKar = word[i + 3];
+                    if (nextKar && kars[nextKar]) {
+                        res += kars[nextKar];
+                        i += 4;
+                    } else {
+                        res += 'a';
+                        i += 3;
+                    }
+                    continue;
+                }
+
+                const ch = word[i];
+                if (digitMap[ch] !== undefined) {
+                    res += digitMap[ch];
+                    i++;
+                } else if (vowels[ch] !== undefined) {
+                    res += vowels[ch];
+                    i++;
+                } else if (kars[ch] !== undefined) {
+                    res += kars[ch];
+                    i++;
+                } else if (modifiers[ch] !== undefined) {
+                    res += modifiers[ch];
+                    i++;
+                } else if (consonants[ch] !== undefined) {
+                    res += consonants[ch];
+                    const next = word[i + 1];
+                    if (next && kars[next] !== undefined) {
+                        res += kars[next];
+                        i += 2;
+                    } else if (next === '্') {
+                        i += 2;
+                    } else {
+                        // Add inherent vowel 'a' unless it's the final consonant of a multi-letter word
+                        if (i < word.length - 1) {
+                            res += 'a';
+                        }
+                        i++;
+                    }
+                } else {
+                    res += ch;
+                    i++;
+                }
+            }
+            return res;
+        }
+
+        // Helper to format clean "English | বাংলা" without duplicate pipes
+        function formatBilingualPair(enStr, bnStr) {
+            const cleanEn = toTitleCase(String(enStr || '').split('|')[0].trim());
+            const cleanBn = String(bnStr || '').split('|').pop().trim();
+            if (!cleanEn && !cleanBn) return '';
+            if (!cleanEn) return cleanBn;
+            if (!cleanBn) return cleanEn;
+            if (cleanEn.toLowerCase() === cleanBn.toLowerCase()) return cleanEn;
+            return `${cleanEn} | ${cleanBn}`;
+        }
+
+        // Fetch Google API Suggestions for BOTH English->Bengali and Bengali->English
+        async function fetchGoogleBilingualSuggestions(query, isBengali) {
+            const results = [];
+            if (!navigator.onLine) return results;
+
+            if (!isBengali) {
+                // 1. English -> Bengali Phonetic Transliteration via Google Input Tools API
+                try {
+                    const itcUrl = GOOGLE_INPUT_TOOLS_URL + `?text=${encodeURIComponent(query)}&itc=bn-t-i0-und&num=5`;
+                    const response = await fetch(itcUrl);
+                    const data = await response.json();
+                    if (data && data[0] === "SUCCESS" && data[1] && data[1][0] && data[1][0][1]) {
+                        data[1][0][1].forEach(bnSug => {
+                            results.push({
+                                label: formatBilingualPair(query, bnSug),
+                                source: 'Google Input API'
+                            });
+                        });
+                    }
+                } catch (e) { console.warn("Google InputTools API fallback:", e); }
+
+                // 2. English -> Bengali Semantic Translation via Google Translate API
+                try {
+                    const trUrl = GOOGLE_TRANSLATE_URL + `?client=gtx&sl=en&tl=bn&dt=t&dt=bd&q=${encodeURIComponent(query)}`;
+                    const res = await fetch(trUrl);
+                    const data = await res.json();
+                    if (data && Array.isArray(data[0])) {
+                        const translatedBn = data[0].map(part => part[0]).join('').trim();
+                        if (translatedBn && /[\u0980-\u09FF]/.test(translatedBn)) {
+                            results.push({
+                                label: formatBilingualPair(query, translatedBn),
+                                source: 'Google Translate API'
+                            });
+                        }
+                    }
+                } catch (e) { console.warn("Google Translate EN->BN fallback:", e); }
+            } else {
+                // Bengali -> English Translation & Romanization via Google Translate API
+                try {
+                    const trUrl = GOOGLE_TRANSLATE_URL + `?client=gtx&sl=bn&tl=en&dt=t&dt=bd&dt=rm&q=${encodeURIComponent(query)}`;
+                    const res = await fetch(trUrl);
+                    const data = await res.json();
+                    if (data && Array.isArray(data[0])) {
+                        const translatedEn = data[0].map(part => part[0] || '').join('').trim();
+                        if (translatedEn) {
+                            results.push({
+                                label: formatBilingualPair(translatedEn, query),
+                                source: 'Google Translate API'
+                            });
+                        }
+                        // Extract Romanized transliteration if provided in data[0][...][3]
+                        const romanized = data[0].map(part => part[3] || '').join(' ').trim();
+                        if (romanized && romanized.toLowerCase() !== translatedEn.toLowerCase()) {
+                            results.push({
+                                label: formatBilingualPair(romanized, query),
+                                source: 'Google Phonetic API'
+                            });
+                        }
+                    }
+                    // Dictionary alternatives from data[1]
+                    if (data && Array.isArray(data[1])) {
+                        data[1].forEach(group => {
+                            if (Array.isArray(group[1])) {
+                                group[1].slice(0, 2).forEach(word => {
+                                    results.push({
+                                        label: formatBilingualPair(word, query),
+                                        source: 'Google Dict API'
+                                    });
+                                });
+                            }
+                        });
+                    }
+                } catch (e) { console.warn("Google Translate BN->EN fallback:", e); }
+            }
+
+            // Deduplicate API results
+            const seen = new Set();
+            return results.filter(item => {
+                if (!item.label || seen.has(item.label)) return false;
+                seen.add(item.label);
+                return true;
+            });
+        }
+
+        let transDebounceTimer;
+        
+        async function handleTranslationSuggest(inputEl, boxId) {
+            clearTimeout(transDebounceTimer);
+            const rawVal = inputEl.value;
+            const box = document.getElementById(boxId);
+            if (!box) return;
+            
+            // If user already has "En | Bn" and types, use active query without duplicating pipes
+            const val = rawVal.includes('|') ? rawVal.split('|').pop().trim() : rawVal.trim();
+
+            if(val.length < 1) { box.classList.add('hidden'); return; }
+            box.innerHTML = '<div class="p-2 text-xs text-gray-500 italic">Searching Google API & Mapping...</div>';
+            box.classList.remove('hidden');
+
+            transDebounceTimer = setTimeout(async () => {
+                box.innerHTML = '';
+                let hasSuggestions = false;
+                const addedSet = new Set();
+
+                // 1. Past History & Saved Categories Matches
+                let historyData = [];
+                if(inputEl.id.includes('inc-donor')) historyData = State.incomeData.map(d => d.donor);
+                else if(inputEl.id.includes('inc-cat')) historyData = State.incomeData.map(d => d.category).concat(State.incomeCat);
+                else if(inputEl.id.includes('exp-reason')) historyData = State.expenseData.map(d => d.reason);
+                else if(inputEl.id.includes('exp-cat')) historyData = State.expenseData.map(d => d.category).concat(State.expenseCat);
+                
+                const matches = [...new Set(historyData.filter(d => d && (d.toLowerCase().includes(val.toLowerCase()) || d.includes(val))))].slice(0, 3);
+                
+                matches.forEach(m => {
+                    addedSet.add(m);
+                    const hDiv = document.createElement('div');
+                    hDiv.className = 'suggestion-item text-gray-800 hover:bg-gray-100 border-b border-gray-100 font-semibold bg-yellow-50';
+                    hDiv.innerHTML = `<i data-lucide="history" class="w-3.5 h-3.5 inline mr-1 text-yellow-600"></i> Past Ref: ${m}`;
+                    hDiv.onclick = () => {
+                        inputEl.value = m;
+                        persistCategoryIfApplicable(inputEl.id, m);
+                        box.classList.add('hidden');
+                    };
+                    box.appendChild(hDiv);
+                    hasSuggestions = true;
+                });
+
+                const isBengali = /[\u0980-\u09FF]/.test(val);
+                const mappedEnglish = isBengali ? convertBnToEn(val) : toTitleCase(val);
+                const mappedBengali = isBengali ? val : convertEnToBn(val);
+                const mappedBilingual = formatBilingualPair(mappedEnglish, mappedBengali);
+
+                // 2. Local Dictionary & Phonetic Mapping Function Suggestion (Instant & Offline-ready)
+                if (mappedBilingual && !addedSet.has(mappedBilingual)) {
+                    addedSet.add(mappedBilingual);
+                    const fDiv = document.createElement('div');
+                    fDiv.className = 'suggestion-item font-bold text-blue-800 bg-blue-50 border-b border-blue-100';
+                    fDiv.innerHTML = `<i data-lucide="languages" class="w-4 h-4 inline mr-1 text-blue-600"></i> Mapping (${isBengali ? 'BN→EN' : 'EN→BN'}): ${mappedBilingual}`;
+                    fDiv.onclick = () => {
+                        inputEl.value = mappedBilingual;
+                        persistCategoryIfApplicable(inputEl.id, mappedBilingual);
+                        box.classList.add('hidden');
+                    };
+                    box.appendChild(fDiv);
+                    hasSuggestions = true;
+                }
+
+                // Also offer pure translated/transliterated single-language option from Mapping
+                const singleTarget = isBengali ? mappedEnglish : mappedBengali;
+                if (singleTarget && !addedSet.has(singleTarget)) {
+                    addedSet.add(singleTarget);
+                    const sDiv = document.createElement('div');
+                    sDiv.className = 'suggestion-item text-indigo-800 bg-indigo-50/60 border-b border-indigo-100';
+                    sDiv.innerHTML = `<i data-lucide="type" class="w-3.5 h-3.5 inline mr-1 text-indigo-600"></i> ${isBengali ? 'English' : 'বাংলা'}: ${singleTarget}`;
+                    sDiv.onclick = () => {
+                        inputEl.value = singleTarget;
+                        persistCategoryIfApplicable(inputEl.id, singleTarget);
+                        box.classList.add('hidden');
+                    };
+                    box.appendChild(sDiv);
+                    hasSuggestions = true;
+                }
+
+                // 3. Google API Suggestions (Both EN->BN and BN->EN)
+                const apiSuggestions = await fetchGoogleBilingualSuggestions(val, isBengali);
+                apiSuggestions.forEach(item => {
+                    if (!addedSet.has(item.label)) {
+                        addedSet.add(item.label);
+                        const div = document.createElement('div');
+                        div.className = 'suggestion-item text-green-800 bg-green-50 border-b border-green-100';
+                        div.innerHTML = `<i data-lucide="cloud" class="w-4 h-4 inline mr-1 text-green-600"></i> ${item.source}: ${item.label}`;
+                        div.onclick = () => {
+                            inputEl.value = item.label;
+                            persistCategoryIfApplicable(inputEl.id, item.label);
+                            box.classList.add('hidden');
+                        };
+                        box.appendChild(div);
+                        hasSuggestions = true;
+                    }
+                });
+
+                if(hasSuggestions) {
+                    box.classList.remove('hidden');
+                    if(window.lucide) lucide.createIcons();
+                } else {
+                    box.classList.add('hidden');
+                }
+            }, 250);
+        }
+
+        function persistCategoryIfApplicable(inputId, val) {
+            if (inputId === 'inc-category') {
+                State.lastIncomeCategory = val;
+                safeSetStorage('msc_last_inc_cat', val);
+            } else if (inputId === 'exp-category') {
+                State.lastExpenseCategory = val;
+                safeSetStorage('msc_last_exp_cat', val);
+            }
+        }
+
+        document.addEventListener('click', (e) => {
+            if(!e.target.closest('.relative')) {
+                document.querySelectorAll('.suggestion-box').forEach(b => b.classList.add('hidden'));
+            }
+        });
+
+        // Show default & saved categories on click (even if a category is already selected!)
+        function showDefaultCategories(inputEl, boxId, type, forceShowAll = false) {
+            const box = document.getElementById(boxId);
+            if (!box) return;
+            syncCategoriesFromData();
+
+            box.innerHTML = '';
+            const primaryCats = type === 'income' ? State.incomeCat : State.expenseCat;
+            const otherCats = type === 'income' ? State.expenseCat : State.incomeCat;
+            const allCombined = [...new Set([...primaryCats, ...otherCats])].filter(Boolean);
+
+            allCombined.forEach(c => {
+                const isPrimary = primaryCats.includes(c);
+                const div = document.createElement('div');
+                div.className = `suggestion-item hover:bg-gray-100 border-b border-gray-100 flex justify-between items-center ${c === inputEl.value ? 'bg-blue-50 font-bold text-blue-700' : 'text-gray-700'}`;
+                div.innerHTML = `
+                    <span><i data-lucide="list" class="w-3.5 h-3.5 inline mr-1.5 text-gray-400"></i> ${c}</span>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded ${isPrimary ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}">${isPrimary ? (type === 'income' ? 'আয় খাত' : 'ব্যয় খাত') : 'প্রোজেক্ট খাত'}</span>
+                `;
+                div.onclick = () => {
+                    inputEl.value = c;
+                    persistCategoryIfApplicable(inputEl.id, c);
+                    box.classList.add('hidden');
+                };
+                box.appendChild(div);
+            });
+            
+            if(allCombined.length > 0) {
+                box.classList.remove('hidden');
+                if(window.lucide) lucide.createIcons();
+            }
+        }
+
+        // --- INCOME LOGIC ---
+        function populateSelects() {
+            syncCategoriesFromData();
+            updateReportCategoryOptions();
+        }
+
+        function generateReceiptNo() {
+            const customFy = document.getElementById('inc-fy').value;
+            const count = State.incomeData.length + 1;
+            return `MSC/${customFy}/${count.toString().padStart(3, '0')}`;
+        }
+
+        function toggleAccountField() {
+            const mode = document.getElementById('inc-pay-mode').value;
+            const accContainer = document.getElementById('account-field-container');
+            if(mode === 'Online') {
+                accContainer.classList.remove('hidden');
+            } else {
+                accContainer.classList.add('hidden');
+                document.getElementById('inc-account').value = '';
+            }
+        }
+
+        async function saveIncome() {
+            const date = document.getElementById('inc-date').value;
+            const donor = document.getElementById('inc-donor').value.trim();
+            const cat = (document.getElementById('inc-category').value || 'অন্যান্য').trim();
+            const amt = document.getElementById('inc-amount').value;
+            const remarks = document.getElementById('inc-remarks').value;
+            const payMode = document.getElementById('inc-pay-mode') ? document.getElementById('inc-pay-mode').value : 'Cash';
+            const account = document.getElementById('inc-account') ? document.getElementById('inc-account').value : '';
+
+            if(!donor || !amt) { showToast("দাতার নাম এবং টাকার পরিমাণ আবশ্যক!", "error"); return; }
+
+            // Persist the selected category so it stays fixed for subsequent entries
+            State.lastIncomeCategory = cat;
+            safeSetStorage('msc_last_inc_cat', cat);
+            if (!State.incomeCat.includes(cat)) {
+                State.incomeCat.push(cat);
+                safeSetStorage('msc_local_inc_cat', JSON.stringify(State.incomeCat));
+            }
+
+            const receiptNo = generateReceiptNo();
+            const newData = { id: receiptNo, date, donor, category: cat, amount: Number(amt), remarks, payMode, account };
+            
+            State.incomeData.push(newData);
+            safeSetStorage('msc_local_income', JSON.stringify(State.incomeData));
+            updateReportCategoryOptions();
+            updateDashboard();
+            
+            if(WEB_APP_URL !== "আপনার_গুগল_শিটের_ওয়েব_অ্যাপ_লিংক_এখানে_দিন" && WEB_APP_URL) {
+                fetch(WEB_APP_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: "addIncome", data: newData })
+                }).catch(err => console.error("Error saving to sheet:", err));
+            }
+
+            const btn = document.querySelector('button[onclick="saveIncome()"]');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = `<i data-lucide="check" class="w-4 h-4"></i> SAVED!`;
+            btn.classList.replace('bg-green-600', 'bg-blue-600');
+            if(window.lucide) lucide.createIcons();
+            setTimeout(() => { btn.innerHTML = originalText; btn.classList.replace('bg-blue-600', 'bg-green-600'); if(window.lucide) lucide.createIcons();}, 2000);
+
+            showCustomPopup(`
+                <div class="text-center py-4">
+                    <i data-lucide="check-circle-2" class="w-16 h-16 text-green-500 mx-auto mb-3"></i>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2">সফলভাবে সেভ হয়েছে!</h3>
+                    <p class="text-sm text-gray-600 mb-2">রিসিপ্ট নং: <strong class="text-blue-600">${newData.id}</strong></p>
+                    <p class="text-xs text-green-700 mb-5">খাত স্থির রাখা হয়েছে: <strong>${cat}</strong></p>
+                    <p class="mb-5 text-gray-700 font-medium">আপনি কি এই বিলের PDF ডাউনলোড করতে চান?</p>
+                    <div class="flex justify-center gap-4">
+                        <button id="btn-dl-yes" class="bg-blue-600 text-white px-6 py-2 rounded shadow hover:bg-blue-700 flex items-center gap-2">
+                            <i data-lucide="download" class="w-4 h-4"></i> হ্যাঁ (Yes)
+                        </button>
+                        <button id="btn-dl-no" class="bg-gray-200 text-gray-800 px-6 py-2 rounded shadow hover:bg-gray-300">
+                            না (No)
+                        </button>
+                    </div>
+                </div>
+            `, "নিশ্চিতকরণ (Confirmation)");
+
+            document.getElementById('btn-dl-yes').onclick = async () => {
+                const dlBtn = document.getElementById('btn-dl-yes');
+                dlBtn.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> ডাউনলোড হচ্ছে...`;
+                dlBtn.disabled = true;
+                document.getElementById('btn-dl-no').disabled = true;
+                
+                await generatePDFReceipt(newData);
+                closeModal();
+                clearForm('income', true);
+            };
+
+            document.getElementById('btn-dl-no').onclick = () => {
+                closeModal();
+                clearForm('income', true);
+            };
+            setTimeout(() => { if(window.lucide) lucide.createIcons(); }, 10);
+        }
+
+        // --- EXPENSE LOGIC & IMAGE UPLOAD ---
+        function compressImage(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.src = event.target.result;
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        const MAX_WIDTH = 800;
+                        let width = img.width;
+                        let height = img.height;
+
+                        if (width > MAX_WIDTH) { height *= MAX_WIDTH / width; width = MAX_WIDTH; }
+
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        resolve(canvas.toDataURL('image/jpeg', 0.4));
+                    };
+                    img.onerror = (err) => reject(err);
+                };
+                reader.onerror = (err) => reject(err);
+            });
+        }
+
+        async function handleImageSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            document.getElementById('img-status').textContent = 'Processing Image...';
+
+            try {
+                const compressedBase64 = await compressImage(file);
+                State.tempBase64Image = compressedBase64;
+                document.getElementById('exp-img-preview').src = compressedBase64;
+                document.getElementById('img-preview-container').classList.remove('hidden');
+                document.getElementById('img-status').textContent = 'Attached (Compressed & Ready)';
+                const msgElem = document.querySelector('#img-preview-container p.text-xs');
+                if(msgElem) msgElem.innerHTML = `<i data-lucide="check-circle-2" class="w-3 h-3 inline"></i> Compressed Quality Ready`;
+                if(window.lucide) lucide.createIcons();
+            } catch (error) {
+                showToast("ছবি প্রসেস করতে সমস্যা হয়েছে!", "error");
+                document.getElementById('img-status').textContent = 'কোনো ছবি নেই';
+            }
+        }
+
+        function removeImage() {
+            State.tempBase64Image = null;
+            document.getElementById('exp-img-preview').src = '';
+            document.getElementById('img-preview-container').classList.add('hidden');
+            const camInput = document.getElementById('exp-image-cam');
+            if (camInput) camInput.value = '';
+            const fileInput = document.getElementById('exp-image-file');
+            if (fileInput) fileInput.value = '';
+            document.getElementById('img-status').textContent = 'কোনো ছবি নেই';
+        }
+
+        async function saveExpense() {
+            const date = document.getElementById('exp-date').value;
+            const reason = document.getElementById('exp-reason').value.trim();
+            const cat = (document.getElementById('exp-category').value || 'অন্যান্য').trim();
+            const amt = document.getElementById('exp-amount').value;
+            const remarks = document.getElementById('exp-remarks').value;
+
+            if(!reason || !amt) { showToast("খরচের কারণ এবং টাকার পরিমাণ আবশ্যক!", "error"); return; }
+
+            // Persist the selected category so it stays fixed for subsequent entries
+            State.lastExpenseCategory = cat;
+            safeSetStorage('msc_last_exp_cat', cat);
+            if (!State.expenseCat.includes(cat)) {
+                State.expenseCat.push(cat);
+                safeSetStorage('msc_local_exp_cat', JSON.stringify(State.expenseCat));
+            }
+
+            const saveBtn = document.querySelector('button[onclick="saveExpense()"]');
+            const originalBtnHTML = saveBtn.innerHTML;
+            saveBtn.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> সেভ হচ্ছে...`;
+            saveBtn.disabled = true;
+
+            try {
+                const newData = {
+                    id: `EXP-${Date.now()}`, date, reason, category: cat, amount: Number(amt), remarks,
+                    imageBase64: State.tempBase64Image
+                };
+
+                if(WEB_APP_URL !== "আপনার_গুগল_শিটের_ওয়েব_অ্যাপ_লিংক_এখানে_দিন" && WEB_APP_URL) {
+                    try {
+                        const res = await fetch(WEB_APP_URL, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                            body: JSON.stringify({ action: "addExpense", data: newData })
+                        });
+                        const result = await res.json();
+                        if(result.status === 'success' && result.imageUrl) newData.imageUrl = result.imageUrl; 
+                    } catch (netErr) {
+                        console.warn("Saved locally; backend sync skipped:", netErr);
+                    }
+                }
+
+                State.expenseData.push(newData);
+                safeSetStorage('msc_local_expense', JSON.stringify(State.expenseData));
+                updateReportCategoryOptions();
+
+                showCustomPopup(`
+                    <h3 class="text-xl font-bold mb-4 border-b pb-2">খরচ সংরক্ষিত হয়েছে</h3>
+                    <table class="w-full text-left text-sm">
+                        <tr><td class="py-1 text-gray-600">খরচের সিরিয়াল নং</td><td>: ${newData.id}</td></tr>
+                        <tr><td class="py-1 text-gray-600">তারিখ</td><td>: ${formatDate(date)}</td></tr>
+                        <tr><td class="py-1 text-gray-600">খরচের কারণ</td><td>: ${reason}</td></tr>
+                        <tr><td class="py-1 text-gray-600">খাত (স্থির রাখা হয়েছে)</td><td>: <strong>${cat}</strong></td></tr>
+                        <tr><td class="py-1 text-gray-600">পরিমাণ</td><td>: ₹ ${amt}</td></tr>
+                    </table>
+                    <div class="mt-6 flex justify-end">
+                        <button onclick="closeModal()" class="bg-blue-600 text-white px-4 py-2 rounded">ঠিক আছে</button>
+                    </div>
+                `, "Success");
+
+                clearForm('expense', true);
+                renderExpenseTable();
+                updateDashboard();
+
+            } catch (error) {
+                console.error("Error saving expense:", error);
+                showToast("ডাটা সেভ করতে সমস্যা হয়েছে।", "error");
+            } finally {
+                saveBtn.innerHTML = originalBtnHTML;
+                saveBtn.disabled = false;
+                if(window.lucide) lucide.createIcons();
+            }
+        }
+
+        // Keeps selected category fixed after saving!
+        function clearForm(type, keepCategory = true) {
+            if(type === 'income') {
+                document.getElementById('inc-donor').value = '';
+                document.getElementById('inc-amount').value = '';
+                document.getElementById('inc-remarks').value = '';
+                if (!keepCategory) {
+                    document.getElementById('inc-category').value = State.lastIncomeCategory || '';
+                }
+            } else {
+                document.getElementById('exp-reason').value = '';
+                document.getElementById('exp-amount').value = '';
+                document.getElementById('exp-remarks').value = '';
+                if (!keepCategory) {
+                    document.getElementById('exp-category').value = State.lastExpenseCategory || '';
+                }
+                removeImage();
+            }
+        }
+
+        // --- TABLES & PAGINATION ---
+        function renderIncomeTable() {
+            const tbody = document.getElementById('income-table-body');
+            const search = document.getElementById('search-income').value.toLowerCase();
+            
+            let filtered = State.incomeData.filter(d => 
+                (d.donor || '').toLowerCase().includes(search) || (d.id || '').toLowerCase().includes(search) || (d.category || '').toLowerCase().includes(search)
+            );
+            
+            const totalPages = Math.ceil(filtered.length / State.rowsPerPage);
+            const start = State.incPage * State.rowsPerPage;
+            const paginated = filtered.slice(start, start + State.rowsPerPage);
+
+            tbody.innerHTML = paginated.map(d => `
+                <tr>
+                    <td class="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-gray-900 font-medium">${d.id}<br><span class="text-xs text-gray-500">${formatDate(d.date)}</span></td>
+                    <td class="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-gray-600">${d.donor}</td>
+                    <td class="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-gray-600">${d.category}</td>
+                    <td class="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-semibold text-gray-900">₹ ${d.amount}</td>
+                    <td class="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-right text-xs sm:text-sm font-medium">
+                        <button onclick="viewRemarks('income', '${d.id}')" class="text-yellow-600 hover:text-yellow-900 mr-2 sm:mr-3" title="View Remarks"><i data-lucide="message-square" class="w-4 h-4"></i></button>
+                        <button onclick="viewIncome('${d.id}')" class="text-blue-600 hover:text-blue-900 mr-2 sm:mr-3" title="View/Download PDF"><i data-lucide="file-text" class="w-4 h-4"></i></button>
+                        ${State.currentUser === 'admin' ? `<button onclick="editIncome('${d.id}')" class="text-indigo-600 hover:text-indigo-900 mr-2 sm:mr-3"><i data-lucide="edit-2" class="w-4 h-4"></i></button><button onclick="deleteRecord('income', '${d.id}')" class="text-red-600 hover:text-red-900" title="Delete Record"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
+                    </td>
+                </tr>
+            `).join('');
+
+            renderPagination('income', totalPages, filtered.length, start);
+            if(window.lucide) lucide.createIcons();
+        }
+
+        function renderExpenseTable() {
+            const tbody = document.getElementById('expense-table-body');
+            const search = document.getElementById('search-expense').value.toLowerCase();
+            
+            let filtered = State.expenseData.filter(d => 
+                (d.reason || '').toLowerCase().includes(search) || (d.category || '').toLowerCase().includes(search)
+            );
+            
+            const totalPages = Math.ceil(filtered.length / State.rowsPerPage);
+            const start = State.expPage * State.rowsPerPage;
+            const paginated = filtered.slice(start, start + State.rowsPerPage);
+
+            tbody.innerHTML = paginated.map(d => `
+                <tr>
+                    <td class="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-gray-900">${formatDate(d.date)}</td>
+                    <td class="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-gray-600">${d.reason}</td>
+                    <td class="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-gray-600">${d.category}</td>
+                    <td class="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm font-semibold text-red-600">₹ ${d.amount}</td>
+                    <td class="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-center text-xs sm:text-sm">
+                        ${(d.imageBase64 || d.imageUrl) ? `<button onclick="viewExpenseImage('${d.id}')" class="text-blue-600 hover:text-blue-800 focus:outline-none flex justify-center w-full" title="View Attachment"><i data-lucide="paperclip" class="w-4 h-4"></i></button>` : '-'}
+                    </td>
+                    <td class="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-right text-xs sm:text-sm font-medium">
+                        <button onclick="viewRemarks('expense', '${d.id}')" class="text-yellow-600 hover:text-yellow-900 mr-2 sm:mr-3" title="View Remarks"><i data-lucide="message-square" class="w-4 h-4"></i></button>
+                        ${State.currentUser === 'admin' ? `<button onclick="editExpense('${d.id}')" class="text-indigo-600 hover:text-indigo-900 mr-2 sm:mr-3"><i data-lucide="edit-2" class="w-4 h-4"></i></button><button onclick="deleteRecord('expense', '${d.id}')" class="text-red-600 hover:text-red-900" title="Delete Record"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : '<span class="text-gray-300 text-xs">Admin Only</span>'}
+                    </td>
+                </tr>
+            `).join('');
+
+            renderPagination('expense', totalPages, filtered.length, start);
+            if(window.lucide) lucide.createIcons();
+        }
+
+        function renderPagination(type, totalPages, totalItems, startIdx) {
+            const container = document.getElementById(`${type}-pagination`);
+            if(totalItems === 0) { container.innerHTML = '<p class="text-sm text-gray-500">No data found</p>'; return; }
+
+            let html = `<div class="text-xs sm:text-sm text-gray-700">Showing <span class="font-medium">${startIdx + 1}</span> to <span class="font-medium">${Math.min(startIdx + State.rowsPerPage, totalItems)}</span> of <span class="font-medium">${totalItems}</span> results</div>`;
+            html += `<div class="flex gap-1">`;
+            html += `<button onclick="changePage('${type}', -1)" class="px-2.5 py-1 border rounded text-gray-600 hover:bg-gray-50 text-xs sm:text-sm" ${State[`${type.substring(0,3)}Page`] === 0 ? 'disabled' : ''}>&laquo;</button>`;
+            
+            for(let i=0; i<totalPages; i++) {
+                if(i < 5 || i === totalPages-1 || Math.abs(i - State[`${type.substring(0,3)}Page`]) <= 1) {
+                    html += `<button onclick="setPage('${type}', ${i})" class="px-2.5 py-1 border rounded text-xs sm:text-sm ${State[`${type.substring(0,3)}Page`] === i ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-50'}">${i+1}</button>`;
+                } else if (i === 5 && totalPages > 6) { html += `<span class="px-2 py-1">...</span>`; }
+            }
+            html += `<button onclick="changePage('${type}', 1)" class="px-2.5 py-1 border rounded text-gray-600 hover:bg-gray-50 text-xs sm:text-sm" ${State[`${type.substring(0,3)}Page`] === totalPages-1 ? 'disabled' : ''}>&raquo;</button></div>`;
+            container.innerHTML = html;
+        }
+
+        function changePage(type, dir) { State[`${type.substring(0,3)}Page`] += dir; type === 'income' ? renderIncomeTable() : renderExpenseTable(); }
+        function setPage(type, pageNum) { State[`${type.substring(0,3)}Page`] = pageNum; type === 'income' ? renderIncomeTable() : renderExpenseTable(); }
+
+        // --- EDIT & DELETE (ADMIN ONLY) ---
+        window.deleteRecord = function(type, id) {
+            showConfirmModal("আপনি কি নিশ্চিত যে এই রেকর্ডটি ডিলিট করতে চান? এই কাজ পরিবর্তনযোগ্য নয়!", async () => {
+                if(type === 'income') {
+                    State.incomeData = State.incomeData.filter(d => d.id !== id);
+                    safeSetStorage('msc_local_income', JSON.stringify(State.incomeData));
+                    renderIncomeTable();
+                } else {
+                    State.expenseData = State.expenseData.filter(d => d.id !== id);
+                    safeSetStorage('msc_local_expense', JSON.stringify(State.expenseData));
+                    renderExpenseTable();
+                }
+                updateDashboard();
+                updateReportCategoryOptions();
+
+                if(typeof WEB_APP_URL !== 'undefined' && WEB_APP_URL !== "আপনার_গুগল_শিটের_ওয়েব_অ্যাপ_লিংক_এখানে_দিন") {
+                    try {
+                        fetch(WEB_APP_URL, {
+                            method: 'POST',   
+                            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                            body: JSON.stringify({ action: type === 'income' ? "deleteIncome" : "deleteExpense", id: id })
+                        });
+                    } catch(e) { console.error("Network error: ", e); }
+                }
+
+                showToast(`সফলভাবে ডিলিট করা হয়েছে (ID: ${id})`, "success");
+            });
+        };
+
+        function editIncome(id) {
+            const data = State.incomeData.find(d => d.id === id);
+            if(!data) return;
+            syncCategoriesFromData();
+
+            const html = `
+                <div class="grid gap-4">
+                    <div class="flex justify-between items-center bg-gray-100 p-2 rounded">
+                        <span class="font-bold text-gray-700 text-sm">রিসিপ্ট নং: ${data.id}</span>
+                        <div>
+                            <label class="text-xs text-gray-500">তারিখ পরিবর্তন</label>
+                            <input type="date" id="edit-inc-date" value="${data.date}" class="border rounded p-1 text-sm">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm">দাতার নাম</label>
+                        <input type="text" id="edit-inc-donor" value="${data.donor}" class="w-full border rounded p-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm">খাত</label>
+                        <select id="edit-inc-cat" class="w-full border rounded p-2 text-sm">
+                            ${State.incomeCat.map(c => `<option value="${c}" ${c===data.category?'selected':''}>${c}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm">পরিমাণ</label>
+                        <input type="number" id="edit-inc-amt" value="${data.amount}" class="w-full border rounded p-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm">মন্তব্য (Remarks)</label>
+                        <input type="text" id="edit-inc-remarks" value="${data.remarks || ''}" class="w-full border rounded p-2 text-sm">
+                    </div>
+                </div>
+            `;
+
+            showModal('Update Income', html, () => {
+                data.date = document.getElementById('edit-inc-date').value;
+                data.donor = document.getElementById('edit-inc-donor').value;
+                data.category = document.getElementById('edit-inc-cat').value;
+                data.amount = Number(document.getElementById('edit-inc-amt').value);
+                data.remarks = document.getElementById('edit-inc-remarks').value;
+                
+                safeSetStorage('msc_local_income', JSON.stringify(State.incomeData));
+                renderIncomeTable();
+                updateDashboard();
+                updateReportCategoryOptions();
+                closeModal();
+                showToast("আয়ের তথ্য আপডেট হয়েছে", "success");
+            });
+        }
+
+        async function handleEditImageSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            try {
+                const compressedBase64 = await compressImage(file);
+                State.tempBase64Image = compressedBase64;
+                let previewImg = document.getElementById('edit-img-preview');
+                let wrap = document.getElementById('edit-img-wrap');
+                if (previewImg) {
+                    previewImg.src = compressedBase64;
+                    wrap.style.display = 'inline-block';
+                } else {
+                    document.getElementById('edit-img-container').innerHTML = `
+                        <div class="relative inline-block mb-2" id="edit-img-wrap">
+                            <img id="edit-img-preview" src="${compressedBase64}" class="h-20 border rounded">
+                            <button onclick="State.tempBase64Image=null; document.getElementById('edit-img-wrap').style.display='none'" class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1"><i data-lucide="x" class="w-3 h-3"></i></button>
+                        </div>
+                    `;
+                    if(window.lucide) lucide.createIcons();
+                }
+            } catch (error) { showToast("ছবি প্রসেস করতে সমস্যা হয়েছে!", "error"); }
+        }
+
+        function editExpense(id) {
+            const data = State.expenseData.find(d => d.id === id);
+            if(!data) return;
+            syncCategoriesFromData();
+
+            State.tempBase64Image = data.imageUrl || data.imageBase64 || null; 
+
+            const html = `
+                <div class="grid gap-4">
+                    <div>
+                        <label class="block text-sm">তারিখ</label>
+                        <input type="date" id="edit-exp-date" value="${data.date}" class="w-full border rounded p-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm">খরচের কারণ</label>
+                        <input type="text" id="edit-exp-reason" value="${data.reason}" class="w-full border rounded p-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm">খাত</label>
+                        <select id="edit-exp-cat" class="w-full border rounded p-2 text-sm">
+                            ${State.expenseCat.map(c => `<option value="${c}" ${c===data.category?'selected':''}>${c}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm">পরিমাণ</label>
+                        <input type="number" id="edit-exp-amt" value="${data.amount}" class="w-full border rounded p-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm">মন্তব্য (Remarks)</label>
+                        <input type="text" id="edit-exp-remarks" value="${data.remarks || ''}" class="w-full border rounded p-2 text-sm">
+                    </div>
+                    <div class="border p-3 rounded bg-gray-50">
+                        <label class="block text-sm mb-2">বিল Attachment (নতুন ছবি দিলে পুরানোটি মুছে যাবে)</label>
+                        <div id="edit-img-container">
+                            ${State.tempBase64Image ? `
+                                <div class="relative inline-block mb-2" id="edit-img-wrap">
+                                    <img id="edit-img-preview" src="${State.tempBase64Image}" class="h-20 border rounded">
+                                    <button onclick="State.tempBase64Image=null; document.getElementById('edit-img-wrap').style.display='none'" class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1"><i data-lucide="x" class="w-3 h-3"></i></button>
+                                </div>
+                            ` : ''}
+                        </div>
+                        <input type="file" onchange="handleEditImageSelect(event)" accept="image/*" class="mt-2 text-sm w-full">
+                    </div>
+                </div>
+            `;
+
+            showModal('Update Expense', html, async () => {
+                const saveBtn = document.getElementById('modal-save-btn');
+                const originalText = saveBtn.innerHTML;
+                saveBtn.innerHTML = "Updating...";
+                saveBtn.disabled = true;
+
+                data.date = document.getElementById('edit-exp-date').value;
+                data.reason = document.getElementById('edit-exp-reason').value;
+                data.category = document.getElementById('edit-exp-cat').value;
+                data.amount = Number(document.getElementById('edit-exp-amt').value);
+                data.remarks = document.getElementById('edit-exp-remarks').value;
+                
+                if (State.tempBase64Image && State.tempBase64Image.startsWith('data:image')) {
+                    data.imageBase64 = State.tempBase64Image;
+                    data.imageUrl = null; 
+                } else if (!State.tempBase64Image) {
+                    data.imageBase64 = null;
+                    data.imageUrl = null;
+                }
+
+                safeSetStorage('msc_local_expense', JSON.stringify(State.expenseData));
+
+                if(WEB_APP_URL !== "আপনার_গুগল_শিটের_ওয়েব_অ্যাপ_লিংক_এখানে_দিন" && WEB_APP_URL) {
+                    try {
+                        await fetch(WEB_APP_URL, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                            body: JSON.stringify({ action: "deleteExpense", id: id })
+                        });
+                        const res = await fetch(WEB_APP_URL, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                            body: JSON.stringify({ action: "addExpense", data: data })
+                        });
+                        const result = await res.json();
+                        if(result.status === 'success' && result.imageUrl) {
+                            data.imageUrl = result.imageUrl;
+                            data.imageBase64 = null;
+                        }
+                    } catch(e) { console.error("Failed to update backend:", e); }
+                }
+
+                renderExpenseTable();
+                updateDashboard();
+                updateReportCategoryOptions();
+                closeModal();
+                State.tempBase64Image = null; 
+                saveBtn.innerHTML = originalText;
+                saveBtn.disabled = false;
+                showToast("ব্যয়ের তথ্য আপডেট হয়েছে", "success");
+            });
+            setTimeout(() => { if(window.lucide) lucide.createIcons(); }, 10);
+        }
+
+        function showModal(title, contentHtml, onSave) {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-content').innerHTML = contentHtml;
+            const saveBtn = document.getElementById('modal-save-btn');
+            if(onSave) { saveBtn.classList.remove('hidden'); saveBtn.onclick = onSave; } 
+            else { saveBtn.classList.add('hidden'); }
+            document.getElementById('action-modal').classList.remove('hidden');
+        }
+
+        function showCustomPopup(html, title="Notice") { showModal(title, html, null); }
+        function closeModal() { document.getElementById('action-modal').classList.add('hidden'); }
+
+        
+        // Universal Direct PDF Download + Android PDF Viewer Helper (WebIntoApp & Browser Compatible)
+        function isAndroidWebView() {
+            const ua = navigator.userAgent || '';
+            return /wv|WebIntoApp/i.test(ua) || (/Android/i.test(ua) && /Version\/[\d.]+/i.test(ua) && !/Chrome\/[\d.]+ Mobile Safari/i.test(ua));
+        }
+
+        function openPdfInViewer(dataUri, blobUrl, filename) {
+            const targetUrl = (!isAndroidWebView() && blobUrl) ? blobUrl : dataUri;
+            if (!targetUrl) return;
+            const a = document.createElement('a');
+            a.href = targetUrl;
+            a.target = '_blank';
+            a.rel = 'noopener';
+            a.type = 'application/pdf';
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => { if (a.parentNode) document.body.removeChild(a); }, 1000);
+        }
+
+        function triggerDirectPdfDownload(base64DataUri, pdfBlob, filename) {
+            const cleanName = filename.endsWith('.pdf') ? filename : (filename + '.pdf');
+            let blobUrl = null;
+            if (pdfBlob) {
+                const typedBlob = new Blob([pdfBlob], { type: 'application/pdf' });
+                blobUrl = URL.createObjectURL(typedBlob);
+            }
+
+            State.lastPdfDataUri = base64DataUri;
+            State.lastPdfBlobUrl = blobUrl;
+            State.lastPdfFilename = cleanName;
+
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            // In WebIntoApp / Android WebView, data:application/pdf;base64,... triggers native onDownloadStart with application/pdf
+            if (isAndroidWebView() && base64DataUri) {
+                a.href = base64DataUri;
+            } else if (blobUrl) {
+                a.href = blobUrl;
+            } else {
+                a.href = base64DataUri;
+            }
+            a.download = cleanName;
+            a.type = 'application/pdf';
+            document.body.appendChild(a);
+            a.click();
+
+            setTimeout(() => {
+                if (a.parentNode) document.body.removeChild(a);
+            }, 2000);
+
+            // Show toast with instant "Open in PDF Viewer" button
+            const container = document.getElementById('toast-container');
+            if (container) {
+                const toast = document.createElement('div');
+                toast.className = 'bg-green-700 text-white px-4 py-3 rounded-lg shadow-lg text-sm font-medium flex flex-col gap-2 pointer-events-auto transition-all duration-300';
+                toast.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <span>✅ <b>${cleanName}</b> ডাউনলোড হয়েছে!</span>
+                        <button onclick="this.closest('div.bg-green-700').remove()" class="text-white/80 hover:text-white font-bold px-1">✕</button>
+                    </div>
+                    <div class="flex justify-end">
+                        <button onclick="openPdfInViewer(State.lastPdfDataUri, State.lastPdfBlobUrl, State.lastPdfFilename)" class="bg-white text-green-800 px-3 py-1 rounded text-xs font-bold shadow hover:bg-green-50">
+                            📄 PDF ভিউ করুন (Open PDF Viewer)
+                        </button>
+                    </div>
+                `;
+                container.appendChild(toast);
+                setTimeout(() => { if (toast.parentNode) toast.remove(); }, 8000);
+            }
+        }
+
+        // --- SINGLE RECEIPT PDF ---
+        function viewIncome(id) {
+            const data = State.incomeData.find(d => d.id === id);
+            if (!data) return;
+            let html = `
+                <div class="border p-4 rounded text-sm relative" style="font-family: 'Tiro Bangla', serif;">
+                    <div class="text-center border-b pb-2 mb-4">
+                        <h2 class="text-xl font-bold text-blue-900">মডার্ণ স্পোর্টিং ক্লাব</h2>
+                        <p class="text-gray-600 text-xs">ইটিন্ডা রোড,ধলতিথা,বসিরহাট,উত্তর ২৪ পরগণা,পিন-৭৪৩৪১২</p>
+                    </div>
+                    <div class="flex justify-between font-bold mb-4">
+                        <span>রিসিপ্ট নং: ${data.id}</span>
+                        <span>তারিখ: ${formatDate(data.date)}</span>
+                    </div>
+                    <table class="w-full mb-6">
+                        <tr><td class="py-1 w-1/3">দাতার নাম</td><td>: ${data.donor}</td></tr>
+                        <tr><td class="py-1">কোন খাতে দান</td><td>: ${data.category}</td></tr>
+                        <tr><td class="py-1">টাকার পরিমাণ (সংখ্যায়)</td><td>: ₹ ${data.amount}/-</td></tr>
+                        <tr><td class="py-1">টাকার পরিমাণ (কথায়)</td><td>: ${numberToBengaliWords(data.amount)} মাত্র</td></tr>
+                    </table>
+                    <div class="text-center mb-8"><svg id="popup-barcode"></svg></div>
+                    <div class="mt-4 flex justify-end gap-2">
+                        <button onclick="generatePDFReceiptById('${data.id}')" class="bg-green-600 text-white px-4 py-2 rounded text-sm flex items-center gap-1"><i data-lucide="download" class="w-4 h-4"></i> Download PDF</button>
+                    </div>
+                </div>
+            `;
+            showModal('View Receipt', html, null);
+            setTimeout(() => { JsBarcode("#popup-barcode", data.id, { format: "CODE128", height: 30, displayValue: true, fontSize: 12 }); lucide.createIcons(); }, 100);
+        }
+
+        function generatePDFReceiptById(id) {
+            const data = State.incomeData.find(d => d.id === id);
+            if(data) generatePDFReceipt(data);
+        }
+
+        window.generatePDFReceipt = async function(data) {
+            document.getElementById('pr-receipt-no').innerText = data.id;
+            document.getElementById('pr-date').innerText = formatDate(data.date);
+            document.getElementById('pr-donor').innerText = data.donor;
+            document.getElementById('pr-category').innerText = data.category;
+            document.getElementById('pr-amount-num').innerText = data.amount;
+            document.getElementById('pr-amount-words').innerText = numberToBengaliWords(data.amount);
+            
+            if(document.getElementById('pr-payment-mode')) document.getElementById('pr-payment-mode').innerText = data.payMode || 'Cash';
+            if(document.getElementById('pr-account-name')) document.getElementById('pr-account-name').innerText = (data.payMode === 'Online' && data.account) ? `(A/c: ${data.account})` : '';
+            
+            new QRious({ element: document.getElementById('receipt-qr'), value: data.id, size: 80 });
+            JsBarcode("#receipt-barcode", data.id, { format: "CODE128", width: 1.5, height: 40, displayValue: true });
+
+            const validSigns = State.signatories.filter(s => s && s.base64 && s.base64.length > 50);
+            const secSign = validSigns.slice().reverse().find(s => s.desig && s.desig.toLowerCase().includes('sec'));
+            const treSign = validSigns.slice().reverse().find(s => s.desig && s.desig.toLowerCase().includes('tre'));
+            
+            const secArea = document.getElementById('pr-sec-sign-area');
+            const treArea = document.getElementById('pr-tre-sign-area');
+            
+            secArea.innerHTML = secSign ? `<img src="${secSign.base64}" class="sign-img" crossorigin="anonymous">` : `<div style="height:40px; margin-bottom:2px;"></div>`;
+            secArea.innerHTML += `<div style="border-top: 1px solid black; padding-top: 5px;">Secretary Signature</div>`;
+
+            treArea.innerHTML = treSign ? `<img src="${treSign.base64}" class="sign-img" crossorigin="anonymous">` : `<div style="height:40px; margin-bottom:2px;"></div>`;
+            treArea.innerHTML += `<div style="border-top: 1px solid black; padding-top: 5px;">Treasurer Signature</div>`;
+
+            await new Promise(resolve => setTimeout(resolve, 600));
+
+            const element = document.getElementById('receipt-template');
+            const parentContainer = document.getElementById('pdf-wrapper');
+            parentContainer.style.visibility = 'visible';
+            parentContainer.style.height = 'auto';
+
+            const opt = {
+                margin:       [10, 0, 0, 0], 
+                filename:     `${data.id.replace(/\//g, '-')}_Receipt.pdf`,
+                image:        { type: 'jpeg', quality: 1 },
+                html2canvas:  { scale: 2, useCORS: true, windowWidth: 800 }, 
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'p' } 
+            };
+
+            try {
+                const pdfWorker = html2pdf().set(opt).from(element);
+                const pdfBlob = await pdfWorker.outputPdf('blob');
+                const dataUri = await pdfWorker.outputPdf('datauristring');
+                triggerDirectPdfDownload(dataUri, pdfBlob, opt.filename);
+            } catch (error) {
+                await html2pdf().set(opt).from(element).save();
+            } finally {
+                parentContainer.style.visibility = 'hidden';
+                parentContainer.style.height = '0';
+            }
+        };
+
+        window.viewExpenseImage = function(id) {
+            const data = State.expenseData.find(d => d.id === id);
+            if(data && (data.imageBase64 || data.imageUrl)) {
+                let imageData = data.imageBase64 || data.imageUrl;
+                let fsModal = document.getElementById('fullscreen-img-modal');
+                
+                if(!fsModal) {
+                    fsModal = document.createElement('div');
+                    fsModal.id = 'fullscreen-img-modal';
+                    fsModal.className = 'fixed inset-0 z-[9999] bg-black bg-opacity-95 flex flex-col items-center justify-center hidden p-4';
+                    fsModal.innerHTML = `
+                        <div class="w-full flex justify-between items-center absolute top-0 left-0 p-4 bg-black/50">
+                            <span class="text-white font-bold">বিলের ছবি</span>
+                            <button onclick="document.getElementById('fullscreen-img-modal').classList.add('hidden')" class="bg-red-600 text-white p-2 rounded-full">✕</button>
+                        </div>
+                        <div class="w-full h-full flex items-center justify-center">
+                            <img id="fs-img-view" src="" class="max-w-full max-h-[80vh] border border-gray-700 rounded shadow-2xl bg-white">
+                        </div>
+                        <div class="absolute bottom-10">
+                            <a id="fs-img-download" href="#" download="Bill.jpg" class="bg-blue-600 text-white px-8 py-3 rounded-full font-bold">ডাউনলোড করুন (Save)</a>
+                        </div>`;
+                    document.body.appendChild(fsModal);
+                }
+                document.getElementById('fs-img-view').src = imageData;
+                document.getElementById('fs-img-download').href = imageData;
+                fsModal.classList.remove('hidden');
+            } else { showToast("দুঃখিত! এই বিলটির কোনো ছবি খুঁজে পাওয়া যাচ্ছে না।", "error"); }
+        };
+
+        // --- DASHBOARD & REPORTS (AUTO CATEGORY LOADING + PROJECT-WISE BALANCE SHEET + DETAILS) ---
+        function updateDashboard() {
+            const tInc = State.incomeData.reduce((sum, d) => sum + Number(d.amount || 0), 0);
+            const tExp = State.expenseData.reduce((sum, d) => sum + Number(d.amount || 0), 0);
+            const bal = tInc - tExp;
+
+            document.getElementById('dash-total-income').innerText = `₹ ${tInc}`;
+            document.getElementById('dash-total-expense').innerText = `₹ ${tExp}`;
+            document.getElementById('dash-balance').innerText = `₹ ${bal}`;
+        }
+
+        function updateReportCategoryOptions(showNotification = false) {
+            syncCategoriesFromData();
+            const typeEl = document.getElementById('report-type');
+            const catSelect = document.getElementById('report-category');
+            if (!typeEl || !catSelect) return;
+
+            const prevVal = catSelect.value;
+            const type = typeEl.value;
+            let options = `<option value="all">সব খাত / প্রোজেক্ট (All Projects & Categories)</option>`;
+
+            const allProjects = [...new Set([...State.incomeCat, ...State.expenseCat])].filter(Boolean);
+
+            if (type === 'all' || type === 'project_wise') {
+                if (allProjects.length > 0) {
+                    options += `<optgroup label="প্রোজেক্ট অনুযায়ী (আয় ও ব্যয় উভয়)">`;
+                    allProjects.forEach(c => {
+                        options += `<option value="PROJ_${c}">প্রোজেক্ট / খাত: ${c}</option>`;
+                    });
+                    options += `</optgroup>`;
+                }
+                if (State.incomeCat.length > 0) {
+                    options += `<optgroup label="শুধুমাত্র আয়ের খাত">`;
+                    State.incomeCat.forEach(c => {
+                        options += `<option value="INC_${c}">আয়: ${c}</option>`;
+                    });
+                    options += `</optgroup>`;
+                }
+                if (State.expenseCat.length > 0) {
+                    options += `<optgroup label="শুধুমাত্র ব্যয়ের খাত">`;
+                    State.expenseCat.forEach(c => {
+                        options += `<option value="EXP_${c}">ব্যয়: ${c}</option>`;
+                    });
+                    options += `</optgroup>`;
+                }
+            } else if (type === 'income') {
+                State.incomeCat.forEach(c => {
+                    options += `<option value="INC_${c}">আয়: ${c}</option>`;
+                });
+            } else if (type === 'expense') {
+                State.expenseCat.forEach(c => {
+                    options += `<option value="EXP_${c}">ব্যয়: ${c}</option>`;
+                });
+            }
+
+            catSelect.innerHTML = options;
+            if (prevVal && Array.from(catSelect.options).some(o => o.value === prevVal)) {
+                catSelect.value = prevVal;
+            }
+            if (showNotification) {
+                showToast(`মোট ${allProjects.length}টি খাত/প্রোজেক্ট লোড হয়েছে!`, "success");
+            }
+        }
+
+        // Helper to build a single Project / Scope PDF Balance Sheet Page
+        function buildBalanceSheetPageHtml({ titleLabel, reportFy, start, end, incList, expList, secSignHtml, treSignHtml, isFirstPage }) {
+            const totalInc = incList.reduce((s, d) => s + Number(d.amount || 0), 0);
+            const totalExp = expList.reduce((s, d) => s + Number(d.amount || 0), 0);
+            const netBalance = totalInc - totalExp;
+            const absBalance = Math.abs(Math.round(netBalance));
+            const balanceWords = numberToBengaliWords(absBalance);
+
+            // Group income by category/donor summary for the Balance Sheet left side
+            const incGroupMap = {};
+            incList.forEach(d => {
+                const key = d.category || 'অন্যান্য আয়';
+                if (!incGroupMap[key]) incGroupMap[key] = { count: 0, amount: 0 };
+                incGroupMap[key].count += 1;
+                incGroupMap[key].amount += Number(d.amount || 0);
+            });
+
+            // Group expense by category/reason summary for the Balance Sheet right side
+            const expGroupMap = {};
+            expList.forEach(d => {
+                const key = d.category || 'অন্যান্য ব্যয়';
+                if (!expGroupMap[key]) expGroupMap[key] = { count: 0, amount: 0 };
+                expGroupMap[key].count += 1;
+                expGroupMap[key].amount += Number(d.amount || 0);
+            });
+
+            // If a single project is selected (so all entries share 1 category), also show item/mode breakdown on Balance Sheet
+            let incRows = Object.entries(incGroupMap).map(([k, v]) => ({ label: `${k} (${v.count} টি এন্ট্রি)`, amount: v.amount }));
+            let expRows = Object.entries(expGroupMap).map(([k, v]) => ({ label: `${k} (${v.count} টি এন্ট্রি)`, amount: v.amount }));
+
+            if (incRows.length === 1 && incList.length > 1) {
+                const cashAmt = incList.filter(d => (d.payMode || 'Cash') === 'Cash').reduce((s, d) => s + Number(d.amount || 0), 0);
+                const onlineAmt = incList.filter(d => d.payMode === 'Online').reduce((s, d) => s + Number(d.amount || 0), 0);
+                incRows = [
+                    { label: `${incRows[0].label} - ক্যাশ (Cash)`, amount: cashAmt },
+                    ...(onlineAmt > 0 ? [{ label: `${incRows[0].label} - অনলাইন (Online)`, amount: onlineAmt }] : [])
+                ];
+            }
+
+            if (expRows.length === 1 && expList.length > 0 && expList.length <= 12) {
+                expRows = expList.map(d => ({ label: `${d.reason} (${formatDate(d.date)})`, amount: Number(d.amount || 0) }));
+            }
+
+            const maxRows = Math.max(incRows.length, expRows.length, 1);
+            let sideBySideRows = '';
+            for (let i = 0; i < maxRows; i++) {
+                const incItem = incRows[i];
+                const expItem = expRows[i];
+                sideBySideRows += `
+                    <tr style="page-break-inside: avoid;">
+                        <td style="padding:7px 8px; border:1px solid #000;">${incItem ? incItem.label : ''}</td>
+                        <td style="padding:7px 8px; border:1px solid #000; text-align:right; font-weight:bold;">${incItem ? Number(incItem.amount).toFixed(2) : ''}</td>
+                        <td style="padding:7px 8px; border:1px solid #000;">${expItem ? expItem.label : ''}</td>
+                        <td style="padding:7px 8px; border:1px solid #000; text-align:right; font-weight:bold;">${expItem ? Number(expItem.amount).toFixed(2) : ''}</td>
+                    </tr>
+                `;
+            }
+
+            return `
+                <div style="${isFirstPage ? '' : 'page-break-before: always;'} padding: 15px; background: white; color: black; border: 2px solid #1e3a8a; border-radius: 4px; margin-bottom: 20px;">
+                    <div style="text-align:center; margin-bottom:16px; padding-bottom:10px; border-bottom:2px solid #333;">
+                        <h2 style="font-size:24px; color:#1e3a8a; margin:0; font-weight: bold;">মডার্ণ স্পোর্টিং ক্লাব</h2>
+                        <p style="font-size:13px; margin:4px 0;">গভঃ রেজিঃ নং-S0035658, ইটিন্ডা রোড, ধলতিথা, বসিরহাট, উত্তর ২৪ পরগণা, পিন-৭৪৩৪১২</p>
+                        <h3 style="font-size:17px; font-weight:bold; margin-top:8px; background: #eff6ff; color:#1e3a8a; display: inline-block; padding: 5px 16px; border: 1px solid #1e3a8a; border-radius: 4px;">
+                            আয়-ব্যয় ব্যালেন্স শিট (Balance Sheet) — ${titleLabel}
+                        </h3>
+                        <p style="font-size:12px; margin-top: 5px;">
+                            <b>ফাইন্যান্সিয়াল ইয়ার:</b> ${reportFy} &nbsp;|&nbsp;
+                            <b>সময়কাল:</b> ${start ? formatDate(start) : 'শুরু থেকে'} - ${end ? formatDate(end) : 'আজ পর্যন্ত'}
+                        </p>
+                    </div>
+
+                    <!-- Side-by-side Balance Sheet Table -->
+                    <table style="width:100%; border-collapse:collapse; font-size:13.5px; margin-bottom:14px;">
+                        <thead>
+                            <tr style="background-color:#1e3a8a; color:white;">
+                                <th style="padding:8px; border:1px solid #000; text-align:left; width:35%;">আয়ের বিবরণ / খাত (Income)</th>
+                                <th style="padding:8px; border:1px solid #000; text-align:right; width:15%;">পরিমাণ (₹)</th>
+                                <th style="padding:8px; border:1px solid #000; text-align:left; width:35%;">ব্যয়ের বিবরণ / খাত (Expense)</th>
+                                <th style="padding:8px; border:1px solid #000; text-align:right; width:15%;">পরিমাণ (₹)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${sideBySideRows}
+                        </tbody>
+                        <tfoot>
+                            <tr style="background-color:#f3f4f6; font-weight:bold;">
+                                <td style="padding:8px; border:1px solid #000; text-align:right;">মোট আয় (Total Income):</td>
+                                <td style="padding:8px; border:1px solid #000; text-align:right; color:#15803d;">₹ ${totalInc.toFixed(2)}</td>
+                                <td style="padding:8px; border:1px solid #000; text-align:right;">মোট ব্যয় (Total Expense):</td>
+                                <td style="padding:8px; border:1px solid #000; text-align:right; color:#b91c1c;">₹ ${totalExp.toFixed(2)}</td>
+                            </tr>
+                            <tr style="background-color:#eff6ff; font-weight:bold; font-size:14.5px;">
+                                <td colspan="2" style="padding:9px; border:1px solid #000; text-align:center; color:#1e3a8a;">
+                                    ${netBalance >= 0 ? 'নেট উদ্বৃত্ত / বর্তমান ব্যালেন্স (Surplus Balance)' : 'নেট ঘাটতি (Deficit Balance)'}
+                                </td>
+                                <td colspan="2" style="padding:9px; border:1px solid #000; text-align:right; color:${netBalance >= 0 ? '#1e3a8a' : '#b91c1c'};">
+                                    ₹ ${netBalance.toFixed(2)}
+                                </td>
+                            </tr>
+                            <tr style="background-color:#ffffff; font-weight:bold;">
+                                <td colspan="4" style="padding:9px; border:1px solid #000; text-align:right; color:#1e3a8a; font-size:14px;">
+                                    ব্যালেন্সের পরিমাণ (কথায়): ${netBalance < 0 ? '(ঘাটতি) ' : ''}${balanceWords} টাকা মাত্র
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+
+                    <!-- Signatures on Balance Sheet -->
+                    <table style="width: 100%; border: none; font-size: 13px; margin-top: 32px;">
+                        <tr>
+                            <td style="border: none; text-align: left; vertical-align: bottom; width: 50%;">
+                                <div style="text-align: center; font-weight: bold; width: 160px;">
+                                    ${secSignHtml}
+                                    Secretary Signature
+                                </div>
+                            </td>
+                            <td style="border: none; text-align: right; vertical-align: bottom; width: 50%;">
+                                <div style="text-align: center; font-weight: bold; width: 160px; float: right;">
+                                    ${treSignHtml}
+                                    Treasurer Signature
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            `;
+        }
+
+        async function generateDetailedReport() {
+            const start = document.getElementById('report-start').value;
+            const end = document.getElementById('report-end').value;
+            const type = document.getElementById('report-type').value;
+            const selectedCat = document.getElementById('report-category').value;
+            
+            // Auto Calculate Financial Year
+            let reportFy = State.fy || document.getElementById('inc-fy').value;
+            if (start) {
+                const sd = new Date(start);
+                let y = sd.getFullYear();
+                if (sd.getMonth() < 3) y--; 
+                reportFy = `${y}-${(y+1).toString().slice(-2)}`;
+            }
+
+            // Get Checkbox States for Columns
+            const incCols = {
+                idDate: document.getElementById('col-inc-id-date').checked,
+                donor: document.getElementById('col-inc-donor').checked,
+                cat: document.getElementById('col-inc-cat').checked,
+                amt: document.getElementById('col-inc-amt').checked,
+                remark: document.getElementById('col-inc-remark').checked
+            };
+            
+            const expCols = {
+                idDate: document.getElementById('col-exp-id-date').checked,
+                reason: document.getElementById('col-exp-reason').checked,
+                cat: document.getElementById('col-exp-cat').checked,
+                amt: document.getElementById('col-exp-amt').checked,
+                remark: document.getElementById('col-exp-remark').checked,
+                bill: document.getElementById('col-exp-bill').checked
+            };
+
+            let incData = (State.incomeData || []).slice();
+            let expData = (State.expenseData || []).slice();
+
+            if (start) { incData = incData.filter(d => d.date >= start); expData = expData.filter(d => d.date >= start); }
+            if (end) { incData = incData.filter(d => d.date <= end); expData = expData.filter(d => d.date <= end); }
+
+            let incCatLabel = 'সব খাত';
+            let expCatLabel = 'সব খাত';
+
+            if (selectedCat !== 'all') {
+                if (selectedCat.startsWith('PROJ_')) {
+                    const projName = selectedCat.replace('PROJ_', '');
+                    incCatLabel = projName;
+                    expCatLabel = projName;
+                    incData = incData.filter(d => d.category === projName);
+                    expData = expData.filter(d => d.category === projName);
+                } else if (selectedCat.startsWith('INC_')) {
+                    incCatLabel = selectedCat.replace('INC_', '');
+                    incData = incData.filter(d => d.category === incCatLabel);
+                    if (type === 'income') expData = [];
+                    else expData = expData.filter(d => d.category === incCatLabel);
+                } else if (selectedCat.startsWith('EXP_')) {
+                    expCatLabel = selectedCat.replace('EXP_', '');
+                    expData = expData.filter(d => d.category === expCatLabel);
+                    if (type === 'expense') incData = [];
+                    else incData = incData.filter(d => d.category === expCatLabel);
+                }
+            }
+
+            const validSigns = State.signatories.filter(s => s && s.base64 && s.base64.length > 50);
+            const secSign = validSigns.slice().reverse().find(s => s.desig && s.desig.toLowerCase().includes('sec'));
+            const treSign = validSigns.slice().reverse().find(s => s.desig && s.desig.toLowerCase().includes('tre'));
+
+            const secSignHtml = secSign ? `<img src="${secSign.base64}" style="height:35px; object-fit:contain; border-bottom:1px solid #000; margin-bottom:2px;"><br>` : `<div style="height:40px; border-bottom:1px solid #000; margin-bottom:2px;"></div>`;
+            const treSignHtml = treSign ? `<img src="${treSign.base64}" style="height:35px; object-fit:contain; border-bottom:1px solid #000; margin-bottom:2px;"><br>` : `<div style="height:40px; border-bottom:1px solid #000; margin-bottom:2px;"></div>`;
+
+            // Dynamic Table Builder based on selected checkboxes (Preserved for Details Pages)
+            const renderDynamicTable = (data, isIncome) => {
+                if (data.length === 0) return '<p style="text-align:center; padding: 10px; border:1px solid #000;">কোনো ডেটা পাওয়া যায়নি।</p>';
+                
+                let total = 0;
+                let cols = isIncome ? incCols : expCols;
+                
+                let thead = `<thead style="display: table-header-group;"><tr style="background-color:#e5e7eb;">`;
+                if (cols.idDate) thead += `<th style="padding:8px; border:1px solid #000; text-align:left;">${isIncome ? 'Receipt No & Date' : 'Ref No & Date'}</th>`;
+                if (isIncome && cols.donor) thead += `<th style="padding:8px; border:1px solid #000; text-align:left;">দাতার নাম</th>`;
+                if (!isIncome && cols.reason) thead += `<th style="padding:8px; border:1px solid #000; text-align:left;">ব্যয়ের কারণ</th>`;
+                if (cols.cat) thead += `<th style="padding:8px; border:1px solid #000; text-align:left;">${isIncome ? 'আয়ের খাত' : 'প্রোজেক্ট/খাত'}</th>`;
+                if (cols.amt) thead += `<th style="padding:8px; border:1px solid #000; text-align:right;">পরিমান (₹)</th>`;
+                if (cols.remark) thead += `<th style="padding:8px; border:1px solid #000; text-align:left;">Remarks</th>`;
+                if (!isIncome && cols.bill) thead += `<th style="padding:8px; border:1px solid #000; text-align:center;">Bill</th>`;
+                thead += `</tr></thead>`;
+
+                let tbody = `<tbody>` + data.map(d => {
+                    total += Number(d.amount || 0);
+                    let row = `<tr style="page-break-inside: avoid;">`;
+                    if (cols.idDate) row += `<td style="padding:6px; border:1px solid #000; font-size:12px;"><b>${d.id}</b><br>${formatDate(d.date)}</td>`;
+                    if (isIncome && cols.donor) row += `<td style="padding:6px; border:1px solid #000;">${d.donor}</td>`;
+                    if (!isIncome && cols.reason) row += `<td style="padding:6px; border:1px solid #000;">${d.reason}</td>`;
+                    if (cols.cat) row += `<td style="padding:6px; border:1px solid #000;">${d.category}</td>`;
+                    if (cols.amt) row += `<td style="padding:6px; border:1px solid #000; text-align:right; font-weight:bold;">${Number(d.amount).toFixed(2)}</td>`;
+                    if (cols.remark) row += `<td style="padding:6px; border:1px solid #000;">${d.remarks || '-'}</td>`;
+                    if (!isIncome && cols.bill) {
+                        let billLink = '-';
+                        if(d.imageUrl) billLink = `<a href="${d.imageUrl}" style="color:#2563eb; font-weight:bold; text-decoration:none;">View Bill</a>`;
+                        else if(d.imageBase64) billLink = `<a href="${d.imageBase64}" download="Bill_${d.id}.jpg" style="color:#2563eb; font-weight:bold; text-decoration:none;">View Bill</a>`;
+                        row += `<td style="padding:6px; border:1px solid #000; text-align:center;">${billLink}</td>`;
+                    }
+                    row += `</tr>`;
+                    return row;
+                }).join('') + `</tbody>`;
+
+                let activeCols = Object.values(cols).filter(Boolean).length;
+                let beforeAmtCols = (cols.idDate?1:0) + ((isIncome && cols.donor)?1:0) + ((!isIncome && cols.reason)?1:0) + (cols.cat?1:0);
+                let afterAmtCols = (activeCols - beforeAmtCols) - 1; 
+
+                let tfoot = `<tfoot style="display: table-row-group;"><tr style="background-color:#f3f4f6; font-weight:bold; page-break-inside: avoid;">`;
+                if (beforeAmtCols > 0) tfoot += `<td colspan="${beforeAmtCols}" style="padding:8px; border:1px solid #000; text-align:right;">মোট (Total):</td>`;
+                if (cols.amt) tfoot += `<td style="padding:8px; border:1px solid #000; text-align:right;">₹ ${Number(total).toFixed(2)}</td>`;
+                if (afterAmtCols > 0) tfoot += `<td colspan="${afterAmtCols}" style="padding:8px; border:1px solid #000;"></td>`;
+                tfoot += `</tr>`;
+
+                let totalWords = numberToBengaliWords(Math.round(total));
+                tfoot += `<tr style="background-color:#ffffff; font-weight:bold; page-break-inside: avoid;">
+                            <td colspan="${activeCols}" style="padding:10px; border:1px solid #000; text-align:right; color:#1e3a8a; font-size:15px;">
+                                মোট টাকার পরিমাণ (কথায়): ${totalWords} মাত্র
+                            </td>
+                          </tr></tfoot>`;
+
+                return `<table style="width:100%; border-collapse:collapse; font-size:14px; margin-bottom:15px;">${thead}${tbody}${tfoot}</table>`;
+            };
+
+            // Build Balance Sheet Page(s) First when Report Type is Income & Expense ('all' or 'project_wise')
+            let balanceSheetSectionHtml = '';
+            const includeBalanceSheet = (type === 'all' || type === 'project_wise');
+
+            if (includeBalanceSheet) {
+                if (type === 'project_wise' && selectedCat === 'all') {
+                    // One-by-one Balance Sheet page for each active Project/Category, plus Overall Summary Balance Sheet
+                    balanceSheetSectionHtml += buildBalanceSheetPageHtml({
+                        titleLabel: 'সার্বিক প্রোজেক্ট সমূহ (Overall Summary)',
+                        reportFy, start, end,
+                        incList: incData,
+                        expList: expData,
+                        secSignHtml, treSignHtml,
+                        isFirstPage: true
+                    });
+
+                    const activeProjects = [...new Set([
+                        ...incData.map(d => d.category),
+                        ...expData.map(d => d.category)
+                    ])].filter(Boolean);
+
+                    activeProjects.forEach(proj => {
+                        const pInc = incData.filter(d => d.category === proj);
+                        const pExp = expData.filter(d => d.category === proj);
+                        balanceSheetSectionHtml += buildBalanceSheetPageHtml({
+                            titleLabel: `প্রোজেক্ট / খাত: ${proj}`,
+                            reportFy, start, end,
+                            incList: pInc,
+                            expList: pExp,
+                            secSignHtml, treSignHtml,
+                            isFirstPage: false
+                        });
+                    });
+                } else {
+                    // Single Selected Project or Overall All-Category Balance Sheet Page First
+                    const scopeTitle = selectedCat === 'all' ? 'সকল প্রোজেক্ট ও খাত (All Categories)' : `প্রোজেক্ট / খাত: ${incCatLabel !== 'সব খাত' ? incCatLabel : expCatLabel}`;
+                    balanceSheetSectionHtml += buildBalanceSheetPageHtml({
+                        titleLabel: scopeTitle,
+                        reportFy, start, end,
+                        incList: incData,
+                        expList: expData,
+                        secSignHtml, treSignHtml,
+                        isFirstPage: true
+                    });
+
+                    // If multiple projects exist under 'all', also render individual Project Balance Sheets one by one if both income & expense exist for that project
+                    if (selectedCat === 'all') {
+                        const sharedProjects = [...new Set(incData.map(d => d.category))].filter(
+                            c => c && expData.some(e => e.category === c)
+                        );
+                        sharedProjects.forEach(proj => {
+                            balanceSheetSectionHtml += buildBalanceSheetPageHtml({
+                                titleLabel: `প্রোজেক্ট: ${proj}`,
+                                reportFy, start, end,
+                                incList: incData.filter(d => d.category === proj),
+                                expList: expData.filter(d => d.category === proj),
+                                secSignHtml, treSignHtml,
+                                isFirstPage: false
+                            });
+                        });
+                    }
+                }
+            }
+
+            // Main HTML construction (Balance Sheet Page(s) -> Page Break -> Existing Details Pages)
+            let reportHtml = `
+                <style>
+                    @page {
+                        margin-top: 20px;
+                        margin-bottom: 20px;
+                        @bottom-right {
+                            content: "পৃষ্ঠা নং- " counter(page);
+                            font-family: sans-serif;
+                            font-size: 11px;
+                            color: gray;
+                        }
+                    }
+                </style>
+                <div style="font-family: 'Tiro Bangla', sans-serif; color: black; padding: 15px; background: white; margin: 0;">
+                    ${balanceSheetSectionHtml}
+
+                    <div style="${includeBalanceSheet ? 'page-break-before: always;' : ''}">
+                        <div style="text-align:center; margin-bottom:20px; padding-bottom:10px; border-bottom:2px solid #333;">
+                            <h2 style="font-size:24px; color:#1e3a8a; margin:0; font-weight: bold;">মডার্ণ স্পোর্টিং ক্লাব</h2>
+                            <p style="font-size:13px; margin:5px 0;">গভঃ রেজিঃ নং-S0035658, ইটিন্ডা রোড, ধলতিথা, বসিরহাট, উত্তর ২৪ পরগণা</p>
+                            <h3 style="font-size:18px; font-weight:bold; margin-top:10px; background: #f3f4f6; display: inline-block; padding: 4px 15px; border: 1px solid #000; border-radius: 4px;">বিস্তারিত আর্থিক রিপোর্ট (Financial Year: ${reportFy})</h3>
+                            <p style="font-size:12px; margin-top: 5px;"><b>সময়কাল:</b> ${start ? formatDate(start) : 'শুরু থেকে'} - ${end ? formatDate(end) : 'আজ পর্যন্ত'}</p>
+                        </div>
+            `;
+
+            if (type === 'all' || type === 'project_wise' || type === 'income') {
+                reportHtml += `<h4 style="background-color:#374151; color:white; padding:6px 10px; font-size:15px; margin-bottom:10px; margin-top:10px; border: 1px solid #000; page-break-after: avoid;">আয়ের বিস্তারিত বিবরণ : ${incCatLabel}</h4>`;
+                reportHtml += renderDynamicTable(incData, true);
+            }
+            
+            if (type === 'all' || type === 'project_wise' || type === 'expense') {
+                reportHtml += `<h4 style="background-color:#991b1b; color:white; padding:6px 10px; font-size:15px; margin-bottom:10px; margin-top:20px; border: 1px solid #000; page-break-before: auto; page-break-after: avoid;">ব্যয়ের বিস্তারিত বিবরণ : ${expCatLabel}</h4>`;
+                reportHtml += renderDynamicTable(expData, false);
+            }
+
+            // Fixed Footer & Signature
+            reportHtml += `
+                        <div style="page-break-inside: avoid;">
+                            <table style="width: 100%; border: none; font-size: 13px; margin-top: 40px;">
+                                <tr>
+                                    <td style="border: none; text-align: left; vertical-align: bottom; width: 50%;">
+                                        <div style="text-align: center; font-weight: bold; width: 160px;">
+                                            ${secSignHtml}
+                                            Secretary Signature
+                                        </div>
+                                    </td>
+                                    <td style="border: none; text-align: right; vertical-align: bottom; width: 50%;">
+                                        <div style="text-align: center; font-weight: bold; width: 160px; float: right;">
+                                            ${treSignHtml}
+                                            Treasurer Signature
+                                        </div>
+                                    </td>
+                                </tr>
+                            </table>
+                            <div style="text-align:center; font-weight:bold; font-size: 16px; margin-top: 20px; padding-top: 10px; border-top: 1px dashed #000;">
+                                -: সমাপ্ত :-
+                            </div>
+                            <div style="text-align:center; font-size:11px; color:gray; margin-top:5px;">
+                                Generated on: ${new Date().toLocaleString()}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            const btn = document.querySelector('button[onclick="generateDetailedReport()"]');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = `<i data-lucide="loader" class="w-4 h-4 animate-spin inline"></i> জেনারেট হচ্ছে...`;
+            btn.disabled = true;
+
+            try {
+                if(WEB_APP_URL === "আপনার_গুগল_শিটের_ওয়েব_অ্যাপ_লিংক_এখানে_দিন" || !WEB_APP_URL) {
+                    throw new Error("No URL Provided");
+                }
+                const response = await fetch(WEB_APP_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: "generatePDF", data: { htmlContent: reportHtml } })
+                });
+                const result = await response.json();
+                
+                if (result.status === 'success' && result.pdfBase64) {
+                    const fileName = `MSC_Financial_Report_${Date.now()}.pdf`;
+                    const linkSource = `data:application/pdf;base64,${result.pdfBase64}`;
+                    const byteChars = atob(result.pdfBase64);
+                    const byteNumbers = new Array(byteChars.length);
+                    for (let i = 0; i < byteChars.length; i++) byteNumbers[i] = byteChars.charCodeAt(i);
+                    const byteArray = new Uint8Array(byteNumbers);
+                    const pdfBlob = new Blob([byteArray], { type: 'application/pdf' });
+                    triggerDirectPdfDownload(linkSource, pdfBlob, fileName);
+                } else {
+                    throw new Error(result.message || "Unknown API Error");
+                }
+            } catch (error) {
+                console.warn("API Fallback Triggered, generating direct PDF:", error);
+                await downloadReportClientPdf(reportHtml);
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                if(window.lucide) lucide.createIcons();
+            }
+        }
+
+        async function downloadReportClientPdf(reportHtml) {
+            const renderArea = document.getElementById('report-pdf-render-area');
+            const wrapper = document.getElementById('pdf-wrapper');
+            if (!renderArea || !wrapper) return;
+
+            renderArea.innerHTML = reportHtml;
+            wrapper.style.visibility = 'visible';
+            wrapper.style.height = 'auto';
+
+            const opt = {
+                margin: [8, 8, 8, 8],
+                filename: `MSC_BalanceSheet_Report_${Date.now()}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true, windowWidth: 794 },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'p' },
+                pagebreak: { mode: ['css', 'legacy'] }
+            };
+
+            try {
+                const pdfWorker = html2pdf().set(opt).from(renderArea);
+                const pdfBlob = await pdfWorker.outputPdf('blob');
+                const dataUri = await pdfWorker.outputPdf('datauristring');
+                triggerDirectPdfDownload(dataUri, pdfBlob, opt.filename);
+            } catch (e) {
+                await html2pdf().set(opt).from(renderArea).save();
+            } finally {
+                wrapper.style.visibility = 'hidden';
+                wrapper.style.height = '0';
+                renderArea.innerHTML = '';
+            }
+        }
+
+        // --- 12. SETTINGS (ROBUST, ERROR-PROOF) ---
+        function renderSettings() {
+            try {
+                syncCategoriesFromData();
+                const incCats = Array.isArray(State.incomeCat) ? State.incomeCat : [];
+                const expCats = Array.isArray(State.expenseCat) ? State.expenseCat : [];
+                const signs = Array.isArray(State.signatories) ? State.signatories : [];
+
+                State.incomeCat = incCats;
+                State.expenseCat = expCats;
+                State.signatories = signs;
+
+                document.getElementById('settings-inc-cat-list').innerHTML = incCats.map((c, i) => `
+                    <li class="flex justify-between items-center bg-gray-50 p-2 rounded border">
+                        <span>${c}</span> <button onclick="deleteCategory('income', ${i})" class="text-red-500 hover:text-red-700"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </li>
+                `).join('');
+
+                document.getElementById('settings-exp-cat-list').innerHTML = expCats.map((c, i) => `
+                    <li class="flex justify-between items-center bg-gray-50 p-2 rounded border">
+                        <span>${c}</span> <button onclick="deleteCategory('expense', ${i})" class="text-red-500 hover:text-red-700"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </li>
+                `).join('');
+
+                document.getElementById('signatories-list').innerHTML = signs.map((s, i) => {
+                    if(!s) return '';
+                    return `
+                    <div class="flex justify-between items-center bg-white border p-3 rounded shadow-sm">
+                        <div>
+                            <p class="font-bold text-sm">${s.name || 'Unknown'}</p>
+                            <p class="text-xs text-gray-500">${s.desig || ''}</p>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            ${s.base64 ? `<img src="${s.base64}" class="w-20 h-10 object-contain border bg-gray-50">` : '<span class="text-xs text-red-500">No Sign</span>'}
+                            <button onclick="deleteSignatory(${i})" class="text-red-500 hover:bg-red-50 p-1 rounded"><i data-lucide="trash" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>`;
+                }).join('');
+
+                if(window.lucide) lucide.createIcons();
+            } catch (error) {
+                console.error("Settings rendering failed:", error);
+            }
+        }
+
+        let tempSigBase64 = '';
+        function handleSignatureUpload(e) {
+            const file = e.target.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const MAX_WIDTH = 130;
+                    let width = img.width;
+                    let height = img.height;
+                    
+                    if (width > MAX_WIDTH) {
+                        height = Math.round(height * (MAX_WIDTH / width));
+                        width = MAX_WIDTH;
+                    }
+                    
+                    canvas.width = width; 
+                    canvas.height = height; 
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = "#ffffff"; 
+                    ctx.fillRect(0, 0, width, height);
+                    ctx.drawImage(img, 0, 0, width, height); 
+                    
+                    tempSigBase64 = canvas.toDataURL('image/jpeg', 0.6);
+                    
+                    const preview = document.getElementById('sig-preview-temp');
+                    preview.src = tempSigBase64;
+                    preview.classList.remove('hidden');
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function saveSignatory() {
+            const name = document.getElementById('sig-name').value.trim();
+            const desig = document.getElementById('sig-desig').value.trim();
+            if(!name || !desig) { showToast("নাম এবং পদবি আবশ্যক!", "error"); return; }
+            
+            State.signatories.push({ id: Date.now(), name, desig, base64: tempSigBase64 });
+            safeSetStorage('msc_local_signs', JSON.stringify(State.signatories)); 
+            
+            document.getElementById('sig-name').value = '';
+            document.getElementById('sig-desig').value = '';
+            document.getElementById('sig-file').value = '';
+            document.getElementById('sig-preview-temp').classList.add('hidden');
+            tempSigBase64 = '';
+            
+            renderSettings();
+            showToast("স্বাক্ষরকারী যুক্ত করা হয়েছে", "success");
+            if(typeof syncSettingsToBackend === 'function') syncSettingsToBackend();
+        }
+
+        function deleteSignatory(index) {
+            showConfirmModal("স্বাক্ষরটি মুছে ফেলতে চান?", () => {
+                State.signatories.splice(index, 1);
+                safeSetStorage('msc_local_signs', JSON.stringify(State.signatories)); 
+                renderSettings();
+                showToast("স্বাক্ষর মুছে ফেলা হয়েছে", "success");
+                if(typeof syncSettingsToBackend === 'function') syncSettingsToBackend();
+            });
+        }
+
+        function addCategory(type) {
+            const input = document.getElementById(type === 'income' ? 'new-inc-cat' : 'new-exp-cat');
+            const val = input.value.trim();
+            if(val) {
+                if(type === 'income') {
+                    if (!State.incomeCat.includes(val)) State.incomeCat.push(val);
+                    safeSetStorage('msc_local_inc_cat', JSON.stringify(State.incomeCat));
+                } else {
+                    if (!State.expenseCat.includes(val)) State.expenseCat.push(val);
+                    safeSetStorage('msc_local_exp_cat', JSON.stringify(State.expenseCat));
+                }
+                input.value = '';
+                populateSelects();
+                renderSettings();
+                showToast("নতুন খাত যুক্ত হয়েছে", "success");
+                if(typeof syncSettingsToBackend === 'function') syncSettingsToBackend(); 
+            }
+        }
+
+        function deleteCategory(type, index) {
+            showConfirmModal("আপনি কি এই খাতটি মুছে ফেলতে চান?", () => {
+                if(type === 'income') {
+                    State.incomeCat.splice(index, 1);
+                    safeSetStorage('msc_local_inc_cat', JSON.stringify(State.incomeCat));
+                } else {
+                    State.expenseCat.splice(index, 1);
+                    safeSetStorage('msc_local_exp_cat', JSON.stringify(State.expenseCat));
+                }
+                populateSelects();
+                renderSettings();
+                showToast("খাত মুছে ফেলা হয়েছে", "success");
+                if(typeof syncSettingsToBackend === 'function') syncSettingsToBackend();
+            });
+        }
+
+        // --- 13. DATA SYNC (BACKEND) ---
+        async function fetchDataFromBackend() {
+            if(WEB_APP_URL === "আপনার_গুগল_শিটের_ওয়েব_অ্যাপ_লিংক_এখানে_দিন" || !WEB_APP_URL) return;
+            try {
+                const getUrl = WEB_APP_URL + "?action=getData";
+                const response = await fetch(getUrl);
+                const result = await response.json();
+                
+                if(result && result.status === "success") {
+                    State.incomeData = result.incomeData || [];
+                    State.expenseData = result.expenseData || [];
+                    
+                    if(result.incomeCat && result.incomeCat.length > 0) State.incomeCat = result.incomeCat;
+                    if(result.expenseCat && result.expenseCat.length > 0) State.expenseCat = result.expenseCat;
+                    if(result.signatories && result.signatories.length > 0) State.signatories = result.signatories;
+                    
+                    syncCategoriesFromData();
+                    populateSelects();
+                    renderSettings();
+                    
+                    if(State.currentTab === 'saved-income') renderIncomeTable();
+                    if(State.currentTab === 'saved-expense') renderExpenseTable();
+                    updateDashboard();
+                    updateReportCategoryOptions();
+                }
+            } catch(error) {
+                console.error("Backend থেকে ডাটা আনতে সমস্যা হচ্ছে:", error);
+            }
+        }
+
+        async function syncSettingsToBackend() {
+            if(WEB_APP_URL === "আপনার_গুগল_শিটের_ওয়েব_অ্যাপ_লিংক_এখানে_দিন" || !WEB_APP_URL) return;
+            try {
+                const response = await fetch(WEB_APP_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ 
+                        action: "saveSettings", 
+                        data: {
+                            incomeCat: State.incomeCat,
+                            expenseCat: State.expenseCat,
+                            signatories: State.signatories
+                        }
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if(result.status === 'success' && result.updatedSigns) {
+                    State.signatories = result.updatedSigns;
+                    renderSettings();
+                }
+            } catch(e) { console.error("Settings sync failed:", e); }
+        }
+
+        function updateCustomFY(dateInputId, fyInputId) {
+            const dateVal = document.getElementById(dateInputId).value;
+            if (!dateVal) return;
+            const selectedDate = new Date(dateVal);
+            let year = selectedDate.getFullYear();
+            let nextYear = year + 1;
+            
+            if (selectedDate.getMonth() < 3) { 
+                year = year - 1;
+                nextYear = year + 1;
+            }
+            
+            const calculatedFy = `${year}-${nextYear.toString().slice(-2)}`;
+            document.getElementById(fyInputId).value = calculatedFy;
+        }
+
+        function formatDate(dateStr) {
+            if(!dateStr) return '';
+            const [y, m, d] = dateStr.split('-');
+            return `${d}/${m}/${y}`;
+        }
+
+        function numberToBengaliWords(number) {
+            const words = {
+                0: 'শূন্য', 1: 'এক', 2: 'দুই', 3: 'তিন', 4: 'চার', 5: 'পাঁচ', 6: 'ছয়', 7: 'সাত', 8: 'আট', 9: 'নয়',
+                10: 'দশ', 11: 'এগারো', 12: 'বারো', 13: 'তেরো', 14: 'চোদ্দ', 15: 'পনেরো', 16: 'ষোলো', 17: 'সতেরো', 18: 'আঠারো', 19: 'উনিশ',
+                20: 'কুড়ি', 21: 'একুশ', 22: 'বাইশ', 23: 'তেইশ', 24: 'চব্বিশ', 25: 'পঁচিশ', 26: 'ছাব্বিশ', 27: 'সাতাশ', 28: 'আঠাশ', 29: 'উনত্রিশ',
+                30: 'ত্রিশ', 31: 'একত্রিশ', 32: 'বত্রিশ', 33: 'তেত্রিশ', 34: 'চৌত্রিশ', 35: 'পঁয়ত্রিশ', 36: 'ছত্রিশ', 37: 'সাঁইত্রিশ', 38: 'আটত্রিশ', 39: 'উনচল্লিশ',
+                40: 'চল্লিশ', 41: 'একচল্লিশ', 42: 'বিয়াল্লিশ', 43: 'তেতাল্লিশ', 44: 'চুয়াল্লিশ', 45: 'পঁয়তাল্লিশ', 46: 'ছেচল্লিশ', 47: 'সাতচল্লিশ', 48: 'আটচল্লিশ', 49: 'উনপঞ্চাশ',
+                50: 'পঞ্চাশ', 51: 'একান্ন', 52: 'বায়ান্ন', 53: 'তিপ্পান্ন', 54: 'চুয়ান্ন', 55: 'পঞ্চান্ন', 56: 'ছাপ্পান্ন', 57: 'সাতান্ন', 58: 'আটান্ন', 59: 'উনষাট',
+                60: 'ষাট', 61: 'একষট্টি', 62: 'বাষট্টি', 63: 'তেষট্টি', 64: 'চৌষট্টি', 65: 'পঁয়ষট্টি', 66: 'ছেষট্টি', 67: 'সাতষট্টি', 68: 'আটষট্টি', 69: 'উনসত্তর',
+                70: 'সত্তর', 71: 'একাত্তর', 72: 'বাহাত্তর', 73: 'তিয়াত্তর', 74: 'চুয়াত্তর', 75: 'পঁচাত্তর', 76: 'ছিয়াত্তর', 77: 'সাতাত্তর', 78: 'আটাত্তর', 79: 'উনআশি',
+                80: 'আশি', 81: 'একাশি', 82: 'বিরাশি', 83: 'তিরাশি', 84: 'চুরাশি', 85: 'পঁচাশি', 86: 'ছিয়াশি', 87: 'সাতাশি', 88: 'অষ্টআশি', 89: 'উননব্বই',
+                90: 'নব্বই', 91: 'একানব্বই', 92: 'বিরানব্বই', 93: 'তিরানব্বই', 94: 'চুরানব্বই', 95: 'পঁচানব্বই', 96: 'ছিয়ানব্বই', 97: 'সাতানব্বই', 98: 'আটানব্বই', 99: 'নিরানব্বই'
+            };
+
+            if (number === 0) return words[0];
+
+            let str = '';
+            let n = Math.abs(parseInt(number));
+
+            let crore = Math.floor(n / 10000000);
+            n -= crore * 10000000;
+            let lakh = Math.floor(n / 100000);
+            n -= lakh * 100000;
+            let thousand = Math.floor(n / 1000);
+            n -= thousand * 1000;
+            let hundred = Math.floor(n / 100);
+            n -= hundred * 100;
+            let tens = n;
+
+            if (crore > 0) { str += (crore > 99 ? numberToBengaliWords(crore) : words[crore]) + ' কোটি '; }
+            if (lakh > 0) { str += words[lakh] + ' লক্ষ '; }
+            if (thousand > 0) { str += words[thousand] + ' হাজার '; }
+            if (hundred > 0) { str += words[hundred] + ' শত '; }
+            if (tens > 0) { str += words[tens]; }
+
+            return str.trim();
+        }
+
+        window.viewRemarks = function(type, id) {
+            const data = type === 'income' 
+                ? State.incomeData.find(d => d.id === id) 
+                : State.expenseData.find(d => d.id === id);
+                
+            if(!data) return;
+            
+            const remarkText = (data.remarks && data.remarks.trim() !== '') ? data.remarks : 'কোনো মন্তব্য (Remarks) নেই।';
+            
+            showCustomPopup(`
+                <div class="p-4 bg-yellow-50 rounded border border-yellow-200 text-gray-800 font-medium text-center">
+                    <i data-lucide="message-square" class="w-8 h-8 text-yellow-500 mx-auto mb-2"></i>
+                    ${remarkText}
+                </div>
+            `, 'মন্তব্য (Remarks)');
+            
+            setTimeout(() => { if(window.lucide) lucide.createIcons(); }, 10);
+        };
+    </script>
+</body>
+</html>
