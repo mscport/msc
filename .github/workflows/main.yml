@@ -35,11 +35,12 @@ jobs:
               s_txt = s_path.read_text(encoding="utf-8")
               s_txt = re.sub(r'<string name="app_name">.*?</string>', f'<string name="app_name">{html.escape(app_name)}</string>', s_txt)
               s_path.write_text(s_txt, encoding="utf-8")
+          k_path = Path("build_src/app/src/main/java/com/custom/fullscreenapp/MainActivity.kt")
+          k_txt = k_path.read_text(encoding="utf-8")
+          k_txt = k_txt.replace('Regex("[\\\\/:*?"<>|]")', 'Regex("""[\\\\/:*?"<>|]""")')
           if app_url:
-              k_path = Path("build_src/app/src/main/java/com/custom/fullscreenapp/MainActivity.kt")
-              k_txt = k_path.read_text(encoding="utf-8")
               k_txt = k_txt.replace('private const val APP_URL = ""', f'private const val APP_URL = "{app_url}"')
-              k_path.write_text(k_txt, encoding="utf-8")
+          k_path.write_text(k_txt, encoding="utf-8")
           EOF
 
       - name: Set up JDK 17
