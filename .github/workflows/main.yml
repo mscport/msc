@@ -5,6 +5,10 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+env:
+  APP_NAME: "My Web App"
+  APP_URL: ""
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,6 +16,31 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Prepare project from ZIP
+        run: |
+          rm -rf build_src
+          mkdir -p build_src
+          unzip -o fullscreen_autodownload_apk_builder.zip -d build_src
+          if [ -f "index.html" ]; then
+            cp index.html build_src/app/src/main/assets/index.html
+          fi
+          python3 - << 'EOF'
+          import html, os, re
+          from pathlib import Path
+          app_name = os.environ.get("APP_NAME", "").strip()
+          app_url = os.environ.get("APP_URL", "").strip()
+          if app_name:
+              s_path = Path("build_src/app/src/main/res/values/strings.xml")
+              s_txt = s_path.read_text(encoding="utf-8")
+              s_txt = re.sub(r'<string name="app_name">.*?</string>', f'<string name="app_name">{html.escape(app_name)}</string>', s_txt)
+              s_path.write_text(s_txt, encoding="utf-8")
+          if app_url:
+              k_path = Path("build_src/app/src/main/java/com/custom/fullscreenapp/MainActivity.kt")
+              k_txt = k_path.read_text(encoding="utf-8")
+              k_txt = k_txt.replace('private const val APP_URL = ""', f'private const val APP_URL = "{app_url}"')
+              k_path.write_text(k_txt, encoding="utf-8")
+          EOF
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -25,11 +54,12 @@ jobs:
           gradle-version: '8.7'
 
       - name: Build Debug APK
+        working-directory: build_src
         run: gradle assembleDebug --no-daemon
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Fullscreen-AutoDownload-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: build_src/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
