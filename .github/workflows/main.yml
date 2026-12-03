@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 env:
-  APP_NAME: "My Web App"
+  APP_NAME: "MSC"
   APP_URL: ""
 
 jobs:
@@ -22,8 +22,19 @@ jobs:
           rm -rf build_src
           mkdir -p build_src
           unzip -o fullscreen_autodownload_apk_builder.zip -d build_src
-          if [ -f "index.html" ]; then
-            cp index.html build_src/app/src/main/assets/index.html
+          for ext in html htm css js json png jpg jpeg gif svg webp ico mp3 wav pdf; do
+            for f in *.$ext; do
+              [ -f "$f" ] && cp "$f" build_src/app/src/main/assets/
+            done
+          done
+          if [ -f "msc_logo.png" ]; then
+            rm -rf build_src/app/src/main/res/mipmap-anydpi-v26
+            mkdir -p build_src/app/src/main/res/mipmap-xxxhdpi
+            if command -v convert >/dev/null 2>&1; then
+              convert msc_logo.png -resize 512x512^ -gravity center -extent 512x512 PNG32:build_src/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+            else
+              cp msc_logo.png build_src/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+            fi
           fi
           python3 - << 'EOF'
           import html, os, re
