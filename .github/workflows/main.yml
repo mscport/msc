@@ -7,7 +7,7 @@ on:
 
 env:
   APP_NAME: "MSC"
-  APP_URL: ""
+  APP_URL: "https://mscport.github.io/msc/"
 
 jobs:
   build:
