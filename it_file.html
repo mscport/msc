@@ -413,60 +413,101 @@
     }
 
     .xl-popup {
-      position: fixed; z-index: 88; width: 276px; max-width: calc(100vw - 16px);
+      position: fixed; z-index: 88; width: min(620px, calc(100vw - 16px)); max-width: calc(100vw - 16px);
+      max-height: calc(100vh - 16px); overflow: hidden;
       background: #ffffff; border: 1.5px solid #94a3b8; border-radius: 10px;
-      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.24); padding: 10px;
-      display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; color: var(--text);
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.24); padding: 8px 10px;
+      display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--text);
     }
     .xl-popup-head {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      padding-bottom: 6px; border-bottom: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px;
+      padding-bottom: 6px; border-bottom: 1px solid var(--border); flex-shrink: 0;
     }
-    .xl-popup-title { font-weight: 700; color: var(--primary); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .xl-popup-title { font-weight: 700; color: var(--primary); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 240px; }
+    .xl-popup-top-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-left: auto; }
     .xl-popup-close {
       background: none; border: 1px solid var(--border); border-radius: 5px;
       width: 24px; height: 24px; cursor: pointer; font-size: 14px; color: #475569;
-      display: inline-flex; align-items: center; justify-content: center;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
     .xl-popup-close:hover { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
-    .xl-sort-group { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .xl-flat-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-shrink: 0;
+    }
+    .xl-sort-group { display: inline-flex; gap: 4px; flex-shrink: 0; }
     .xl-sort-btn {
-      padding: 6px 8px; border-radius: 6px; border: 1px solid #cbd5e1; background: #f8fafc;
-      font-size: 11.5px; font-weight: 600; color: #334155; cursor: pointer; font-family: inherit;
-      text-align: center; transition: all 0.15s;
+      padding: 5px 8px; border-radius: 6px; border: 1px solid #cbd5e1; background: #f8fafc;
+      font-size: 11px; font-weight: 600; color: #334155; cursor: pointer; font-family: inherit;
+      text-align: center; transition: all 0.15s; white-space: nowrap;
     }
     .xl-sort-btn:hover { background: #e0f2fe; border-color: var(--accent); color: #0369a1; }
     .xl-sort-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .xl-flat-search-wrap { flex: 1 1 160px; min-width: 130px; }
     .xl-popup-search {
-      width: 100%; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px;
-      font-size: 12.5px; font-family: inherit;
+      width: 100%; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 6px;
+      font-size: 12px; font-family: inherit;
     }
     .xl-popup-search:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(14,165,233,0.18); }
     .xl-select-all-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      padding: 4px 6px; background: #f8fafc; border-radius: 5px; border: 1px solid #e2e8f0;
-      font-weight: 600; font-size: 12px;
+      display: inline-flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 4px 8px; background: #f8fafc; border-radius: 6px; border: 1px solid #e2e8f0;
+      font-weight: 600; font-size: 11.5px; flex-shrink: 0; white-space: nowrap;
     }
-    .xl-select-all-row label { display: flex; align-items: center; gap: 6px; cursor: pointer; flex: 1; }
+    .xl-select-all-row label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
     .xl-val-list {
-      max-height: 205px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 6px;
-      padding: 4px; display: flex; flex-direction: column; gap: 2px; background: #fff;
+      flex: 1 1 auto; min-height: 70px; max-height: min(190px, 36vh); overflow-y: auto;
+      border: 1px solid #e2e8f0; border-radius: 6px; padding: 5px;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+      gap: 3px 6px; align-content: start; background: #fff;
     }
     .xl-val-item {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 5px;
+      padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 11.5px;
+      border: 1px solid #f1f5f9; background: #fafcff; min-width: 0;
     }
-    .xl-val-item:hover { background: #f1f5f9; }
-    .xl-val-item-left { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+    .xl-val-item:hover { background: #e0f2fe; border-color: #bae6fd; }
+    .xl-val-item-left { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; }
     .xl-val-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .xl-val-count {
-      font-size: 10.5px; font-weight: 700; color: #64748b; background: #f1f5f9;
-      padding: 1px 6px; border-radius: 99px; flex-shrink: 0;
+      font-size: 10px; font-weight: 700; color: #64748b; background: #f1f5f9;
+      padding: 1px 5px; border-radius: 99px; flex-shrink: 0;
     }
     .xl-popup-foot {
       display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      padding-top: 6px; border-top: 1px solid var(--border);
+      padding-top: 6px; border-top: 1px solid var(--border); flex-shrink: 0;
     }
+
+    /* Complete Audit Report HTML Preview (Strictly Black & Blue Font Colors) */
+    .car-doc { color: #000000; font-family: 'Inter', 'Hind Siliguri', sans-serif; }
+    .car-header { text-align: center; border-bottom: 2px solid #1e3a5f; padding-bottom: 8px; margin-bottom: 14px; }
+    .car-header h2 { color: #1e3a5f; font-size: 18px; margin-bottom: 2px; }
+    .car-header .car-bn { color: #1e3a5f; font-size: 13px; font-weight: 700; }
+    .car-header .car-addr { color: #000000; font-size: 12px; margin-top: 2px; }
+    .car-header .car-meta { color: #1e3a5f; font-size: 11.5px; font-weight: 700; margin-top: 3px; }
+    .car-section-title {
+      background: #e8f1fb; color: #1e3a5f; border-left: 4px solid #1e3a5f;
+      padding: 6px 10px; font-size: 13.5px; font-weight: 700; margin: 16px 0 8px;
+      text-transform: uppercase; letter-spacing: 0.3px;
+    }
+    .car-head-title {
+      background: #f0f6ff; color: #1e3a5f; border: 1px solid #bfdbfe; border-left: 3px solid #1e3a5f;
+      padding: 5px 9px; font-size: 12.5px; font-weight: 700; margin: 12px 0 6px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+    }
+    .car-table { width: 100%; border-collapse: collapse; font-size: 11.5px; color: #000000; margin-bottom: 10px; }
+    .car-table th {
+      background: #dbeafe; color: #1e3a5f; font-weight: 700; border: 1px solid #93c5fd;
+      padding: 5px 6px; text-align: left; white-space: nowrap; font-size: 11px;
+    }
+    .car-table td {
+      border: 1px solid #cbd5e1; padding: 4px 6px; color: #000000; vertical-align: top; white-space: normal; word-break: break-word;
+    }
+    .car-table tr.car-subtotal td {
+      background: #eff6ff; color: #1e3a5f; font-weight: 700; border-top: 1.5px solid #1e3a5f;
+    }
+    .car-table .num { text-align: right; white-space: nowrap; }
+    .car-bs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px; }
+    @media (max-width: 780px) { .car-bs-grid { grid-template-columns: 1fr; } }
 
     /* ==========================================================================
      * PART 16: UNIVERSAL CLEAR (×), STICKY LOCK & CONTINUOUS ENTRY SYSTEM
@@ -1283,15 +1324,16 @@
       { key: 'Amount', label: 'Amount (INR)', width: 64, isAmount: true }
     ],
     Donation: [
-      { key: 'Date', label: 'Date', width: 54, isDate: true },
-      { key: 'ReceiptNo', label: 'Receipt No', width: 68 },
+      { key: 'Date', label: 'Date', width: 52, isDate: true },
+      { key: 'ReceiptNo', label: 'Receipt No', width: 64 },
       { key: 'DonorName', label: 'Donor Name', width: '*' },
-      { key: 'DonorPhone', label: 'Mobile', width: 60 },
-      { key: 'DonorPAN', label: 'PAN', width: 64 },
-      { key: 'DonationType', label: 'Type', width: 58 },
+      { key: 'DonorPhone', label: 'Mobile', width: 58 },
+      { key: 'DonorPAN', label: 'PAN', width: 60 },
+      { key: 'DonationType', label: 'Type', width: 54 },
       { key: 'Description', label: 'Description', width: '*' },
-      { key: 'PaymentMethod', label: 'Mode', width: 48 },
-      { key: 'Amount', label: 'Amount (INR)', width: 64, isAmount: true }
+      { key: 'Remarks', label: 'Remarks', width: 70 },
+      { key: 'PaymentMethod', label: 'Mode', width: 46 },
+      { key: 'Amount', label: 'Amount (INR)', width: 62, isAmount: true }
     ],
     DailyIncome: [
       { key: 'Date', label: 'Date', width: 56, isDate: true },
@@ -1304,13 +1346,14 @@
       { key: 'Amount', label: 'Amount (INR)', width: 68, isAmount: true }
     ],
     DailyExpense: [
-      { key: 'Date', label: 'Date', width: 56, isDate: true },
-      { key: 'VoucherNo', label: 'Voucher No', width: 70 },
-      { key: 'Category', label: 'Expense Head', width: 85 },
+      { key: 'Date', label: 'Date', width: 54, isDate: true },
+      { key: 'VoucherNo', label: 'Voucher No', width: 64 },
+      { key: 'Category', label: 'Expense Head', width: 80 },
       { key: 'Payee', label: 'Payee Name', width: '*' },
       { key: 'Description', label: 'Description', width: '*' },
-      { key: 'PaymentMethod', label: 'Mode', width: 52 },
-      { key: 'Amount', label: 'Amount (INR)', width: 68, isAmount: true }
+      { key: 'Remarks', label: 'Remarks', width: 72 },
+      { key: 'PaymentMethod', label: 'Mode', width: 50 },
+      { key: 'Amount', label: 'Amount (INR)', width: 64, isAmount: true }
     ],
     Monthly: [
       { key: 'Date', label: 'Date', width: 56, isDate: true },
@@ -3057,21 +3100,22 @@
     },
 
     clubHeader(club, docTitle, subTitle, lineW = 515) {
+      const darpanPart = `  |  NGO Darpan No: ${club.NGODarpanNo || '-'}`;
       return [
         { text: club.ClubName || 'MODERN SPORTING CLUB', fontSize: 15, bold: true, color: '#1e3a5f', alignment: 'center' },
-        { text: club.ClubNameBn || 'মডার্ন স্পোর্টিং ক্লাব', fontSize: 11, bold: true, color: '#334155', alignment: 'center', margin: [0, 1, 0, 2] },
-        { text: club.ClubAddress || 'Dhaltitha, Basirhat, North 24 Parganas, West Bengal', fontSize: 8.5, color: '#475569', alignment: 'center' },
+        { text: club.ClubNameBn || 'মডার্ন স্পোর্টিং ক্লাব', fontSize: 11, bold: true, color: '#1e3a5f', alignment: 'center', margin: [0, 1, 0, 2] },
+        { text: club.ClubAddress || 'Dhaltitha, Basirhat, North 24 Parganas, West Bengal', fontSize: 8.5, color: '#000000', alignment: 'center' },
         {
-          text: `Reg No: ${club.RegistrationNo || '-'}  |  PAN: ${club.PAN || '-'}  |  12AB: ${club.Reg12AB || '-'}  |  80G: ${club.Reg80G || '-'}`,
-          fontSize: 8, bold: true, color: '#0f172a', alignment: 'center', margin: [0, 2, 0, 5]
+          text: `Reg No: ${club.RegistrationNo || '-'}  |  PAN: ${club.PAN || '-'}${darpanPart}  |  12AB: ${club.Reg12AB || '-'}  |  80G: ${club.Reg80G || '-'}`,
+          fontSize: 8, bold: true, color: '#1e3a5f', alignment: 'center', margin: [0, 2, 0, 5]
         },
         { canvas: [{ type: 'line', x1: 0, y1: 0, x2: lineW, y2: 0, lineWidth: 1.4, lineColor: '#1e3a5f' }], margin: [0, 0, 0, 6] },
-        { text: docTitle, fontSize: 12, bold: true, color: '#0f172a', alignment: 'center', margin: [0, 0, 0, 2] },
-        subTitle ? { text: subTitle, fontSize: 9, color: '#475569', alignment: 'center', margin: [0, 0, 0, 8] } : { text: '', margin: [0, 0, 0, 6] }
+        { text: docTitle, fontSize: 12, bold: true, color: '#1e3a5f', alignment: 'center', margin: [0, 0, 0, 2] },
+        subTitle ? { text: subTitle, fontSize: 9, color: '#000000', alignment: 'center', margin: [0, 0, 0, 8] } : { text: '', margin: [0, 0, 0, 6] }
       ];
     },
 
-    // Reusable 3-Column Signature Block (Secretary, Treasurer, CA) for Every Report Page Footer
+    // Reusable 3-Column Signature Block (Secretary, Treasurer, President) for Every Report Page Footer
     buildReportPageFooter(club, docTitle, sigs, padX = 18) {
       return (cur, tot) => ({
         margin: [padX, 6, padX, 6],
@@ -3080,23 +3124,23 @@
             columns: [
               { role: 'SECRETARY', label: 'Secretary' },
               { role: 'TREASURER', label: 'Treasurer' },
-              { role: 'CA', label: 'CA (Chartered Accountant)' }
+              { role: 'PRESIDENT', label: 'President' }
             ].map(item => {
               const s = (sigs && sigs[item.role]) || {};
               const stack = [];
               if (s.dataUrl) stack.push({ image: s.dataUrl, fit: [92, 26], alignment: 'center', margin: [0, 0, 0, 1] });
               else stack.push({ text: ' ', fontSize: 18 });
-              stack.push({ text: '__________________________', alignment: 'center', fontSize: 8 });
-              stack.push({ text: item.label, alignment: 'center', fontSize: 8.5, bold: true, color: '#0f172a' });
-              if (s.name) stack.push({ text: s.name, alignment: 'center', fontSize: 7.5, color: '#475569' });
+              stack.push({ text: '__________________________', alignment: 'center', fontSize: 8, color: '#1e3a5f' });
+              stack.push({ text: item.label, alignment: 'center', fontSize: 8.5, bold: true, color: '#1e3a5f' });
+              if (s.name) stack.push({ text: s.name, alignment: 'center', fontSize: 7.5, color: '#000000' });
               return { stack };
             })
           },
           {
             margin: [0, 5, 0, 0],
             columns: [
-              { text: `${club.ClubName || 'MODERN SPORTING CLUB'} — ${docTitle}`, alignment: 'left', fontSize: 7.5, color: '#64748b' },
-              { text: `Page ${cur} of ${tot}`, alignment: 'right', fontSize: 7.5, bold: true, color: '#334155' }
+              { text: `${club.ClubName || 'MODERN SPORTING CLUB'} — ${docTitle}`, alignment: 'left', fontSize: 7.5, color: '#1e3a5f' },
+              { text: `Page ${cur} of ${tot}`, alignment: 'right', fontSize: 8, bold: true, color: '#000000' }
             ]
           }
         ]
@@ -3433,6 +3477,455 @@
         ]
       };
       await this.buildAndDownload(docDef, `${reportData.title.replace(/\s+/g, '_')}.pdf`);
+    },
+
+    // 6. COMPLETE AUDIT REPORT (A4 Landscape, Strictly Black & Blue):
+    //    1) Balance Sheet (with Surplus/Deficit, Corpus, Restricted, Fixed Assets, Cash, Bank)
+    //    2) Income Summary (Donation, Subscription/Membership, Other Income)
+    //    3) Expense Summary (Head-wise)
+    //    4) Detailed Income (Grouped Head-wise with all columns: Description, Remarks, etc.)
+    //    5) Detailed Expenses (Grouped Head-wise with all columns: Description, Remarks, etc.)
+    //    Repeating Club Header (Name, Address, Reg No, PAN, NGO Darpan No) + Footer (Secretary, Treasurer, President + Page Number)
+    async fetchCompleteAuditData(filters = {}) {
+      const f = {
+        financialYear: filters.financialYear || 'ALL',
+        startDate: filters.startDate || '',
+        endDate: filters.endDate || ''
+      };
+      const [
+        dashRes, setRes, donRes, memRes, othRes, expRes, corpRes, restRes, sigs
+      ] = await Promise.all([
+        callBackend('apiGetDashboardData', f),
+        callBackend('apiGetSettings'),
+        callBackend('apiGetRecords', 'Donations', f),
+        callBackend('apiGetRecords', 'Membership', f),
+        callBackend('apiGetRecords', 'OtherIncome', f),
+        callBackend('apiGetRecords', 'Expenses', f),
+        callBackend('apiGetRecords', 'CorpusFund', f),
+        callBackend('apiGetRecords', 'RestrictedFund', f),
+        MemberLogBridge.getSignatureImages()
+      ]);
+      if (!dashRes.success) throw new Error(dashRes.error || 'Failed to load dashboard summary.');
+
+      const onlyActive = res => ((res && res.success && Array.isArray(res.data)) ? res.data : [])
+        .filter(r => !r.RecordStatus || String(r.RecordStatus).toLowerCase() === 'active')
+        .sort((a, b) => String(a.Date || '').localeCompare(String(b.Date || '')));
+
+      const donations = onlyActive(donRes);
+      const membership = onlyActive(memRes);
+      const otherIncome = onlyActive(othRes);
+      const expenses = onlyActive(expRes);
+      const corpus = onlyActive(corpRes);
+      const restricted = onlyActive(restRes);
+
+      const d = dashRes.data;
+      const club = Object.assign({}, State.settings || {}, d.clubInfo || {}, (setRes && setRes.success && setRes.data) ? setRes.data : {});
+
+      const sumAmt = arr => arr.reduce((acc, r) => acc + (Number(r.Amount) || 0), 0);
+      const groupByHead = (arr, getHead) => {
+        const map = new Map();
+        arr.forEach(r => {
+          const h = String(getHead(r) || 'General').trim() || 'General';
+          if (!map.has(h)) map.set(h, []);
+          map.get(h).push(r);
+        });
+        return Array.from(map.entries()).map(([head, items]) => ({
+          head,
+          items,
+          count: items.length,
+          total: sumAmt(items)
+        })).sort((a, b) => a.head.localeCompare(b.head));
+      };
+
+      const donationGroups = groupByHead(donations, r => r.Category || r.DonationType || 'General Donation');
+      const membershipGroups = groupByHead(membership, r => r.MembershipType || 'Membership Subscription');
+      const otherIncomeGroups = groupByHead(otherIncome, r => r.Category || r.SourceName || 'Other Income');
+      const corpusGroups = groupByHead(corpus, () => 'Corpus Fund Receipts');
+      const restrictedGroups = groupByHead(restricted, r => r.FundName || 'Restricted Fund');
+      const expenseGroups = groupByHead(expenses, r => r.Category || 'General Expense');
+
+      const totalDon = sumAmt(donations);
+      const totalMem = sumAmt(membership);
+      const totalOth = sumAmt(otherIncome);
+      const totalInc = totalDon + totalMem + totalOth;
+      const totalExp = sumAmt(expenses);
+
+      const periodLabel = f.startDate || f.endDate
+        ? `Period: ${f.startDate ? formatDisplayDate(f.startDate) : 'Start'} to ${f.endDate ? formatDisplayDate(f.endDate) : 'Present'} (${f.financialYear === 'ALL' ? 'All FY' : 'FY ' + f.financialYear})`
+        : (f.financialYear === 'ALL' ? 'All Financial Years' : `Financial Year: ${f.financialYear}`);
+
+      return {
+        reportType: 'CompleteAuditReport',
+        title: `COMPLETE FINANCIAL & AUDIT REPORT (${f.financialYear === 'ALL' ? 'ALL FY' : 'FY ' + f.financialYear})`,
+        periodLabel,
+        filters: f,
+        club,
+        dashboard: d,
+        sigs,
+        donations,
+        membership,
+        otherIncome,
+        expenses,
+        corpus,
+        restricted,
+        donationGroups,
+        membershipGroups,
+        otherIncomeGroups,
+        corpusGroups,
+        restrictedGroups,
+        expenseGroups,
+        totals: {
+          donations: totalDon,
+          membership: totalMem,
+          otherIncome: totalOth,
+          revenueIncome: totalInc,
+          expenses: totalExp,
+          corpus: sumAmt(corpus),
+          restricted: sumAmt(restricted),
+          surplusDeficit: totalInc - totalExp
+        }
+      };
+    },
+
+    async generateCompleteAuditReport(auditData) {
+      if (!auditData) return toast('Generate the Complete Audit Report first.', 'error');
+      const { club, dashboard: d, sigs, periodLabel, donationGroups, membershipGroups, otherIncomeGroups, corpusGroups, restrictedGroups, expenseGroups, totals } = auditData;
+      const BLUE = '#1e3a5f';
+      const BLACK = '#000000';
+      const TH_BG = '#dbeafe';
+      const SUB_BG = '#eff6ff';
+      const ALT_BG = '#f8fbff';
+      const BORDER = '#93c5fd';
+      const fNum = n => Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+      const tableLayout = {
+        hLineWidth: () => 0.5,
+        vLineWidth: () => 0.5,
+        hLineColor: () => BORDER,
+        vLineColor: () => BORDER,
+        paddingLeft: () => 3,
+        paddingRight: () => 3,
+        paddingTop: () => 2.5,
+        paddingBottom: () => 2.5
+      };
+
+      const sectionBar = (titleText, pageBreakBefore = false) => ({
+        text: titleText,
+        fontSize: 10,
+        bold: true,
+        color: BLUE,
+        fillColor: TH_BG,
+        margin: [0, pageBreakBefore ? 0 : 10, 0, 5],
+        pageBreak: pageBreakBefore ? 'before' : undefined
+      });
+
+      const headBanner = (label, count, amt) => ({
+        table: {
+          widths: ['*', 'auto'],
+          body: [[
+            { text: label, bold: true, fontSize: 8.5, color: BLUE, fillColor: SUB_BG },
+            { text: `Entries: ${count}  |  Head Total: Rs. ${fNum(amt)}`, bold: true, fontSize: 8.5, color: BLUE, fillColor: SUB_BG, alignment: 'right' }
+          ]]
+        },
+        layout: {
+          hLineWidth: () => 0.7, vLineWidth: () => 0.7,
+          hLineColor: () => BLUE, vLineColor: () => BLUE,
+          paddingLeft: () => 5, paddingRight: () => 5, paddingTop: () => 3, paddingBottom: () => 3
+        },
+        margin: [0, 7, 0, 3]
+      });
+
+      // --- SECTION 1: BALANCE SHEET (Side-by-Side A4 Landscape, Strictly Black & Blue) ---
+      const openingBal = Number(d.openingBalance || 0);
+      const surplusDef = Number(d.surplusDeficit != null ? d.surplusDeficit : totals.surplusDeficit);
+      const corpusTotal = Number(d.corpusTotal || 0);
+      const restrictedTotal = Number(d.restrictedTotal || 0);
+      const fixedAssetsTotal = Number(d.fixedAssetsTotal || 0);
+      const cashBal = Number(d.cashBalance || 0);
+      const bankBal = Number(d.bankBalance || 0);
+      const totalLiab = openingBal + surplusDef + corpusTotal + restrictedTotal;
+      const totalAssets = fixedAssetsTotal + cashBal + bankBal;
+
+      const bsRows = [
+        [
+          { text: 'FUNDS & LIABILITIES (দায় ও তহবিল)', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 8.5 },
+          { text: 'Amount (INR)', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 8.5, alignment: 'right' },
+          { text: 'PROPERTIES & ASSETS (সম্পদ ও স্থিতি)', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 8.5 },
+          { text: 'Amount (INR)', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 8.5, alignment: 'right' }
+        ],
+        [
+          { text: 'General Fund (Opening Balance)', color: BLACK, fontSize: 8 },
+          { text: fNum(openingBal), color: BLACK, fontSize: 8, alignment: 'right' },
+          { text: 'Fixed Assets (Schedule)', color: BLACK, fontSize: 8 },
+          { text: fNum(fixedAssetsTotal), color: BLACK, fontSize: 8, alignment: 'right' }
+        ],
+        [
+          { text: surplusDef >= 0 ? 'Add: Excess of Income over Expenditure (Surplus)' : 'Less: Excess of Expenditure over Income (Deficit)', color: BLACK, fontSize: 8 },
+          { text: fNum(surplusDef), color: BLACK, fontSize: 8, alignment: 'right', bold: true },
+          { text: 'Cash in Hand (Closing Cash Balance)', color: BLACK, fontSize: 8 },
+          { text: fNum(cashBal), color: BLACK, fontSize: 8, alignment: 'right' }
+        ],
+        [
+          { text: 'Corpus Fund (Section 11(1)(d))', color: BLACK, fontSize: 8 },
+          { text: fNum(corpusTotal), color: BLACK, fontSize: 8, alignment: 'right' },
+          { text: 'Cash at Bank (Closing Bank Balance)', color: BLACK, fontSize: 8 },
+          { text: fNum(bankBal), color: BLACK, fontSize: 8, alignment: 'right' }
+        ],
+        [
+          { text: 'Restricted / Earmarked Funds', color: BLACK, fontSize: 8 },
+          { text: fNum(restrictedTotal), color: BLACK, fontSize: 8, alignment: 'right' },
+          { text: 'Total Closing Cash & Bank Balance', color: BLUE, fontSize: 8, bold: true },
+          { text: fNum(cashBal + bankBal), color: BLUE, fontSize: 8, alignment: 'right', bold: true }
+        ],
+        [
+          { text: 'TOTAL FUNDS & LIABILITIES', bold: true, color: BLUE, fillColor: SUB_BG, fontSize: 8.5 },
+          { text: fNum(totalLiab), bold: true, color: BLUE, fillColor: SUB_BG, fontSize: 8.5, alignment: 'right' },
+          { text: 'TOTAL PROPERTIES & ASSETS', bold: true, color: BLUE, fillColor: SUB_BG, fontSize: 8.5 },
+          { text: fNum(totalAssets), bold: true, color: BLUE, fillColor: SUB_BG, fontSize: 8.5, alignment: 'right' }
+        ]
+      ];
+
+      // --- SECTION 2: INCOME SUMMARY (Donation, Subscription/Membership, Other Income) ---
+      const incSumBody = [
+        [
+          { text: 'Sl', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 8, alignment: 'center' },
+          { text: 'Income Category / Source', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 8 },
+          { text: 'Income Head', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 8 },
+          { text: 'Entries', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 8, alignment: 'center' },
+          { text: 'Amount (INR)', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 8, alignment: 'right' }
+        ]
+      ];
+      let incIdx = 1;
+      const pushIncGroupSummary = (catLabel, groups, catTotal) => {
+        if (!groups.length) {
+          incSumBody.push([
+            { text: String(incIdx++), fontSize: 8, color: BLACK, alignment: 'center' },
+            { text: catLabel, fontSize: 8, color: BLACK, bold: true },
+            { text: '-', fontSize: 8, color: BLACK },
+            { text: '0', fontSize: 8, color: BLACK, alignment: 'center' },
+            { text: '0.00', fontSize: 8, color: BLACK, alignment: 'right' }
+          ]);
+        } else {
+          groups.forEach(g => {
+            incSumBody.push([
+              { text: String(incIdx++), fontSize: 8, color: BLACK, alignment: 'center' },
+              { text: catLabel, fontSize: 8, color: BLACK },
+              { text: g.head, fontSize: 8, color: BLACK },
+              { text: String(g.count), fontSize: 8, color: BLACK, alignment: 'center' },
+              { text: fNum(g.total), fontSize: 8, color: BLACK, alignment: 'right' }
+            ]);
+          });
+        }
+        incSumBody.push([
+          { text: `Sub-Total: ${catLabel}`, colSpan: 3, bold: true, fontSize: 8, color: BLUE, fillColor: SUB_BG, alignment: 'right' }, {}, {},
+          { text: String(groups.reduce((a, g) => a + g.count, 0)), bold: true, fontSize: 8, color: BLUE, fillColor: SUB_BG, alignment: 'center' },
+          { text: fNum(catTotal), bold: true, fontSize: 8, color: BLUE, fillColor: SUB_BG, alignment: 'right' }
+        ]);
+      };
+      pushIncGroupSummary('Donation', donationGroups, totals.donations);
+      pushIncGroupSummary('Subscription / Membership', membershipGroups, totals.membership);
+      pushIncGroupSummary('Other Income', otherIncomeGroups, totals.otherIncome);
+      if (totals.corpus > 0) pushIncGroupSummary('Corpus Fund', corpusGroups, totals.corpus);
+      if (totals.restricted > 0) pushIncGroupSummary('Restricted Fund', restrictedGroups, totals.restricted);
+
+      incSumBody.push([
+        { text: 'GRAND TOTAL REVENUE INCOME (Donation + Subscription + Other Income)', colSpan: 4, bold: true, fontSize: 8.5, color: BLUE, fillColor: TH_BG, alignment: 'right' },
+        {}, {}, {},
+        { text: fNum(totals.revenueIncome), bold: true, fontSize: 8.5, color: BLUE, fillColor: TH_BG, alignment: 'right' }
+      ]);
+
+      // --- SECTION 3: EXPENSE SUMMARY (Head Wise) ---
+      const expSumBody = [
+        [
+          { text: 'Sl', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 8, alignment: 'center' },
+          { text: 'Expense Head', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 8 },
+          { text: 'Entries', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 8, alignment: 'center' },
+          { text: 'Total Amount (INR)', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 8, alignment: 'right' }
+        ]
+      ];
+      if (!expenseGroups.length) {
+        expSumBody.push([{ text: 'No expense records found for selected period.', colSpan: 4, fontSize: 8, color: BLACK, alignment: 'center' }, {}, {}, {}]);
+      } else {
+        expenseGroups.forEach((g, i) => {
+          const bg = i % 2 === 1 ? ALT_BG : null;
+          expSumBody.push([
+            { text: String(i + 1), fontSize: 8, color: BLACK, alignment: 'center', fillColor: bg },
+            { text: g.head, fontSize: 8, color: BLACK, fillColor: bg },
+            { text: String(g.count), fontSize: 8, color: BLACK, alignment: 'center', fillColor: bg },
+            { text: fNum(g.total), fontSize: 8, color: BLACK, alignment: 'right', bold: true, fillColor: bg }
+          ]);
+        });
+      }
+      expSumBody.push([
+        { text: 'GRAND TOTAL EXPENSES', colSpan: 2, bold: true, fontSize: 8.5, color: BLUE, fillColor: TH_BG, alignment: 'right' }, {},
+        { text: String(expenseGroups.reduce((a, g) => a + g.count, 0)), bold: true, fontSize: 8.5, color: BLUE, fillColor: TH_BG, alignment: 'center' },
+        { text: fNum(totals.expenses), bold: true, fontSize: 8.5, color: BLUE, fillColor: TH_BG, alignment: 'right' }
+      ]);
+
+      // --- SECTION 4: DETAILED INCOME (HEAD BY HEAD, ALL INFORMATION COLUMNS) ---
+      const incomeDetailBlocks = [];
+      const addIncomeHeadSection = (sourceLabel, groups) => {
+        groups.forEach(g => {
+          incomeDetailBlocks.push(headBanner(`INCOME HEAD: ${sourceLabel} — ${g.head}`, g.count, g.total));
+          const body = [
+            [
+              { text: 'Sl', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7, alignment: 'center' },
+              { text: 'Date', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7, alignment: 'center' },
+              { text: 'Receipt / Ref No', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7 },
+              { text: 'Name (Donor / Member / Source)', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7 },
+              { text: 'Mobile', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7 },
+              { text: 'PAN / ID', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7 },
+              { text: 'Address', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7 },
+              { text: 'Type / Period', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7 },
+              { text: 'Mode', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7 },
+              { text: 'Description', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7 },
+              { text: 'Remarks', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7 },
+              { text: 'Amount (INR)', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7, alignment: 'right' }
+            ],
+            ...g.items.map((r, idx) => {
+              const bg = idx % 2 === 1 ? ALT_BG : null;
+              const rcpt = r.ReceiptNo || r.ReferenceNumber || r.TransactionID || '-';
+              const party = r.DonorName || r.MemberName || r.SourceName || r.GrantorName || '-';
+              const mob = r.DonorPhone || r.MemberPhone || '-';
+              const panOrId = r.DonorPAN || r.MemberID || r.DirectionLetterRef || '-';
+              const addr = r.DonorAddress || r.MemberAddress || '-';
+              const typePeriod = [r.DonationType || r.MembershipType || r.Purpose || '', r.PeriodCovered || ''].filter(Boolean).join(' / ') || '-';
+              return [
+                { text: String(idx + 1), fontSize: 6.8, color: BLACK, alignment: 'center', fillColor: bg },
+                { text: formatDisplayDate(r.Date), fontSize: 6.8, color: BLACK, alignment: 'center', fillColor: bg },
+                { text: String(rcpt), fontSize: 6.8, color: BLACK, fillColor: bg },
+                { text: String(party), fontSize: 6.8, color: BLACK, bold: true, fillColor: bg },
+                { text: String(mob), fontSize: 6.8, color: BLACK, fillColor: bg },
+                { text: String(panOrId), fontSize: 6.8, color: BLACK, fillColor: bg },
+                { text: String(addr), fontSize: 6.8, color: BLACK, fillColor: bg },
+                { text: String(typePeriod), fontSize: 6.8, color: BLACK, fillColor: bg },
+                { text: String(r.PaymentMethod || '-'), fontSize: 6.8, color: BLACK, fillColor: bg },
+                { text: String(r.Description || '-'), fontSize: 6.8, color: BLACK, fillColor: bg },
+                { text: String(r.Remarks || r.ReferenceNumber || '-'), fontSize: 6.8, color: BLACK, fillColor: bg },
+                { text: fNum(r.Amount), fontSize: 7, color: BLACK, bold: true, alignment: 'right', fillColor: bg }
+              ];
+            }),
+            [
+              { text: `TOTAL — ${sourceLabel} (${g.head})`, colSpan: 11, bold: true, fontSize: 7.5, color: BLUE, fillColor: SUB_BG, alignment: 'right' },
+              {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+              { text: fNum(g.total), bold: true, fontSize: 7.5, color: BLUE, fillColor: SUB_BG, alignment: 'right' }
+            ]
+          ];
+          incomeDetailBlocks.push({
+            table: {
+              headerRows: 1,
+              dontBreakRows: true,
+              keepWithHeaderRows: 1,
+              widths: [18, 46, 52, 82, 48, 52, 72, 54, 40, '*', 64, 54],
+              body
+            },
+            layout: tableLayout,
+            margin: [0, 0, 0, 4]
+          });
+        });
+      };
+      addIncomeHeadSection('Donation', donationGroups);
+      addIncomeHeadSection('Subscription / Membership', membershipGroups);
+      addIncomeHeadSection('Other Income', otherIncomeGroups);
+      if (corpusGroups.length) addIncomeHeadSection('Corpus Fund', corpusGroups);
+      if (restrictedGroups.length) addIncomeHeadSection('Restricted Fund', restrictedGroups);
+      if (!incomeDetailBlocks.length) {
+        incomeDetailBlocks.push({ text: 'No detailed income entries found for the selected period.', fontSize: 8.5, color: BLACK, margin: [0, 4, 0, 6] });
+      }
+
+      // --- SECTION 5: DETAILED EXPENSES (HEAD BY HEAD, ALL INFORMATION COLUMNS) ---
+      const expenseDetailBlocks = [];
+      expenseGroups.forEach(g => {
+        expenseDetailBlocks.push(headBanner(`EXPENSE HEAD: ${g.head}`, g.count, g.total));
+        const body = [
+          [
+            { text: 'Sl', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7, alignment: 'center' },
+            { text: 'Date', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7, alignment: 'center' },
+            { text: 'Voucher No', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7 },
+            { text: 'Bill No', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7 },
+            { text: 'Payee Name', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7 },
+            { text: 'Mode', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7 },
+            { text: 'Ref / Cheque / UTR', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7 },
+            { text: 'Approved By', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7 },
+            { text: 'Description', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7 },
+            { text: 'Remarks', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7 },
+            { text: 'Amount (INR)', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7, alignment: 'right' }
+          ],
+          ...g.items.map((r, idx) => {
+            const bg = idx % 2 === 1 ? ALT_BG : null;
+            return [
+              { text: String(idx + 1), fontSize: 6.8, color: BLACK, alignment: 'center', fillColor: bg },
+              { text: formatDisplayDate(r.Date), fontSize: 6.8, color: BLACK, alignment: 'center', fillColor: bg },
+              { text: String(r.VoucherNo || r.TransactionID || '-'), fontSize: 6.8, color: BLACK, fillColor: bg },
+              { text: String(r.BillNo || '-'), fontSize: 6.8, color: BLACK, fillColor: bg },
+              { text: String(r.PayeeName || '-'), fontSize: 6.8, color: BLACK, bold: true, fillColor: bg },
+              { text: String(r.PaymentMethod || '-'), fontSize: 6.8, color: BLACK, fillColor: bg },
+              { text: String(r.ReferenceNumber || '-'), fontSize: 6.8, color: BLACK, fillColor: bg },
+              { text: String(r.ApprovedBy || '-'), fontSize: 6.8, color: BLACK, fillColor: bg },
+              { text: String(r.Description || '-'), fontSize: 6.8, color: BLACK, fillColor: bg },
+              { text: String(r.Remarks || '-'), fontSize: 6.8, color: BLACK, fillColor: bg },
+              { text: fNum(r.Amount), fontSize: 7, color: BLACK, bold: true, alignment: 'right', fillColor: bg }
+            ];
+          }),
+          [
+            { text: `TOTAL — ${g.head}`, colSpan: 10, bold: true, fontSize: 7.5, color: BLUE, fillColor: SUB_BG, alignment: 'right' },
+            {}, {}, {}, {}, {}, {}, {}, {}, {},
+            { text: fNum(g.total), bold: true, fontSize: 7.5, color: BLUE, fillColor: SUB_BG, alignment: 'right' }
+          ]
+        ];
+        expenseDetailBlocks.push({
+          table: {
+            headerRows: 1,
+            dontBreakRows: true,
+            keepWithHeaderRows: 1,
+            widths: [18, 48, 56, 48, 92, 46, 62, 68, '*', 74, 58],
+            body
+          },
+          layout: tableLayout,
+          margin: [0, 0, 0, 4]
+        });
+      });
+      if (!expenseDetailBlocks.length) {
+        expenseDetailBlocks.push({ text: 'No detailed expense entries found for the selected period.', fontSize: 8.5, color: BLACK, margin: [0, 4, 0, 6] });
+      }
+
+      const headerLine = `Reg No: ${club.RegistrationNo || '-'}  |  PAN: ${club.PAN || '-'}  |  NGO DARPAN NO: ${club.NGODarpanNo || '-'}${club.Reg12AB ? '  |  12AB: ' + club.Reg12AB : ''}${club.Reg80G ? '  |  80G: ' + club.Reg80G : ''}`;
+
+      const docDef = {
+        pageSize: 'A4',
+        pageOrientation: 'landscape',
+        pageMargins: [18, 76, 18, 94],
+        header: () => ({
+          margin: [18, 10, 18, 4],
+          stack: [
+            { text: `${club.ClubName || 'MODERN SPORTING CLUB'}${club.ClubNameBn ? '  (' + club.ClubNameBn + ')' : ''}`, fontSize: 13, bold: true, color: BLUE, alignment: 'center' },
+            { text: club.ClubAddress || 'Dhaltitha, Basirhat, North 24 Parganas, West Bengal', fontSize: 8, color: BLACK, alignment: 'center', margin: [0, 1, 0, 1] },
+            { text: headerLine, fontSize: 7.8, bold: true, color: BLUE, alignment: 'center', margin: [0, 0, 0, 2] },
+            { text: `${auditData.title}  |  ${periodLabel}  |  Generated: ${formatDisplayDate(todayISO())}`, fontSize: 7.5, color: BLACK, alignment: 'center', margin: [0, 0, 0, 3] },
+            { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 805, y2: 0, lineWidth: 1.2, lineColor: BLUE }] }
+          ]
+        }),
+        footer: this.buildReportPageFooter(club, auditData.title, sigs, 18),
+        content: [
+          sectionBar('1. BALANCE SHEET / ব্যালেন্স শীট (Surplus / Deficit, Corpus, Restricted Funds & Assets)', false),
+          { table: { headerRows: 1, dontBreakRows: true, widths: ['*', 95, '*', 95], body: bsRows }, layout: tableLayout, margin: [0, 0, 0, 8] },
+
+          sectionBar('2. INCOME SUMMARY — DONATION, SUBSCRIPTION (MEMBERSHIP) & OTHER INCOME', false),
+          { table: { headerRows: 1, dontBreakRows: true, keepWithHeaderRows: 1, widths: [26, 150, '*', 54, 95], body: incSumBody }, layout: tableLayout, margin: [0, 0, 0, 8] },
+
+          sectionBar('3. EXPENSE SUMMARY — HEAD WISE', false),
+          { table: { headerRows: 1, dontBreakRows: true, keepWithHeaderRows: 1, widths: [28, '*', 64, 105], body: expSumBody }, layout: tableLayout, margin: [0, 0, 0, 8] },
+
+          sectionBar('4. DETAILED INCOME STATEMENT — HEAD WISE (ALL DETAILS)', true),
+          ...incomeDetailBlocks,
+
+          sectionBar('5. DETAILED EXPENSE STATEMENT — HEAD WISE (ALL DETAILS)', true),
+          ...expenseDetailBlocks
+        ]
+      };
+
+      const fySlug = auditData.filters.financialYear || 'ALL';
+      await this.buildAndDownload(docDef, `Complete_Audit_Report_${fySlug}_${todayISO()}.pdf`);
     }
   };
 
@@ -4445,42 +4938,53 @@
       popup.innerHTML = `
         <div class="xl-popup-head">
           <span class="xl-popup-title">Filter &amp; Sort: ${esc(col)}</span>
-          <button type="button" class="xl-popup-close" data-xl="close" aria-label="Close">×</button>
-        </div>
-        <div class="xl-sort-group">
-          <button type="button" class="xl-sort-btn ${isSortAsc ? 'active' : ''}" data-xl="sort-asc">↑ Ascending</button>
-          <button type="button" class="xl-sort-btn ${isSortDesc ? 'active' : ''}" data-xl="sort-desc">↓ Descending</button>
-        </div>
-        <input type="text" class="xl-popup-search" data-xl="search" placeholder="Search values... / খুঁজুন..." autocomplete="off" />
-        <div class="xl-select-all-row">
-          <label><input type="checkbox" data-xl="select-all" /> <span>Select All</span></label>
-          <span class="xl-val-count" data-xl="match-count">${uniqueVals.length}</span>
-        </div>
-        <div class="xl-val-list" data-xl="list"></div>
-        <div class="xl-popup-foot">
-          <button type="button" class="btn btn-outline btn-sm" data-xl="clear">Clear</button>
-          <div style="display:flex;gap:6px;">
+          <div class="xl-popup-top-actions">
+            <button type="button" class="btn btn-outline btn-sm" data-xl="clear">Clear</button>
             <button type="button" class="btn btn-outline btn-sm" data-xl="cancel">Cancel</button>
             <button type="button" class="btn btn-primary btn-sm" data-xl="apply">Apply</button>
+            <button type="button" class="xl-popup-close" data-xl="close" aria-label="Close">×</button>
           </div>
         </div>
+        <div class="xl-flat-toolbar">
+          <div class="xl-sort-group">
+            <button type="button" class="xl-sort-btn ${isSortAsc ? 'active' : ''}" data-xl="sort-asc">↑ Asc</button>
+            <button type="button" class="xl-sort-btn ${isSortDesc ? 'active' : ''}" data-xl="sort-desc">↓ Desc</button>
+          </div>
+          <div class="xl-flat-search-wrap">
+            <input type="text" class="xl-popup-search" data-xl="search" placeholder="Search values... / খুঁজুন..." autocomplete="off" />
+          </div>
+          <div class="xl-select-all-row">
+            <label><input type="checkbox" data-xl="select-all" /> <span>All</span></label>
+            <span class="xl-val-count" data-xl="match-count">${uniqueVals.length}</span>
+          </div>
+        </div>
+        <div class="xl-val-list" data-xl="list"></div>
       `;
       document.body.appendChild(popup);
       this.popupEl = popup;
 
-      // Smart viewport-safe positioning
-      const rect = anchorBtn.getBoundingClientRect();
-      const popW = Math.min(276, window.innerWidth - 16);
-      let left = rect.left;
-      if (left + popW > window.innerWidth - 8) left = window.innerWidth - popW - 8;
-      if (left < 8) left = 8;
-      popup.style.left = left + 'px';
-      popup.style.top = (rect.bottom + 4) + 'px';
-      const popRect = popup.getBoundingClientRect();
-      if (popRect.bottom > window.innerHeight - 8) {
-        const aboveTop = rect.top - popRect.height - 4;
-        popup.style.top = Math.max(8, aboveTop) + 'px';
-      }
+      // Smart viewport-safe positioning (always keeps Clear & Apply inside visible viewport)
+      const clampPopupPosition = () => {
+        const rect = anchorBtn.getBoundingClientRect();
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const popW = Math.min(620, vw - 16);
+        popup.style.width = popW + 'px';
+        let left = rect.left;
+        if (left + popW > vw - 8) left = vw - popW - 8;
+        if (left < 8) left = 8;
+        popup.style.left = left + 'px';
+
+        let top = rect.bottom + 4;
+        popup.style.top = top + 'px';
+        const popRect = popup.getBoundingClientRect();
+        if (popRect.bottom > vh - 8) {
+          const aboveTop = rect.top - popRect.height - 4;
+          top = aboveTop >= 8 ? aboveTop : Math.max(8, vh - popRect.height - 8);
+          popup.style.top = top + 'px';
+        }
+      };
+      clampPopupPosition();
 
       const listEl = popup.querySelector('[data-xl="list"]');
       const searchEl = popup.querySelector('[data-xl="search"]');
@@ -4537,6 +5041,7 @@
       searchEl.addEventListener('input', renderList);
       UniversalClear.attachToElement(searchEl);
       renderList();
+      clampPopupPosition();
       setTimeout(() => searchEl.focus(), 20);
 
       const applySort = dir => {
@@ -5265,6 +5770,7 @@
             <button id="sumRecPayPdf" class="btn btn-primary btn-sm">Receipts &amp; Payments PDF</button>
             <button id="sumIncExpPdf" class="btn btn-success btn-sm">Income &amp; Expenditure PDF</button>
             <button id="sumBalPdf" class="btn btn-purple btn-sm">Balance Sheet PDF</button>
+            <button id="sumCompleteAuditPdf" class="btn btn-primary btn-sm">Complete Audit Report PDF (A4 Landscape)</button>
             <button class="btn btn-outline btn-sm" onclick="window.print()">Print</button>
           </div>
         </div>
@@ -5289,7 +5795,7 @@
         <div class="report-sig-footer">
           ${renderHtmlSigBox('SECRETARY', 'Secretary')}
           ${renderHtmlSigBox('TREASURER', 'Treasurer')}
-          ${renderHtmlSigBox('CA', 'CA (Chartered Accountant)')}
+          ${renderHtmlSigBox('PRESIDENT', 'President')}
         </div>
       </div>
     `;
@@ -5301,6 +5807,14 @@
     $('#sumRecPayPdf').addEventListener('click', () => VectorPDF.generateStatutoryStatement('ReceiptsPayments', selectedFY));
     $('#sumIncExpPdf').addEventListener('click', () => VectorPDF.generateStatutoryStatement('IncomeExpenditure', selectedFY));
     $('#sumBalPdf').addEventListener('click', () => VectorPDF.generateStatutoryStatement('BalanceSheet', selectedFY));
+    $('#sumCompleteAuditPdf').addEventListener('click', async () => {
+      try {
+        const auditData = await VectorPDF.fetchCompleteAuditData({ financialYear: selectedFY });
+        await VectorPDF.generateCompleteAuditReport(auditData);
+      } catch (err) {
+        toast(err.message || 'Could not generate Complete Audit Report.', 'error');
+      }
+    });
   }
 
   function renderReportsModule() {
@@ -5311,6 +5825,7 @@
           <div class="form-group">
             <label>Report Type</label>
             <select id="repType" class="form-control">
+              <option value="CompleteAuditReport">Complete Audit Report (Balance Sheet + Summary + Head-wise Details)</option>
               <option value="DailyIncome">Daily Income Report</option>
               <option value="DailyExpense">Daily Expense Report</option>
               <option value="Monthly">Monthly Report</option>
@@ -5349,6 +5864,197 @@
 
     $('#genRepBtn').addEventListener('click', async () => {
       const repType = $('#repType').value;
+      if (repType === 'CompleteAuditReport') {
+        try {
+          const auditData = await VectorPDF.fetchCompleteAuditData({
+            financialYear: $('#repFY').value,
+            startDate: $('#repStart').value,
+            endDate: $('#repEnd').value
+          });
+          State.reportData = auditData;
+          const { club, dashboard: d, sigs, periodLabel, donationGroups, membershipGroups, otherIncomeGroups, corpusGroups, restrictedGroups, expenseGroups, totals } = auditData;
+          const fNum = n => Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          const renderHtmlSigBox = (role, label) => {
+            const s = (sigs && sigs[role]) || {};
+            const imgSrc = s.dataUrl || s.url || '';
+            const imgHtml = imgSrc
+              ? `<img src="${esc(imgSrc)}" class="report-sig-img" alt="${esc(label)}" onerror="this.style.display='none'" />`
+              : `<div class="report-sig-spacer"></div>`;
+            return `<div class="report-sig-box">${imgHtml}<div class="report-sig-line" style="color:#1e3a5f;border-top-color:#1e3a5f;">${esc(label)}</div>${s.name ? `<div class="report-sig-name" style="color:#000;">${esc(s.name)}</div>` : ''}</div>`;
+          };
+
+          const openingBal = Number(d.openingBalance || 0);
+          const surplusDef = Number(d.surplusDeficit != null ? d.surplusDeficit : totals.surplusDeficit);
+          const corpusTotal = Number(d.corpusTotal || 0);
+          const restrictedTotal = Number(d.restrictedTotal || 0);
+          const fixedAssetsTotal = Number(d.fixedAssetsTotal || 0);
+          const cashBal = Number(d.cashBalance || 0);
+          const bankBal = Number(d.bankBalance || 0);
+          const totalLiab = openingBal + surplusDef + corpusTotal + restrictedTotal;
+          const totalAssets = fixedAssetsTotal + cashBal + bankBal;
+
+          let incSumSl = 1;
+          const buildIncSumRows = (cat, groups, total) => {
+            let h = groups.length ? groups.map(g => `<tr><td style="text-align:center;">${incSumSl++}</td><td>${esc(cat)}</td><td>${esc(g.head)}</td><td style="text-align:center;">${g.count}</td><td class="num">${fNum(g.total)}</td></tr>`).join('')
+              : `<tr><td style="text-align:center;">${incSumSl++}</td><td><b>${esc(cat)}</b></td><td>-</td><td style="text-align:center;">0</td><td class="num">0.00</td></tr>`;
+            h += `<tr class="car-subtotal"><td colspan="3" class="num">Sub-Total: ${esc(cat)}</td><td style="text-align:center;">${groups.reduce((a, g) => a + g.count, 0)}</td><td class="num">${fNum(total)}</td></tr>`;
+            return h;
+          };
+
+          const buildIncDetailsHtml = (srcLabel, groups) => groups.map(g => `
+            <div class="car-head-title">
+              <span>INCOME HEAD: ${esc(srcLabel)} — ${esc(g.head)}</span>
+              <span>Entries: ${g.count} | Head Total: Rs. ${fNum(g.total)}</span>
+            </div>
+            <div class="table-wrap">
+              <table class="car-table">
+                <thead>
+                  <tr>
+                    <th>Sl</th><th>Date</th><th>Receipt / Ref No</th><th>Name</th><th>Mobile</th><th>PAN / ID</th><th>Address</th><th>Type / Period</th><th>Mode</th><th>Description</th><th>Remarks</th><th class="num">Amount (INR)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${g.items.map((r, i) => `
+                    <tr>
+                      <td style="text-align:center;">${i + 1}</td>
+                      <td>${esc(formatDisplayDate(r.Date))}</td>
+                      <td>${esc(r.ReceiptNo || r.ReferenceNumber || r.TransactionID || '-')}</td>
+                      <td><b>${esc(r.DonorName || r.MemberName || r.SourceName || r.GrantorName || '-')}</b></td>
+                      <td>${esc(r.DonorPhone || r.MemberPhone || '-')}</td>
+                      <td>${esc(r.DonorPAN || r.MemberID || r.DirectionLetterRef || '-')}</td>
+                      <td>${esc(r.DonorAddress || r.MemberAddress || '-')}</td>
+                      <td>${esc([r.DonationType || r.MembershipType || r.Purpose || '', r.PeriodCovered || ''].filter(Boolean).join(' / ') || '-')}</td>
+                      <td>${esc(r.PaymentMethod || '-')}</td>
+                      <td>${esc(r.Description || '-')}</td>
+                      <td>${esc(r.Remarks || r.ReferenceNumber || '-')}</td>
+                      <td class="num"><b>${fNum(r.Amount)}</b></td>
+                    </tr>`).join('')}
+                  <tr class="car-subtotal"><td colspan="11" class="num">TOTAL — ${esc(srcLabel)} (${esc(g.head)})</td><td class="num">${fNum(g.total)}</td></tr>
+                </tbody>
+              </table>
+            </div>
+          `).join('');
+
+          const buildExpDetailsHtml = groups => groups.map(g => `
+            <div class="car-head-title">
+              <span>EXPENSE HEAD: ${esc(g.head)}</span>
+              <span>Entries: ${g.count} | Head Total: Rs. ${fNum(g.total)}</span>
+            </div>
+            <div class="table-wrap">
+              <table class="car-table">
+                <thead>
+                  <tr>
+                    <th>Sl</th><th>Date</th><th>Voucher No</th><th>Bill No</th><th>Payee Name</th><th>Mode</th><th>Ref / Cheque / UTR</th><th>Approved By</th><th>Description</th><th>Remarks</th><th class="num">Amount (INR)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${g.items.map((r, i) => `
+                    <tr>
+                      <td style="text-align:center;">${i + 1}</td>
+                      <td>${esc(formatDisplayDate(r.Date))}</td>
+                      <td>${esc(r.VoucherNo || r.TransactionID || '-')}</td>
+                      <td>${esc(r.BillNo || '-')}</td>
+                      <td><b>${esc(r.PayeeName || '-')}</b></td>
+                      <td>${esc(r.PaymentMethod || '-')}</td>
+                      <td>${esc(r.ReferenceNumber || '-')}</td>
+                      <td>${esc(r.ApprovedBy || '-')}</td>
+                      <td>${esc(r.Description || '-')}</td>
+                      <td>${esc(r.Remarks || '-')}</td>
+                      <td class="num"><b>${fNum(r.Amount)}</b></td>
+                    </tr>`).join('')}
+                  <tr class="car-subtotal"><td colspan="10" class="num">TOTAL — ${esc(g.head)}</td><td class="num">${fNum(g.total)}</td></tr>
+                </tbody>
+              </table>
+            </div>
+          `).join('');
+
+          $('#reportOutput').innerHTML = `
+            <div class="car-doc">
+              <div class="car-header">
+                <h2>${esc(club.ClubName || 'MODERN SPORTING CLUB')}</h2>
+                ${club.ClubNameBn ? `<div class="car-bn">${esc(club.ClubNameBn)}</div>` : ''}
+                <div class="car-addr">${esc(club.ClubAddress || 'Dhaltitha, Basirhat, North 24 Parganas, West Bengal')}</div>
+                <div class="car-meta">Reg No: ${esc(club.RegistrationNo || '-')} | PAN: ${esc(club.PAN || '-')} | NGO DARPAN NO: ${esc(club.NGODarpanNo || '-')}${club.Reg12AB ? ' | 12AB: ' + esc(club.Reg12AB) : ''}${club.Reg80G ? ' | 80G: ' + esc(club.Reg80G) : ''}</div>
+                <div style="font-size:12px;color:#000;margin-top:4px;"><b>${esc(auditData.title)}</b> — ${esc(periodLabel)}</div>
+              </div>
+
+              <div class="car-section-title">1. Balance Sheet / ব্যালেন্স শীট (Surplus / Deficit, Corpus &amp; Assets)</div>
+              <div class="car-bs-grid">
+                <div class="table-wrap">
+                  <table class="car-table">
+                    <thead><tr><th>Funds &amp; Liabilities</th><th class="num">Amount (INR)</th></tr></thead>
+                    <tbody>
+                      <tr><td>General Fund (Opening Balance)</td><td class="num">${fNum(openingBal)}</td></tr>
+                      <tr><td>${surplusDef >= 0 ? 'Add: Annual Surplus' : 'Less: Annual Deficit'}</td><td class="num"><b>${fNum(surplusDef)}</b></td></tr>
+                      <tr><td>Corpus Fund (Section 11(1)(d))</td><td class="num">${fNum(corpusTotal)}</td></tr>
+                      <tr><td>Restricted / Earmarked Funds</td><td class="num">${fNum(restrictedTotal)}</td></tr>
+                      <tr class="car-subtotal"><td>TOTAL FUNDS &amp; LIABILITIES</td><td class="num">${fNum(totalLiab)}</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="table-wrap">
+                  <table class="car-table">
+                    <thead><tr><th>Properties &amp; Assets</th><th class="num">Amount (INR)</th></tr></thead>
+                    <tbody>
+                      <tr><td>Fixed Assets (Schedule)</td><td class="num">${fNum(fixedAssetsTotal)}</td></tr>
+                      <tr><td>Cash in Hand</td><td class="num">${fNum(cashBal)}</td></tr>
+                      <tr><td>Cash at Bank</td><td class="num">${fNum(bankBal)}</td></tr>
+                      <tr><td><b>Total Cash &amp; Bank Balance</b></td><td class="num"><b>${fNum(cashBal + bankBal)}</b></td></tr>
+                      <tr class="car-subtotal"><td>TOTAL PROPERTIES &amp; ASSETS</td><td class="num">${fNum(totalAssets)}</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="car-section-title">2. Income Summary — Donation, Subscription (Membership) &amp; Other Income</div>
+              <div class="table-wrap">
+                <table class="car-table">
+                  <thead><tr><th>Sl</th><th>Category</th><th>Income Head</th><th style="text-align:center;">Entries</th><th class="num">Amount (INR)</th></tr></thead>
+                  <tbody>
+                    ${buildIncSumRows('Donation', donationGroups, totals.donations)}
+                    ${buildIncSumRows('Subscription / Membership', membershipGroups, totals.membership)}
+                    ${buildIncSumRows('Other Income', otherIncomeGroups, totals.otherIncome)}
+                    ${totals.corpus > 0 ? buildIncSumRows('Corpus Fund', corpusGroups, totals.corpus) : ''}
+                    ${totals.restricted > 0 ? buildIncSumRows('Restricted Fund', restrictedGroups, totals.restricted) : ''}
+                    <tr class="car-subtotal"><td colspan="4" class="num">GRAND TOTAL REVENUE INCOME</td><td class="num">${fNum(totals.revenueIncome)}</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="car-section-title">3. Expense Summary — Head Wise</div>
+              <div class="table-wrap">
+                <table class="car-table">
+                  <thead><tr><th>Sl</th><th>Expense Head</th><th style="text-align:center;">Entries</th><th class="num">Total Amount (INR)</th></tr></thead>
+                  <tbody>
+                    ${expenseGroups.length ? expenseGroups.map((g, i) => `<tr><td style="text-align:center;">${i + 1}</td><td>${esc(g.head)}</td><td style="text-align:center;">${g.count}</td><td class="num"><b>${fNum(g.total)}</b></td></tr>`).join('') : '<tr><td colspan="4" style="text-align:center;">No expense records found.</td></tr>'}
+                    <tr class="car-subtotal"><td colspan="2" class="num">GRAND TOTAL EXPENSES</td><td style="text-align:center;">${expenseGroups.reduce((a, g) => a + g.count, 0)}</td><td class="num">${fNum(totals.expenses)}</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="car-section-title">4. Detailed Income — Head Wise</div>
+              ${buildIncDetailsHtml('Donation', donationGroups)}
+              ${buildIncDetailsHtml('Subscription / Membership', membershipGroups)}
+              ${buildIncDetailsHtml('Other Income', otherIncomeGroups)}
+              ${corpusGroups.length ? buildIncDetailsHtml('Corpus Fund', corpusGroups) : ''}
+              ${restrictedGroups.length ? buildIncDetailsHtml('Restricted Fund', restrictedGroups) : ''}
+
+              <div class="car-section-title">5. Detailed Expenses — Head Wise</div>
+              ${expenseGroups.length ? buildExpDetailsHtml(expenseGroups) : '<p style="font-size:12px;">No expense entries found for selected period.</p>'}
+
+              <div class="report-sig-footer">
+                ${renderHtmlSigBox('SECRETARY', 'Secretary')}
+                ${renderHtmlSigBox('TREASURER', 'Treasurer')}
+                ${renderHtmlSigBox('PRESIDENT', 'President')}
+              </div>
+            </div>
+          `;
+        } catch (err) {
+          toast(err.message || 'Failed to generate Complete Audit Report.', 'error');
+        }
+        return;
+      }
+
       const res = await callBackend('apiGenerateReport', repType, {
         financialYear: $('#repFY').value,
         startDate: $('#repStart').value, endDate: $('#repEnd').value
@@ -5397,17 +6103,42 @@
         <div class="report-sig-footer">
           ${renderHtmlSigBox('SECRETARY', 'Secretary')}
           ${renderHtmlSigBox('TREASURER', 'Treasurer')}
-          ${renderHtmlSigBox('CA', 'CA (Chartered Accountant)')}
+          ${renderHtmlSigBox('PRESIDENT', 'President')}
         </div>
       `;
     });
     $('#vecPdfRepBtn').addEventListener('click', () => {
       if (!State.reportData) return toast('Generate a report first.', 'error');
+      if (State.reportData.reportType === 'CompleteAuditReport') {
+        return VectorPDF.generateCompleteAuditReport(State.reportData);
+      }
       VectorPDF.generateReportPDF(State.reportData);
     });
     $('#printRepBtn').addEventListener('click', () => window.print());
     $('#csvRepBtn').addEventListener('click', () => {
-      if (!State.reportData || !State.reportData.rows.length) return toast('Generate a report first.', 'error');
+      if (!State.reportData) return toast('Generate a report first.', 'error');
+      if (State.reportData.reportType === 'CompleteAuditReport') {
+        const a = State.reportData;
+        const lines = ['"Section","Head","Date","Ref/Voucher","Name/Payee","Mobile","PAN/ID","Mode","Description","Remarks","Amount"'];
+        const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+        const pushList = (sec, arr, getHead) => arr.forEach(r => lines.push([
+          q(sec), q(getHead(r)), q(formatDisplayDate(r.Date)), q(r.ReceiptNo || r.VoucherNo || r.ReferenceNumber || r.TransactionID || ''),
+          q(r.DonorName || r.MemberName || r.SourceName || r.PayeeName || r.GrantorName || ''),
+          q(r.DonorPhone || r.MemberPhone || ''), q(r.DonorPAN || r.MemberID || ''),
+          q(r.PaymentMethod || ''), q(r.Description || ''), q(r.Remarks || ''), q(Number(r.Amount || 0).toFixed(2))
+        ].join(',')));
+        pushList('Income - Donation', a.donations, r => r.Category || r.DonationType || 'General');
+        pushList('Income - Subscription', a.membership, r => r.MembershipType || 'Membership');
+        pushList('Income - Other', a.otherIncome, r => r.Category || r.SourceName || 'Other');
+        pushList('Expense', a.expenses, r => r.Category || 'General');
+        const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `Complete_Audit_Report_${a.filters.financialYear || 'ALL'}.csv`;
+        link.click();
+        return;
+      }
+      if (!State.reportData.rows || !State.reportData.rows.length) return toast('Generate a report first.', 'error');
       const rows = State.reportData.rows;
       const schema = getReportColumnSchema(State.reportData.reportType, rows);
       const headerLine = ['Sl', ...schema.map(c => `"${c.label.replace(/"/g, '""')}"`)].join(',');
@@ -5495,6 +6226,7 @@
             <div class="form-group"><label>Club Address</label><input name="ClubAddress" class="form-control" data-bilingual="true" value="${esc(s.ClubAddress)}" /></div>
             <div class="form-group"><label>Registration No</label><input name="RegistrationNo" class="form-control" value="${esc(s.RegistrationNo)}" /></div>
             <div class="form-group"><label>PAN</label><input name="PAN" class="form-control" value="${esc(s.PAN)}" /></div>
+            <div class="form-group"><label>NGO Darpan No</label><input name="NGODarpanNo" class="form-control" value="${esc(s.NGODarpanNo)}" placeholder="e.g. WB/202X/XXXXXXX" /></div>
             <div class="form-group"><label>12AB Registration</label><input name="Reg12AB" class="form-control" value="${esc(s.Reg12AB)}" /></div>
             <div class="form-group"><label>80G Registration</label><input name="Reg80G" class="form-control" value="${esc(s.Reg80G)}" /></div>
             <div class="form-group"><label>Opening Cash Balance (INR)</label><input name="OpeningCashBalance" type="number" step="any" class="form-control" value="${esc(s.OpeningCashBalance)}" /></div>
