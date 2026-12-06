@@ -17,7 +17,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Prepare project from ZIP
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Prepare Release Project
         run: |
           rm -rf build_src
           mkdir -p build_src
@@ -36,6 +42,14 @@ jobs:
               cp msc_logo.png build_src/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
             fi
           fi
+          keytool -genkeypair -v \
+            -keystore build_src/app/msc-release-key.jks \
+            -storetype JKS \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -alias msckey \
+            -storepass "MscRelease@2026" \
+            -keypass "MscRelease@2026" \
+            -dname "CN=Modern Sporting Club, OU=MSC, O=Modern Sporting Club, L=Basirhat, ST=West Bengal, C=IN"
           python3 - << 'EOF'
           import html, os, re
           from pathlib import Path
@@ -52,26 +66,45 @@ jobs:
           if app_url:
               k_txt = k_txt.replace('private const val APP_URL = ""', f'private const val APP_URL = "{app_url}"')
           k_path.write_text(k_txt, encoding="utf-8")
-          EOF
+          g_path = Path("build_src/app/build.gradle.kts")
+          g_txt = g_path.read_text(encoding="utf-8")
+          signing_block = """    signingConfigs {
+              create("release") {
+                  storeFile = file("msc-release-key.jks")
+                  storePassword = "MscRelease@2026"
+                  keyAlias = "msckey"
+                  keyPassword = "MscRelease@2026"
+              }
+          }
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: 'temurin'
+          buildTypes {
+              release {
+                  signingConfig = signingConfigs.getByName("release")
+                  isDebuggable = false"""
+          g_txt = g_txt.replace('applicationId = "com.custom.fullscreenapp"', 'applicationId = "com.mscport.mscapp"')
+          g_txt = g_txt.replace('    buildTypes {\n        release {', signing_block)
+          g_path.write_text(g_txt, encoding="utf-8")
+          EOF
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
 
-      - name: Build Debug APK
+      - name: Build Signed Release APK
         working-directory: build_src
-        run: gradle assembleDebug --no-daemon
+        run: gradle assembleRelease --no-daemon
 
-      - name: Upload APK Artifact
+      - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: Fullscreen-AutoDownload-APK
-          path: build_src/app/build/outputs/apk/debug/app-debug.apk
+          name: MSC-Release-APK
+          path: build_src/app/build/outputs/apk/release/app-release.apk
+          retention-days: 30
+
+      - name: Upload Signing Key (Keep Safe)
+        uses: actions/upload-artifact@v4
+        with:
+          name: MSC-Signing-Key-KEEP-SAFE
+          path: build_src/app/msc-release-key.jks
           retention-days: 30
