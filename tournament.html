@@ -293,8 +293,9 @@ body.theme-violet #sc-batting-team {
             </div>
             
             <nav id="publicNav" class="flex overflow-x-auto hide-scrollbar gap-1 mt-1 border-t border-gray-200">
-                <button onclick="switchTab('public', 'entry')" id="pub-tab-btn-entry" class="pub-tab-btn active flex-1 py-3 px-4 text-center font-semibold text-emerald-700 border-b-2 border-emerald-700">ENTRY <span class="text-[10px] block font-normal opacity-80">এন্ট্রি</span></button>
-                <button onclick="switchTab('public', 'scheduled')" id="pub-tab-btn-scheduled" class="pub-tab-btn flex-1 py-3 px-4 text-center font-medium text-gray-500 border-b-2 border-transparent hover:text-emerald-700">SCHEDULED <span class="text-[10px] block font-normal opacity-80">সূচি</span></button>
+                <button onclick="switchTab('public', 'entry')" id="pub-tab-btn-entry" class="pub-tab-btn active flex-1 py-3 px-4 text-center font-semibold text-emerald-700 border-b-2 border-emerald-700 whitespace-nowrap">ENTRY <span class="text-[10px] block font-normal opacity-80">এন্ট্রি</span></button>
+                <button onclick="switchTab('public', 'status')" id="pub-tab-btn-status" class="pub-tab-btn flex-1 py-3 px-4 text-center font-medium text-gray-500 border-b-2 border-transparent hover:text-emerald-700 whitespace-nowrap">CHECK STATUS <span class="text-[10px] block font-normal opacity-80">পেমেন্ট স্ট্যাটাস</span></button>
+                <button onclick="switchTab('public', 'scheduled')" id="pub-tab-btn-scheduled" class="pub-tab-btn flex-1 py-3 px-4 text-center font-medium text-gray-500 border-b-2 border-transparent hover:text-emerald-700 whitespace-nowrap">SCHEDULED <span class="text-[10px] block font-normal opacity-80">সূচি</span></button>
                 <button onclick="switchTab('public', 'participants')" id="pub-tab-btn-participants" class="pub-tab-btn flex-1 py-3 px-4 text-center font-medium text-gray-500 border-b-2 border-transparent hover:text-emerald-700">PARTICIPANTS <span class="text-[10px] block font-normal opacity-80">দলসমূহ</span></button>
                 <button onclick="switchTab('public', 'live')" id="pub-tab-btn-live" class="pub-tab-btn flex-1 py-3 px-4 text-center font-medium text-gray-500 border-b-2 border-transparent hover:text-emerald-700 flex flex-col items-center">
                     <span class="flex items-center gap-1">LIVE SCORE <span class="relative flex h-2 w-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span></span></span>
@@ -317,7 +318,33 @@ body.theme-violet #sc-batting-team {
         <!-- ENTRY TAB -->
         <section id="pub-tab-entry" class="pub-tab-content block">
             <div class="glass-card rounded-2xl p-6 md:p-8">
-                <div class="mb-6 border-b pb-4"><h2 class="text-2xl font-bold text-gray-800">Team Registration</h2><p class="text-gray-500 text-sm mt-1">দলের রেজিস্ট্রশন ফর্ম</p></div>
+                <div class="mb-6 border-b pb-4 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-800">Team Registration</h2>
+                        <p class="text-gray-500 text-sm mt-1">দলের রেজিস্ট্রশন ফর্ম</p>
+                    </div>
+                    <button type="button" onclick="switchTab('public', 'status')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+                        <i class="ph-fill ph-magnifying-glass text-base"></i> Check Status (পেমেন্ট স্ট্যাটাস)
+                    </button>
+                </div>
+
+                <!-- Registration Closed / Coming Soon Banner (Shown when Admin enables No Match Setting) -->
+                <div id="entry-closed-banner" class="hidden text-center py-12 px-4 bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-dashed border-amber-300 rounded-2xl">
+                    <div class="w-20 h-20 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto mb-4 text-4xl shadow-inner">
+                        <i class="ph-fill ph-clock-countdown"></i>
+                    </div>
+                    <h3 class="text-2xl md:text-3xl font-black text-gray-900 mb-2">Entry Registration Closed</h3>
+                    <p class="text-xl font-extrabold text-amber-700 tracking-wide mb-3">Coming Soon...</p>
+                    <p class="text-sm text-gray-600 max-w-md mx-auto font-medium leading-relaxed">
+                        বর্তমানে কোনো টুর্নামেন্ট / ম্যাচ নির্ধারিত নেই। পরবর্তী টুর্নামেন্টের রেজিস্ট্রেশন শীঘ্রই শুরু হবে।
+                    </p>
+                    <div class="mt-6">
+                        <button type="button" onclick="switchTab('public', 'status')" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2.5 rounded-xl text-sm shadow transition inline-flex items-center gap-2">
+                            <i class="ph ph-magnifying-glass"></i> পূর্ববর্তী পেমেন্ট স্ট্যাটাস চেক করুন
+                        </button>
+                    </div>
+                </div>
+
                 <form id="registrationForm" onsubmit="handleFormSubmit(event)" class="space-y-6">
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div class="input-group"><label>TEAM/CLUB NAME | দলের নাম *</label><input type="text" id="reg-teamName" required class="input-field"></div>
@@ -369,6 +396,31 @@ body.theme-violet #sc-batting-team {
             </div>
         </section>
 
+        <!-- CHECK PAYMENT STATUS TAB -->
+        <section id="pub-tab-status" class="pub-tab-content hidden">
+            <div class="glass-card rounded-2xl p-6 md:p-8 max-w-2xl mx-auto">
+                <div class="mb-6 border-b pb-4">
+                    <h2 class="text-2xl font-bold text-gray-800 flex items-center gap-2"><i class="ph-fill ph-seal-check text-emerald-600"></i> Check Payment Status</h2>
+                    <p class="text-gray-500 text-sm mt-1">রেজিস্টার্ড মোবাইল নম্বর দিয়ে আপনার দলের পেমেন্ট স্ট্যাটাস যাচাই করুন ও রেজিস্ট্রেশন PDF ডাউনলোড করুন</p>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-3 mb-6">
+                    <div class="relative flex-1">
+                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 font-bold">+91</span>
+                        <input type="tel" id="status-search-phone" inputmode="numeric" maxlength="10" oninput="this.value=this.value.replace(/[^0-9]/g,'')" onkeydown="if(event.key==='Enter'){event.preventDefault();searchPaymentStatusByPhone();}" class="input-field pl-12 font-mono font-bold text-base" placeholder="১০ ডিজিটের মোবাইল নম্বর লিখুন">
+                    </div>
+                    <button type="button" onclick="searchPaymentStatusByPhone()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-6 py-3 rounded-xl shadow transition flex items-center justify-center gap-2 whitespace-nowrap">
+                        <i class="ph ph-magnifying-glass text-lg"></i> Search Status
+                    </button>
+                </div>
+                <div id="status-search-results" class="space-y-4">
+                    <div class="text-center py-8 text-gray-400 text-sm font-medium border border-dashed border-gray-200 rounded-xl">
+                        <i class="ph ph-device-mobile text-3xl mb-2 inline-block"></i>
+                        <p>আপনার দলের মোবাইল নম্বর লিখে <b>Search Status</b> বাটনে ক্লিক করুন।</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- PAYMENT REDIRECT SECTION -->
         <section id="payment-redirect-view" class="hidden">
             <div class="glass-card rounded-2xl p-6 md:p-8 text-center max-w-md mx-auto mt-6 shadow-lg">
@@ -378,37 +430,87 @@ body.theme-violet #sc-batting-team {
                 <div class="bg-white border border-gray-200 rounded-xl p-5 mb-4 shadow-sm">
                     <p class="text-xs font-bold text-gray-500 mb-1 uppercase tracking-wider">Entry Fee to Pay</p>
                     <p class="text-4xl font-black text-emerald-700 mb-2">₹<span id="pay-amount"></span></p>
-                    <p class="text-xs text-gray-500 font-bold mb-5">GPay, PhonePe, Paytm বা যেকোনো UPI অ্যাপ ও QR দিয়ে পেমেন্ট করুন</p>
+                    <p id="pay-subtitle-msg" class="text-xs text-gray-500 font-bold mb-4">পছন্দমতো পেমেন্ট পদ্ধতি বেছে নিয়ে পেমেন্ট সম্পন্ন করুন</p>
 
-                    <div id="rzp-gateway-status" class="mb-3 text-center">
+                    <!-- Dual Mode Payment Method Selector (Shown when BOTH Razorpay and Custom UPI are ON) -->
+                    <div id="payment-method-selector" class="hidden space-y-3 mb-4 text-left">
+                        <p class="text-xs font-bold text-indigo-900 text-center bg-indigo-50 py-1.5 px-3 rounded-lg border border-indigo-200">আপনি কোন পদ্ধতিতে পেমেন্ট করতে চান বেছে নিন:</p>
+                        <button type="button" onclick="selectPaymentMethod('razorpay')" class="w-full p-4 rounded-xl border-2 border-indigo-200 hover:border-indigo-600 hover:bg-indigo-50/70 transition flex items-center justify-between gap-3 shadow-sm bg-white cursor-pointer">
+                            <div class="flex items-center gap-3">
+                                <div class="w-11 h-11 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-2xl shrink-0"><i class="ph-fill ph-credit-card"></i></div>
+                                <div>
+                                    <div class="font-bold text-gray-900 text-sm">Razorpay Payment (Instant PDF)</div>
+                                    <div class="text-[11px] text-gray-500 font-medium">সরাসরি UPI অ্যাপ বা Razorpay QR — পেমেন্ট হলেই সাথে সাথে PDF</div>
+                                </div>
+                            </div>
+                            <i class="ph-bold ph-caret-right text-indigo-600 text-lg"></i>
+                        </button>
+                        <button type="button" onclick="selectPaymentMethod('custom_upi')" class="w-full p-4 rounded-xl border-2 border-emerald-200 hover:border-emerald-600 hover:bg-emerald-50/70 transition flex items-center justify-between gap-3 shadow-sm bg-white cursor-pointer">
+                            <div class="flex items-center gap-3">
+                                <div class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl shrink-0"><i class="ph-fill ph-image"></i></div>
+                                <div>
+                                    <div class="font-bold text-gray-900 text-sm">Custom UPI / Screenshot Payment</div>
+                                    <div class="text-[11px] text-gray-500 font-medium">ক্লাব UPI ID (<span id="selector-upi-id">modernsportingclub@idbi</span>) QR / App + স্ক্রিনশট আপলোড</div>
+                                </div>
+                            </div>
+                            <i class="ph-bold ph-caret-right text-emerald-600 text-lg"></i>
+                        </button>
+                    </div>
+
+                    <!-- Switch Method Bar (Visible when Both are enabled and user picked one) -->
+                    <div id="payment-switch-bar" class="hidden mb-3 text-left">
+                        <button type="button" onclick="showPaymentMethodSelector()" class="text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-1.5 rounded-lg inline-flex items-center gap-1 transition">
+                            <i class="ph ph-arrow-left"></i> অন্য পেমেন্ট পদ্ধতি বেছে নিন
+                        </button>
+                    </div>
+
+                    <!-- RAZORPAY INTERFACE (Shown ONLY when Razorpay mode is active) -->
+                    <div id="rzp-gateway-status" class="hidden mb-3 text-center">
                         <span class="text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full text-[11px] font-bold inline-flex items-center gap-1"><i class="ph ph-spinner animate-spin"></i> Razorpay Gateway যাচাই হচ্ছে...</span>
                     </div>
-                    <div id="razorpay-pay-box" class="space-y-3 mb-4">
+                    <div id="razorpay-pay-box" class="hidden space-y-3 mb-4">
                         <button type="button" id="rzp-pay-btn" onclick="payByAnyUpiApp()" class="w-full bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold py-3.5 px-4 rounded-xl shadow-lg flex justify-center items-center gap-2 transition cursor-pointer">
                             <i class="ph-fill ph-credit-card text-xl"></i> Pay via Razorpay / UPI App (GPay / PhonePe / Paytm)
                         </button>
                         <button type="button" id="rzp-qr-gen-btn" onclick="payByGenerateQRCode()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold py-3.5 px-4 rounded-xl shadow-lg flex justify-center items-center gap-2 transition cursor-pointer">
                             <i class="ph-fill ph-qr-code text-xl"></i> Pay by Generate QR Code (৪৫ সেকেন্ড)
                         </button>
+                        <button type="button" id="rzp-manual-recheck-btn" onclick="manualCheckRazorpayReturn()" class="hidden w-full bg-amber-500 hover:bg-amber-600 active:scale-[0.99] text-amber-950 font-black py-3 px-4 rounded-xl shadow flex justify-center items-center gap-2 transition cursor-pointer text-sm">
+                            <i class="ph-fill ph-arrows-clockwise text-lg"></i> পেমেন্ট হয়ে গেছে? স্ট্যাটাস যাচাই করে PDF নিন
+                        </button>
                     </div>
 
-                    <!-- Direct UPI App Chooser & Copy UPI ID Box -->
+                    <!-- CUSTOM UPI (@idbi) ACTION BUTTONS (Shown ONLY when Custom UPI mode is active) -->
+                    <div id="custom-upi-action-box" class="hidden space-y-3 mb-4">
+                        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-xs font-bold text-emerald-900 flex items-center justify-between">
+                            <span><i class="ph-fill ph-bank mr-1"></i> Club UPI ID:</span>
+                            <span id="custom-upi-id-display" class="font-mono bg-white px-2 py-0.5 rounded border border-emerald-200 text-emerald-700">modernsportingclub@idbi</span>
+                        </div>
+                        <button type="button" onclick="generateCustomUpiQr(true)" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold py-3.5 px-4 rounded-xl shadow-lg flex justify-center items-center gap-2 transition cursor-pointer">
+                            <i class="ph-fill ph-qr-code text-xl"></i> Generate QR Code (Amount সহ)
+                        </button>
+                        <button type="button" onclick="toggleCustomUpiApps()" class="w-full bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold py-3.5 px-4 rounded-xl shadow-lg flex justify-center items-center gap-2 transition cursor-pointer">
+                            <i class="ph-fill ph-arrow-square-out text-xl"></i> Pay Via UPI Payment (GPay / PhonePe / Paytm)
+                        </button>
+                    </div>
+
+                    <!-- Direct UPI App Chooser & Copy UPI ID Box (Custom UPI Mode Only) -->
                     <div id="upi-app-chooser-box" class="hidden mb-4 p-3.5 bg-indigo-50/80 border border-indigo-200 rounded-xl text-left space-y-2.5">
                         <div class="text-xs font-bold text-indigo-900 flex items-center justify-between">
                             <span><i class="ph-fill ph-wallet mr-1"></i> আপনার পছন্দের UPI অ্যাপ বেছে নিন:</span>
                             <span id="upi-id-badge" class="font-mono text-[11px] bg-white px-2 py-0.5 rounded border border-indigo-200 text-indigo-700"></span>
                         </div>
                         <div class="grid grid-cols-2 gap-2">
-                            <button type="button" onclick="launchSpecificUpiApp('gpay')" class="bg-white hover:bg-indigo-100 text-gray-800 font-bold py-2.5 px-3 rounded-lg border border-indigo-200 shadow-sm text-xs flex items-center justify-center gap-1.5 transition">
+                            <button type="button" onclick="launchSpecificUpiApp('gpay', false)" class="bg-white hover:bg-indigo-100 text-gray-800 font-bold py-2.5 px-3 rounded-lg border border-indigo-200 shadow-sm text-xs flex items-center justify-center gap-1.5 transition">
                                 <i class="ph-fill ph-google-logo text-blue-600 text-base"></i> Google Pay
                             </button>
-                            <button type="button" onclick="launchSpecificUpiApp('phonepe')" class="bg-white hover:bg-purple-100 text-gray-800 font-bold py-2.5 px-3 rounded-lg border border-indigo-200 shadow-sm text-xs flex items-center justify-center gap-1.5 transition">
+                            <button type="button" onclick="launchSpecificUpiApp('phonepe', false)" class="bg-white hover:bg-purple-100 text-gray-800 font-bold py-2.5 px-3 rounded-lg border border-indigo-200 shadow-sm text-xs flex items-center justify-center gap-1.5 transition">
                                 <i class="ph-fill ph-lightning text-purple-700 text-base"></i> PhonePe
                             </button>
-                            <button type="button" onclick="launchSpecificUpiApp('paytm')" class="bg-white hover:bg-sky-100 text-gray-800 font-bold py-2.5 px-3 rounded-lg border border-indigo-200 shadow-sm text-xs flex items-center justify-center gap-1.5 transition">
+                            <button type="button" onclick="launchSpecificUpiApp('paytm', false)" class="bg-white hover:bg-sky-100 text-gray-800 font-bold py-2.5 px-3 rounded-lg border border-indigo-200 shadow-sm text-xs flex items-center justify-center gap-1.5 transition">
                                 <i class="ph-fill ph-currency-inr text-sky-600 text-base"></i> Paytm UPI
                             </button>
-                            <button type="button" onclick="launchSpecificUpiApp('any')" class="bg-white hover:bg-emerald-100 text-gray-800 font-bold py-2.5 px-3 rounded-lg border border-indigo-200 shadow-sm text-xs flex items-center justify-center gap-1.5 transition">
+                            <button type="button" onclick="launchSpecificUpiApp('any', false)" class="bg-white hover:bg-emerald-100 text-gray-800 font-bold py-2.5 px-3 rounded-lg border border-indigo-200 shadow-sm text-xs flex items-center justify-center gap-1.5 transition">
                                 <i class="ph-fill ph-arrow-square-out text-emerald-600 text-base"></i> Any UPI App
                             </button>
                         </div>
@@ -421,17 +523,40 @@ body.theme-violet #sc-batting-team {
                             </button>
                         </div>
                         <p class="text-[11px] text-amber-800 bg-amber-50/90 border border-amber-200 rounded-lg p-2 leading-snug font-medium">
-                            <b>গুরুত্বপূর্ণ:</b> UPI অ্যাপের <b>Risk Policy</b> ব্লক এড়াতে অ্যাপ ওপেন হলে উপরের নির্ধারিত টাকা (₹) নিজে লিখে পেমেন্ট করুন। তবুও ডেক্লাইন হলে <b>Copy UPI ID</b> চেপে অ্যাপের <b>To UPI ID</b> অপশনে গিয়ে পেমেন্ট করে ১২ সংখ্যার UTR দিন।
+                            <b>গুরুত্বপূর্ণ:</b> UPI অ্যাপে পেমেন্ট সম্পন্ন করে ফিরে এসে নিচে <b>Payment Screenshot আপলোড করা বাধ্যতামূলক (Must)</b>।
                         </p>
                     </div>
 
                     <!-- Dynamic 45-Second QR Code Modal / Box -->
-                    <div id="upi-section-wrap" class="mt-3">
-                        <div id="upi-or-divider" class="text-xs text-gray-400 font-bold uppercase my-2 hidden">— QR স্ক্যান অথবা UPI পেমেন্ট স্ট্যাটাস —</div>
+                    <div id="upi-section-wrap" class="hidden mt-3">
+                        <div id="upi-or-divider" class="text-xs text-gray-400 font-bold uppercase my-2 hidden">— QR স্ক্যান অথবা পেমেন্ট স্ট্যাটাস —</div>
                         <div id="upi-init-box" class="space-y-4">
                             <!-- 45s QR & Auto-Verification Status injected here -->
                         </div>
-                        <div id="upi-verify-box" class="space-y-3 mt-4 pt-4 border-t border-gray-100">
+
+                        <!-- MANDATORY PAYMENT SCREENSHOT UPLOAD BOX (Custom UPI Mode Only) -->
+                        <div id="upi-screenshot-box" class="hidden space-y-3 mt-4 pt-4 border-t border-gray-200 text-left">
+                            <div class="p-3 bg-amber-50 text-amber-900 text-xs rounded-xl border border-amber-300 font-bold flex items-start gap-2">
+                                <i class="ph-fill ph-warning-circle text-lg text-amber-600 shrink-0 mt-0.5"></i>
+                                <span>পেমেন্ট করার পর <b>Payment Screenshot আপলোড করা বাধ্যতামূলক (Upload Payment Screenshot Must)</b>। অ্যাডমিন যাচাই করার পর Check Status থেকে PDF ডাউনলোড করতে পারবেন।</span>
+                            </div>
+                            <label class="block w-full cursor-pointer border-2 border-dashed border-emerald-400 hover:border-emerald-600 bg-emerald-50/40 rounded-xl p-4 text-center transition">
+                                <input type="file" id="upi-screenshot-input" accept="image/*" onchange="handleScreenshotFileSelect(event)" class="hidden">
+                                <i class="ph-fill ph-upload-simple text-3xl text-emerald-600 mb-1 inline-block"></i>
+                                <div class="text-sm font-bold text-emerald-900">Payment Screenshot সিলেক্ট করুন *</div>
+                                <div id="upi-screenshot-filename" class="text-xs text-gray-500 mt-1">JPG / PNG ইমেজ আপলোড করুন</div>
+                            </label>
+                            <div id="upi-screenshot-preview-wrap" class="hidden bg-gray-50 p-2 rounded-xl border border-gray-200 text-center">
+                                <img id="upi-screenshot-preview" src="" alt="Payment Screenshot Preview" class="max-h-56 mx-auto rounded-lg shadow-sm object-contain">
+                            </div>
+                            <input type="tel" id="upi-ss-utr-optional" inputmode="numeric" maxlength="12" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,12)" class="input-field text-center font-mono text-sm" placeholder="১২ ডিজিটের UTR / Ref No. (ঐচ্ছিক / Optional)">
+                            <button type="button" id="submit-screenshot-btn" onclick="submitPaymentScreenshot()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold py-3.5 rounded-xl transition shadow-lg flex justify-center items-center gap-2 cursor-pointer">
+                                <i class="ph-fill ph-paper-plane-tilt text-lg"></i> Submit Payment Screenshot
+                            </button>
+                        </div>
+
+                        <!-- Legacy UTR Verify Box (Preserved ID for backward compatibility, hidden by default) -->
+                        <div id="upi-verify-box" class="hidden space-y-3 mt-4 pt-4 border-t border-gray-100">
                             <div class="p-3 bg-amber-50 text-amber-800 text-xs rounded border border-amber-200 font-semibold">UPI অ্যাপ বা QR দিয়ে পেমেন্ট করার পর ১২ ডিজিটের UTR / UPI Ref No দিয়ে পেমেন্ট নিশ্চিত করুন:</div>
                             <input type="tel" id="upi-utr-input" inputmode="numeric" maxlength="12" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,12)" class="input-field text-center font-mono font-bold tracking-widest text-base" placeholder="১২ ডিজিটের UTR / Ref No. লিখুন">
                             <button type="button" id="verify-btn" onclick="verifyPayment()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold py-3 rounded-xl transition shadow flex justify-center items-center gap-2 cursor-pointer"><i class="ph ph-check-circle text-lg"></i> Verify &amp; Complete</button>
@@ -518,6 +643,18 @@ body.theme-violet #sc-batting-team {
                     <div class="input-group"><label>Tournament Date & Time</label><input type="datetime-local" id="set-datetime" class="input-field"></div>
                     <div class="input-group"><label>Tournament Venue / স্থান</label><input type="text" id="set-venue" class="input-field" value="মডার্ণ স্পোর্টিং ক্লাব ময়দান, ধলতিথা, বসিরহাট"></div>
                     <div class="input-group"><label>Age Limit</label><input type="text" id="set-age" class="input-field" value="Open for all"></div>
+                    <div class="input-group md:col-span-2 lg:col-span-3 bg-amber-50 p-4 rounded-xl border border-amber-200">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <span class="text-amber-900 font-bold flex items-center gap-1.5"><i class="ph-fill ph-calendar-x text-lg"></i> টুর্নামেন্ট / ম্যাচ না থাকা সেটিং (Entry Registration Status)</span>
+                                <p class="text-xs text-amber-800 mt-0.5 font-medium">কোনো ম্যাচ না থাকলে এটি টিক দিয়ে রাখুন — Entry Registration Closed থাকবে এবং <b>Coming Soon...</b> দেখাবে।</p>
+                            </div>
+                            <label class="!mb-0 !flex-row items-center gap-2 cursor-pointer bg-white px-4 py-2 rounded-lg border border-amber-300 shadow-sm">
+                                <input type="checkbox" id="set-registrationClosed" class="w-4 h-4 accent-red-600">
+                                <span class="text-xs font-bold text-red-700">কোনো ম্যাচ নেই (Registration Closed — Coming Soon...)</span>
+                            </label>
+                        </div>
+                    </div>
                     <div class="input-group md:col-span-2 lg:col-span-3 bg-blue-50 p-4 rounded-xl border border-blue-200 space-y-4">
                         <div class="flex flex-wrap items-center justify-between gap-4 border-b border-blue-200 pb-3">
                             <span class="text-blue-900 font-bold flex items-center gap-1"><i class="ph ph-credit-card"></i> Payment Gateway Controls (পেমেন্ট সেটিংস)</span>
@@ -727,9 +864,11 @@ body.theme-violet #sc-batting-team {
                     </div>
                     <div class="mt-4 flex flex-wrap justify-between items-center gap-2">
                         <button onclick="swapStrikeManual()" class="bg-purple-700 hover:bg-purple-600 px-4 py-1.5 rounded text-sm font-bold transition"><i class="ph ph-arrows-left-right"></i> Swap Strike</button>
-                        <div class="flex items-center gap-2">
-                            <button type="button" id="super-over-btn" onclick="confirmStartSuperOver()" class="bg-amber-500 hover:bg-amber-600 text-amber-950 px-3.5 py-1.5 rounded text-sm font-black transition shadow-md flex items-center gap-1"><i class="ph-fill ph-lightning"></i> Super Over</button>
-                            <button id="end-innings-btn" onclick="endInnings()" class="bg-orange-600 hover:bg-orange-700 px-4 py-1.5 rounded text-sm font-bold transition shadow-md"><i class="ph ph-flag-checkered"></i> End Innings</button>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" id="super-over-btn" onclick="confirmStartSuperOver()" class="bg-amber-500 hover:bg-amber-600 text-amber-950 px-3 py-1.5 rounded text-xs md:text-sm font-black transition shadow-md flex items-center gap-1"><i class="ph-fill ph-lightning"></i> Super Over</button>
+                            <button type="button" id="draw-manual-btn" onclick="openDrawDecisionModal()" class="bg-pink-600 hover:bg-pink-700 text-white px-3 py-1.5 rounded text-xs md:text-sm font-bold transition shadow-md flex items-center gap-1"><i class="ph-fill ph-scales"></i> Draw / বিজয়ী</button>
+                            <button type="button" id="abandoned-toss-live-btn" onclick="openAbandonedTossModal(State.liveMatch ? State.liveMatch.matchId : '')" class="bg-sky-600 hover:bg-sky-700 text-white px-3 py-1.5 rounded text-xs md:text-sm font-bold transition shadow-md flex items-center gap-1"><i class="ph-fill ph-coin"></i> ভেস্তে গেছে (টস)</button>
+                            <button id="end-innings-btn" onclick="endInnings()" class="bg-orange-600 hover:bg-orange-700 px-3.5 py-1.5 rounded text-xs md:text-sm font-bold transition shadow-md"><i class="ph ph-flag-checkered"></i> End Innings</button>
                         </div>
                     </div>
                 </div>
@@ -836,6 +975,10 @@ body.theme-violet #sc-batting-team {
                 <div><span class="text-gray-400 block text-xs uppercase">Team Leader:</span><span id="v-team-head" class="font-bold text-gray-900"></span></div>
                 <div><span class="text-gray-400 block text-xs uppercase">Address:</span><span id="v-team-address"></span></div>
                 <div><span class="text-gray-400 block text-xs uppercase">Transaction No / Payment ID:</span><span id="v-team-txn" class="font-mono font-bold text-indigo-700"></span></div>
+                <div id="v-team-screenshot-wrap" class="hidden mt-3 pt-3 border-t">
+                    <span class="text-gray-400 block text-xs uppercase mb-2">Uploaded Payment Screenshot:</span>
+                    <img id="v-team-screenshot-img" src="" alt="Payment Screenshot" class="w-full max-h-72 object-contain rounded-lg border border-gray-200 bg-gray-50 p-1">
+                </div>
                 
                 <div class="mt-4 pt-4 border-t">
                     <span class="text-gray-400 block text-xs uppercase mb-2">Squad / Players:</span>
@@ -1001,7 +1144,7 @@ body.theme-violet #sc-batting-team {
         <div class="bg-white rounded-2xl p-8 w-full max-w-sm shadow-2xl relative border-2 border-[#4B0082]">
             <button onclick="hideLoginModal()" class="absolute top-4 right-4 text-[#4B0082] hover:text-red-600 transition"><i class="ph-bold ph-x text-xl"></i></button>
             <h2 class="text-2xl font-bold mb-1 text-center text-[#4B0082]">Back Office Login</h2>
-            <p class="text-xs text-center text-gray-500 mb-5 font-semibold">Google Sheet (Admin_Login) থেকে যাচাইকৃত</p>
+            <p class="text-xs text-center text-gray-500 mb-5 font-semibold"> (Admin_Login) </p>
             <div class="space-y-4">
                 <div class="input-group"><label class="text-[#4B0082]">Username</label><input type="text" id="login-user" class="input-field border-[#4B0082] text-[#4B0082] bg-white focus:ring-2 focus:ring-[#4B0082]" placeholder="ইউজার নেম"></div>
                 <div class="input-group"><label class="text-[#4B0082]">Password</label><input type="password" id="login-pass" onkeydown="if(event.key==='Enter') performLogin()" class="input-field border-[#4B0082] text-[#4B0082] bg-white focus:ring-2 focus:ring-[#4B0082]" placeholder="পাসওয়ার্ড"></div>
@@ -1125,6 +1268,145 @@ body.theme-violet #sc-batting-team {
                 </div>
             </div>
             <div id="stream-1440-body" class="flex-1 flex flex-col justify-between py-4"></div>
+        </div>
+    </div>
+
+    <!-- POPUP: SCREENSHOT SUBMITTED -> CHECK PAYMENT STATUS -->
+    <div id="screenshotSubmittedModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-[99999] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl text-center border-2 border-emerald-500 text-gray-800">
+            <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 text-4xl">
+                <i class="ph-fill ph-check-circle"></i>
+            </div>
+            <h3 class="text-xl font-black text-gray-900 mb-2">স্ক্রিনশট জমা হয়েছে!</h3>
+            <p class="text-sm text-gray-600 font-medium leading-relaxed mb-5">
+                আপনার পেমেন্ট স্ক্রিনশট সফলভাবে জমা হয়েছে। <b>Check Payment Status</b> দেখার জন্য <b>ENTRY</b> ট্যাবের পাশে থাকা <b>CHECK STATUS</b> বাটনে ক্লিক করে আপনার মোবাইল নম্বর দিয়ে সার্চ করুন।
+            </p>
+            <div class="space-y-2.5">
+                <button type="button" onclick="openCheckStatusFromPopup()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-lg transition flex items-center justify-center gap-2">
+                    <i class="ph-fill ph-magnifying-glass"></i> Check Payment Status দেখুন
+                </button>
+                <button type="button" onclick="document.getElementById('screenshotSubmittedModal').classList.add('hidden')" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-2.5 rounded-xl transition text-sm">
+                    বন্ধ করুন (Close)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADMIN MODAL: SIDE-BY-SIDE PAYMENT SCREENSHOT & UTR VERIFICATION -->
+    <div id="adminScreenshotModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-[99999] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden text-gray-800 max-h-[92vh] flex flex-col">
+            <div class="p-4 border-b bg-indigo-50 flex justify-between items-center shrink-0">
+                <h3 class="text-base font-bold text-indigo-900 flex items-center gap-2"><i class="ph-fill ph-shield-check text-xl"></i> Payment Screenshot &amp; UTR Verification</h3>
+                <button type="button" onclick="document.getElementById('adminScreenshotModal').classList.add('hidden')" class="text-gray-500 hover:text-gray-800"><i class="ph-bold ph-x text-xl"></i></button>
+            </div>
+            <div class="p-4 md:p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                <!-- Left: Payment Screenshot -->
+                <div class="space-y-2">
+                    <div class="text-xs font-bold text-gray-500 uppercase tracking-wider">Uploaded Payment Screenshot</div>
+                    <div class="bg-gray-100 rounded-xl p-2 border border-gray-200 flex items-center justify-center min-h-[240px]">
+                        <img id="adm-ss-img" src="" alt="Uploaded Screenshot" class="max-h-96 w-full object-contain rounded-lg shadow-sm cursor-zoom-in" onclick="window.open(this.src, '_blank')" title="বড় করে দেখতে ক্লিক করুন">
+                    </div>
+                </div>
+                <!-- Right: UTR & Team Details Side-by-Side -->
+                <div class="space-y-3 bg-gray-50 p-4 rounded-xl border border-gray-200">
+                    <div>
+                        <span class="text-[11px] font-bold text-gray-400 uppercase block">Team Name &amp; Reg No</span>
+                        <div id="adm-ss-teamName" class="text-base font-black text-gray-900 uppercase"></div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-sm">
+                        <div>
+                            <span class="text-[11px] font-bold text-gray-400 uppercase block">Team Head</span>
+                            <div id="adm-ss-head" class="font-bold text-gray-800"></div>
+                        </div>
+                        <div>
+                            <span class="text-[11px] font-bold text-gray-400 uppercase block">Mobile No</span>
+                            <div id="adm-ss-phone" class="font-mono font-bold text-indigo-700"></div>
+                        </div>
+                    </div>
+                    <div class="bg-amber-50 border-2 border-amber-300 rounded-xl p-3">
+                        <span class="text-[11px] font-bold text-amber-800 uppercase block mb-0.5">Submitted UTR / Transaction No</span>
+                        <div id="adm-ss-utr" class="font-mono text-lg font-black text-amber-950 tracking-wider break-all">-</div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-xs font-bold text-gray-600">
+                        <div>Amount: <span id="adm-ss-amount" class="text-emerald-700 text-sm font-black">₹0</span></div>
+                        <div class="text-right">Status: <span id="adm-ss-status" class="text-amber-700">Pending</span></div>
+                    </div>
+                    <p class="text-[11px] text-gray-500 font-medium leading-snug">বাম পাশের স্ক্রিনশট ও উপরের UTR নম্বর মিলিয়ে নিচের বাটন থেকে Approve বা Reject করুন:</p>
+                    <div class="grid grid-cols-1 gap-2.5 pt-1">
+                        <button type="button" id="adm-ss-approve-btn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow transition flex items-center justify-center gap-1.5 text-sm cursor-pointer">
+                            <i class="ph-fill ph-check-circle text-lg"></i> Approve
+                        </button>
+                        <button type="button" id="adm-ss-reject-btn" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-xl shadow transition flex items-center justify-center gap-1.5 text-sm cursor-pointer">
+                            <i class="ph-fill ph-x-circle text-lg"></i> Reject (পেমেন্ট করেনি)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DRAW / TIE DECISION MODAL (Super Over OR Manual Winner with Zero Further Scoring) -->
+    <div id="drawDecisionModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-[99999] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden border-2 border-amber-500 text-gray-800">
+            <div class="p-5 bg-amber-50 border-b border-amber-200 flex justify-between items-center">
+                <h3 class="text-lg font-black text-amber-900 flex items-center gap-2"><i class="ph-fill ph-scales text-2xl text-amber-600"></i> ম্যাচ ড্র / টাই (Match Draw)</h3>
+                <button type="button" onclick="document.getElementById('drawDecisionModal').classList.add('hidden')" class="text-gray-500 hover:text-gray-800"><i class="ph-bold ph-x text-xl"></i></button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div id="draw-match-summary" class="bg-gray-50 border border-gray-200 rounded-xl p-3 text-center text-sm font-bold text-gray-800"></div>
+                <p class="text-xs text-gray-600 font-semibold text-center">এই ম্যাচে কি সুপার ওভার (Super Over) হবে, নাকি আর স্কোর এন্ট্রি না করে ম্যানুয়ালী বিজয়ী ঘোষণা করবেন?</p>
+
+                <div class="grid grid-cols-1 gap-2.5">
+                    <button type="button" onclick="startSuperOverFromDrawModal()" class="w-full bg-amber-500 hover:bg-amber-600 text-amber-950 font-black py-3 px-4 rounded-xl shadow transition flex items-center justify-center gap-2">
+                        <i class="ph-fill ph-lightning text-lg"></i> সুপার ওভার হবে (Start Super Over)
+                    </button>
+                    <button type="button" onclick="showDrawManualWinners()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-xl shadow transition flex items-center justify-center gap-2">
+                        <i class="ph-fill ph-trophy text-lg"></i> সুপার ওভার হবে না — ম্যানুয়ালী বিজয়ী ঘোষণা করুন
+                    </button>
+                </div>
+
+                <!-- Manual Winner Selection (No further score entry; Winner button beside each team) -->
+                <div id="draw-manual-winner-box" class="hidden pt-3 border-t border-gray-200 space-y-2.5">
+                    <p class="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg p-2 text-center">
+                        আর কোনো স্কোর এন্ট্রি হবে না। নিচের যে দলকে বিজয়ী ঘোষণা করতে চান তার পাশের <b>বিজয়ী</b> বাটনে ক্লিক করুন:
+                    </p>
+                    <div id="draw-teams-buttons" class="space-y-2"></div>
+                    <button type="button" onclick="endDrawAsTieOnly()" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-2 rounded-lg text-xs transition">
+                        কোনো বিজয়ী নয় — ম্যাচ টাই (TIE) হিসেবে শেষ করুন
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ABANDONED / WASHED OUT MATCH TOSS DECIDER MODAL -->
+    <div id="abandonedTossModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-[99999] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden border-2 border-sky-500 text-gray-800">
+            <div class="p-5 bg-sky-50 border-b border-sky-200 flex justify-between items-center">
+                <h3 class="text-lg font-black text-sky-900 flex items-center gap-2"><i class="ph-fill ph-coin text-2xl text-sky-600"></i> খেলা ভেস্তে গেছে — টসে ভাগ্য নির্ধারণ</h3>
+                <button type="button" onclick="document.getElementById('abandonedTossModal').classList.add('hidden')" class="text-gray-500 hover:text-gray-800"><i class="ph-bold ph-x text-xl"></i></button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div id="abandoned-match-title" class="bg-gray-50 border border-gray-200 rounded-xl p-3 text-center font-black text-base text-gray-900"></div>
+                <p class="text-xs text-gray-600 font-semibold text-center">খেলা না হয়ে ভেস্তে গেলে ডিজিটাল কয়েন টস করে অথবা মাঠের টস অনুযায়ী বিজয়ী দল নির্ধারণ করুন:</p>
+
+                <!-- Digital Coin Toss -->
+                <div class="bg-gradient-to-br from-amber-50 to-yellow-50 border border-amber-200 rounded-xl p-4 text-center space-y-3">
+                    <div id="abandoned-coin-visual" class="w-16 h-16 mx-auto rounded-full bg-amber-400 border-4 border-amber-600 text-amber-950 font-black text-2xl flex items-center justify-center shadow-lg transition-transform duration-500">
+                        <i class="ph-fill ph-coin"></i>
+                    </div>
+                    <div id="abandoned-toss-result-text" class="text-sm font-bold text-amber-900">টস করতে নিচের বাটনে ক্লিক করুন</div>
+                    <button type="button" id="abandoned-flip-btn" onclick="runAbandonedCoinToss()" class="bg-amber-500 hover:bg-amber-600 text-amber-950 font-black px-5 py-2.5 rounded-xl shadow transition inline-flex items-center gap-2 text-sm">
+                        <i class="ph-fill ph-shuffle"></i> ডিজিটাল টস করুন (Flip Coin)
+                    </button>
+                </div>
+
+                <!-- Manual / Confirm Winner Buttons -->
+                <div class="pt-2 border-t border-gray-200 space-y-2">
+                    <div class="text-xs font-bold text-gray-500 uppercase text-center">অথবা সরাসরি টসে জয়ী দল নির্বাচন করুন:</div>
+                    <div id="abandoned-teams-buttons" class="space-y-2"></div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -1310,7 +1592,8 @@ body.theme-violet #sc-batting-team {
                 if (results.length === 0) {
                     const customItem = document.createElement('div');
                     customItem.className = 'px-3 py-2.5 text-sm text-emerald-700 hover:bg-emerald-50 cursor-pointer flex items-center gap-2 font-semibold';
-                    customItem.innerHTML = `<i class="ph-fill ph-check-circle text-emerald-600 shrink-0"></i><span>"${query}" — এই ঠিকানাটিই ব্যবহার করুন</span>`;
+                    const safeQ = String(query).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+                    customItem.innerHTML = `<i class="ph-fill ph-check-circle text-emerald-600 shrink-0"></i><span>"${safeQ}" — এই ঠিকানাটিই ব্যবহার করুন</span>`;
                     customItem.onclick = () => {
                         input.value = query;
                         sugBox.classList.add('hidden');
@@ -1615,8 +1898,9 @@ body.theme-violet #sc-batting-team {
         };
 
         window.escapeHtmlAttr = function(str) {
-            return String(str ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return String(str ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         };
+        window.escHtml = window.escapeHtmlAttr;
 
         window.resolveFreshTeam = function(teamObj) {
             if (!teamObj) return { id: '', name: 'Team', players: [], hiddenPlayers: [] };
@@ -1782,6 +2066,7 @@ body.theme-violet #sc-batting-team {
                 backendUrl: 'https://script.google.com/macros/s/AKfycbwtwWJgPwdbpGGTQNVBpcB1sYMIHsMskCDm0jY4a4VV5c6MGQOP_Mh9aoe565veSlVI/exec',
                 enableUpiQr: true,
                 enableRazorpay: true,
+                registrationClosed: false,
                 ageLimit: 'Open for all',
                 rules: [] 
             },
@@ -2340,6 +2625,20 @@ body.theme-violet #sc-batting-team {
             if(document.getElementById('set-backendUrl')) document.getElementById('set-backendUrl').value = State.settings.backendUrl || '';
             if(document.getElementById('set-enableUpiQr')) document.getElementById('set-enableUpiQr').checked = State.settings.enableUpiQr !== false;
             if(document.getElementById('set-enableRazorpay')) document.getElementById('set-enableRazorpay').checked = State.settings.enableRazorpay !== false;
+            if(document.getElementById('set-registrationClosed')) document.getElementById('set-registrationClosed').checked = State.settings.registrationClosed === true;
+
+            // Toggle Entry Registration Closed (Coming Soon...) vs Form
+            const closedBanner = document.getElementById('entry-closed-banner');
+            const regForm = document.getElementById('registrationForm');
+            if (closedBanner && regForm) {
+                if (State.settings.registrationClosed === true) {
+                    closedBanner.classList.remove('hidden');
+                    regForm.classList.add('hidden');
+                } else {
+                    closedBanner.classList.add('hidden');
+                    regForm.classList.remove('hidden');
+                }
+            }
 
             const reqCount = parseInt(State.settings.playersLimit) || 9;
             if (State.viewMode === 'public') {
@@ -2374,9 +2673,11 @@ body.theme-violet #sc-batting-team {
             State.settings.ageLimit = document.getElementById('set-age').value;
             State.settings.razorpayKeyId = (document.getElementById('set-razorpayKey')?.value || '').trim();
             State.settings.backendUrl = (document.getElementById('set-backendUrl')?.value || '').trim();
-            if (State.settings.backendUrl) localStorage.setItem('msc_sheet_backend_url', State.settings.backendUrl);
+            if (State.settings.backendUrl) window.safeSetStorage('msc_sheet_backend_url', State.settings.backendUrl);
             State.settings.enableUpiQr = document.getElementById('set-enableUpiQr') ? document.getElementById('set-enableUpiQr').checked : true;
             State.settings.enableRazorpay = document.getElementById('set-enableRazorpay') ? document.getElementById('set-enableRazorpay').checked : true;
+            State.settings.registrationClosed = document.getElementById('set-registrationClosed') ? document.getElementById('set-registrationClosed').checked : false;
+            updateSettingsUI();
             
             let btn = e ? e.target : null; 
             if(btn) btn.innerHTML = '<i class="ph ph-spinner animate-spin text-xl"></i> Saving...';
@@ -2683,68 +2984,107 @@ body.theme-violet #sc-batting-team {
             const team = window.getActivePendingTeam();
             if (!team) return showToast("প্রথমে রেজিস্ট্রেশন ফর্ম সাবমিট করুন!", true);
             const amount = parseInt(State.settings.entryFee) || 0;
-            generateUPIPaymentUI(team.regNo, amount, true);
+            generateUPIPaymentUI(team.regNo, amount, true, 'razorpay');
         };
 
-        window.generateUPIPaymentUI = async function(regNumber, amount, autoScroll = false) {
+        window.generateUPIPaymentUI = async function(regNumber, amount, autoScroll = false, modeOverride = null) {
             window.stopAllPaymentTimers();
+            const mode = modeOverride || window._activePaymentMode || (State.settings.enableRazorpay !== false ? 'razorpay' : 'custom_upi');
             const initBox = document.getElementById('upi-init-box');
             const orDiv = document.getElementById('upi-or-divider');
-            const verifyBox = document.getElementById('upi-verify-box');
+            const upiWrap = document.getElementById('upi-section-wrap');
+            if (upiWrap) upiWrap.classList.remove('hidden');
             if (orDiv) orDiv.classList.remove('hidden');
-            if (verifyBox) verifyBox.classList.remove('hidden');
             if (!initBox) return;
 
             activeQrId = null;
-            const upiLink = window.buildFormattedUpiUri(regNumber, amount);
-            const primaryQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(upiLink)}`;
-            const fallbackQrUrl = `https://quickchart.io/qr?size=250&text=${encodeURIComponent(upiLink)}`;
+            const safeUpiId = window.escHtml(State.settings.upiId || 'modernsportingclub@idbi');
 
-            // Render QR immediately in 0ms so the button responds instantaneously
+            if (mode === 'custom_upi') {
+                // Custom UPI (@idbi) QR Code WITH exact Amount
+                const upiLinkWithAmt = window.buildFormattedUpiUri(regNumber, amount, true);
+                const primaryQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(upiLinkWithAmt)}`;
+                const fallbackQrUrl = `https://quickchart.io/qr?size=250&text=${encodeURIComponent(upiLinkWithAmt)}`;
+                initBox.innerHTML = `
+                    <div id="qr-active-wrapper" class="mt-2 border-2 border-emerald-300 rounded-xl p-4 bg-emerald-50/40 relative">
+                        <div id="qr-timer-display" class="text-sm text-red-700 font-bold mb-3 text-center bg-red-100 py-1.5 px-3 rounded-lg flex items-center justify-center gap-2">
+                            <i class="ph-fill ph-timer text-lg animate-spin"></i>
+                            <span>QR Code বন্ধ হবে: <span id="qr-countdown" class="font-mono text-base font-black">00:45</span> সেকেন্ডে</span>
+                        </div>
+                        <div id="qr-image-container" class="transition-opacity duration-300 text-center">
+                            <p class="text-xs text-gray-700 mb-2 font-bold">₹${window.escHtml(amount)} পেমেন্ট করতে UPI অ্যাপ দিয়ে QR স্ক্যান করুন:</p>
+                            <div class="inline-block p-3 bg-white rounded-xl border-2 border-emerald-500 shadow-md">
+                                <img id="dynamic-qr-img" crossorigin="anonymous" src="${primaryQrUrl}" onerror="if(this.src!=='${fallbackQrUrl}')this.src='${fallbackQrUrl}'" class="mx-auto w-52 h-52 object-contain" alt="Custom UPI QR Code">
+                            </div>
+                            <div id="qr-provider-label" class="mt-2 text-[11px] font-mono font-bold text-gray-700">UPI ID: <span class="text-emerald-700">${safeUpiId}</span> &bull; Amount: <span class="text-emerald-800">₹${window.escHtml(amount)}</span></div>
+                            <div class="mt-2">
+                                <button type="button" onclick="downloadDynamicQrImage()" class="inline-flex items-center gap-1.5 bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-300 px-3 py-1.5 rounded-lg text-xs font-bold shadow-sm transition">
+                                    <i class="ph ph-download-simple"></i> QR সেভ করুন (Gallery থেকে স্ক্যান)
+                                </button>
+                            </div>
+                        </div>
+                        <div id="qr-regenerate-container" class="hidden text-center py-6 bg-white rounded-lg border border-dashed border-gray-300">
+                            <i class="ph ph-clock-countdown text-3xl text-red-500 mb-2"></i>
+                            <p class="text-sm text-gray-700 mb-3 font-bold">সময় শেষ! পুনরায় QR Code তৈরি করুন।</p>
+                            <button type="button" onclick="generateCustomUpiQr(true)" class="bg-emerald-600 text-white px-5 py-2.5 rounded-lg font-bold shadow hover:bg-emerald-700 transition flex items-center justify-center gap-2 mx-auto cursor-pointer"><i class="ph ph-arrows-clockwise"></i> পুনরায় QR Code জেনারেট করুন</button>
+                        </div>
+                    </div>
+                `;
+                if (autoScroll) {
+                    initBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    showToast("Amount সহ UPI QR Code জেনারেট হয়েছে!");
+                }
+                startQRTimer(45, regNumber, false);
+                return;
+            }
+
+            // RAZORPAY MODE: Strictly Razorpay Dynamic QR (never shows Custom UPI ID)
             initBox.innerHTML = `
                 <div id="qr-active-wrapper" class="mt-2 border-2 border-indigo-200 rounded-xl p-4 bg-indigo-50/40 relative">
                     <div id="qr-timer-display" class="text-sm text-red-700 font-bold mb-3 text-center bg-red-100 py-1.5 px-3 rounded-lg flex items-center justify-center gap-2">
                         <i class="ph-fill ph-timer text-lg animate-spin"></i>
-                        <span>QR Code বন্ধ হবে: <span id="qr-countdown" class="font-mono text-base font-black">00:45</span> সেকেন্ডে</span>
+                        <span>Razorpay QR বন্ধ হবে: <span id="qr-countdown" class="font-mono text-base font-black">00:45</span> সেকেন্ডে</span>
                     </div>
                     <div id="qr-image-container" class="transition-opacity duration-300 text-center">
-                        <p class="text-xs text-gray-600 mb-2 font-bold">যেকোনো UPI অ্যাপ (GPay / PhonePe / Paytm) দিয়ে ৪৫ সেকেন্ডের মধ্যে স্ক্যান করুন:</p>
-                        <div class="inline-block p-3 bg-white rounded-xl border-2 border-emerald-500 shadow-md">
-                            <img id="dynamic-qr-img" crossorigin="anonymous" src="${primaryQrUrl}" onerror="if(this.src!=='${fallbackQrUrl}')this.src='${fallbackQrUrl}'" class="mx-auto w-52 h-52 object-contain" alt="UPI QR Code">
+                        <div id="rzp-qr-loader" class="py-8 text-indigo-700 font-bold text-sm flex flex-col items-center gap-2">
+                            <i class="ph ph-spinner animate-spin text-3xl"></i>
+                            <span>Razorpay Dynamic QR তৈরি হচ্ছে...</span>
                         </div>
-                        <div id="qr-provider-label" class="mt-2 text-[11px] font-mono font-bold text-gray-600">Club UPI ID: <span class="text-emerald-700">${State.settings.upiId || 'modernsportingclub@idbi'}</span></div>
-                        <div class="mt-2">
-                            <button type="button" onclick="downloadDynamicQrImage()" class="inline-flex items-center gap-1.5 bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-300 px-3 py-1.5 rounded-lg text-xs font-bold shadow-sm transition">
-                                <i class="ph ph-download-simple"></i> QR সেভ করুন (Gallery থেকে স্ক্যান)
-                            </button>
-                        </div>
-                        <div id="qr-live-status" class="mt-2 text-xs font-bold text-indigo-700 flex items-center justify-center gap-1.5">
-                            <span class="h-2 w-2 rounded-full bg-indigo-600 animate-ping"></span> পেমেন্ট স্ট্যাটাস স্বয়ংক্রিয়ভাবে যাচাই হচ্ছে...
+                        <div id="rzp-qr-ready" class="hidden">
+                            <p class="text-xs text-gray-600 mb-2 font-bold">Razorpay QR স্ক্যান করে ₹${window.escHtml(amount)} পেমেন্ট করুন — সফল হলেই PDF ডাউনলোড হবে:</p>
+                            <div class="inline-block p-3 bg-white rounded-xl border-2 border-indigo-500 shadow-md">
+                                <img id="dynamic-qr-img" crossorigin="anonymous" src="" class="mx-auto w-52 h-52 object-contain" alt="Razorpay QR Code">
+                            </div>
+                            <div id="qr-provider-label" class="mt-2 text-[11px] font-bold text-indigo-700"><span class="bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200"><i class="ph-fill ph-shield-check"></i> Razorpay Verified Dynamic QR</span></div>
+                            <div class="mt-2">
+                                <button type="button" onclick="downloadDynamicQrImage()" class="inline-flex items-center gap-1.5 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-300 px-3 py-1.5 rounded-lg text-xs font-bold shadow-sm transition">
+                                    <i class="ph ph-download-simple"></i> QR সেভ করুন
+                                </button>
+                            </div>
+                            <div id="qr-live-status" class="mt-2 text-xs font-bold text-indigo-700 flex items-center justify-center gap-1.5">
+                                <span class="h-2 w-2 rounded-full bg-indigo-600 animate-ping"></span> Razorpay পেমেন্ট টোকেন স্বয়ংক্রিয়ভাবে যাচাই হচ্ছে...
+                            </div>
                         </div>
                     </div>
                     <div id="qr-regenerate-container" class="hidden text-center py-6 bg-white rounded-lg border border-dashed border-gray-300">
                         <i class="ph ph-clock-countdown text-3xl text-red-500 mb-2"></i>
-                        <p class="text-sm text-gray-700 mb-3 font-bold">৪৫ সেকেন্ড শেষ! নিরাপত্তার জন্য QR Code বন্ধ হয়েছে।</p>
-                        <button type="button" onclick="payByGenerateQRCode()" class="bg-emerald-600 text-white px-5 py-2.5 rounded-lg font-bold shadow hover:bg-emerald-700 transition flex items-center justify-center gap-2 mx-auto cursor-pointer"><i class="ph ph-arrows-clockwise"></i> পুনরায় QR Code জেনারেট করুন (45s)</button>
+                        <p class="text-sm text-gray-700 mb-3 font-bold">৪৫ সেকেন্ড শেষ! নিরাপত্তার জন্য Razorpay QR Code বন্ধ হয়েছে।</p>
+                        <button type="button" onclick="payByGenerateQRCode()" class="bg-indigo-600 text-white px-5 py-2.5 rounded-lg font-bold shadow hover:bg-indigo-700 transition flex items-center justify-center gap-2 mx-auto cursor-pointer"><i class="ph ph-arrows-clockwise"></i> পুনরায় QR Code জেনারেট করুন (45s)</button>
                     </div>
                 </div>
             `;
 
             if (autoScroll) {
                 initBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                showToast("৪৫ সেকেন্ডের নতুন QR Code জেনারেট হয়েছে!");
             }
 
-            // Start 45-second countdown & live payment polling immediately
-            startQRTimer(45, regNumber);
-
-            // Asynchronously check if GAS Backend provides a Razorpay Dynamic QR image
             const backendUrl = window.getEffectiveBackendUrl();
             const team = window.getActivePendingTeam() || { regNo: regNumber, name: '', head: '', phone: '' };
+            let gotRzpQr = false;
             if (backendUrl) {
                 try {
                     const ctrl = new AbortController();
-                    const tId = setTimeout(() => ctrl.abort(), 5000);
+                    const tId = setTimeout(() => ctrl.abort(), 8000);
                     const res = await fetch(backendUrl, {
                         method: 'POST',
                         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -2766,18 +3106,40 @@ body.theme-violet #sc-batting-team {
                             State.settings.razorpayKeyId = foundKey;
                             window.safeSetStorage('msc_rzp_key_id', foundKey);
                         }
-                        if (data.qr_image_url) {
-                            activeQrId = data.qr_id || null;
-                            const imgEl = document.getElementById('dynamic-qr-img');
-                            if (imgEl) imgEl.src = data.qr_image_url;
-                            const lblEl = document.getElementById('qr-provider-label');
-                            if (lblEl) lblEl.innerHTML = '<span class="text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200"><i class="ph-fill ph-shield-check"></i> Razorpay Verified Dynamic QR</span>';
-                        }
                         if (data.order_id || data.id) {
                             activeOrderId = data.order_id || data.id;
                         }
+                        if (data.qr_image_url) {
+                            gotRzpQr = true;
+                            activeQrId = data.qr_id || null;
+                            const imgEl = document.getElementById('dynamic-qr-img');
+                            if (imgEl) imgEl.src = data.qr_image_url;
+                            const ldr = document.getElementById('rzp-qr-loader');
+                            const rdy = document.getElementById('rzp-qr-ready');
+                            if (ldr) ldr.classList.add('hidden');
+                            if (rdy) rdy.classList.remove('hidden');
+                        }
                     }
                 } catch (e) {}
+            }
+
+            if (gotRzpQr) {
+                startQRTimer(45, regNumber, true);
+                if (autoScroll) showToast("৪৫ সেকেন্ডের Razorpay QR Code জেনারেট হয়েছে!");
+            } else {
+                const ldr = document.getElementById('rzp-qr-loader');
+                const tDisp = document.getElementById('qr-timer-display');
+                if (tDisp) tDisp.classList.add('hidden');
+                if (ldr) {
+                    ldr.innerHTML = `
+                        <i class="ph-fill ph-qr-code text-3xl text-indigo-600"></i>
+                        <span class="text-xs text-gray-700 font-bold">Razorpay Checkout-এর ভেতর সরাসরি UPI QR ও UPI App দুটোই পাবেন।</span>
+                        <div class="flex flex-wrap gap-2 justify-center mt-2">
+                            <button type="button" onclick="payByAnyUpiApp()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-xs font-bold shadow">Razorpay Checkout খুলুন (QR + UPI)</button>
+                            <button type="button" onclick="payByGenerateQRCode()" class="bg-white hover:bg-gray-100 text-indigo-700 border border-indigo-300 px-3 py-2 rounded-lg text-xs font-bold">আবার QR চেষ্টা করুন</button>
+                        </div>
+                    `;
+                }
             }
         };
 
@@ -2830,17 +3192,19 @@ body.theme-violet #sc-batting-team {
             return false;
         };
 
-        window.startQRTimer = function(seconds, regNumber) {
+        window.startQRTimer = function(seconds, regNumber, enablePolling = true) {
             window.stopAllPaymentTimers();
             let timeLeft = seconds;
 
-            // Poll every 3 seconds during the 45-second window
-            qrPollInterval = setInterval(() => {
-                const pt = window.getActivePendingTeam();
-                if (pt) {
-                    window.checkBackendPaymentStatus(regNumber || pt.regNo);
-                }
-            }, 3000);
+            if (enablePolling) {
+                // Poll every 3 seconds during the 45-second window for Razorpay payment token
+                qrPollInterval = setInterval(() => {
+                    const pt = window.getActivePendingTeam();
+                    if (pt) {
+                        window.checkBackendPaymentStatus(regNumber || pt.regNo);
+                    }
+                }, 3000);
+            }
 
             qrTimerInterval = setInterval(() => {
                 timeLeft--;
@@ -2870,15 +3234,112 @@ body.theme-violet #sc-batting-team {
             await window.payWithRazorpay('upi');
         };
 
-        // When user switches back from external UPI App (GPay/PhonePe/Paytm) to browser/APK, automatically verify status
-        document.addEventListener('visibilitychange', async () => {
-            const pt = window.getActivePendingTeam();
-            if (document.visibilityState === 'visible' && waitingForUpiAppReturn && pt) {
-                showToast("পেমেন্ট স্ট্যাটাস যাচাই করা হচ্ছে...");
-                const paid = await window.checkBackendPaymentStatus(pt.regNo);
-                if (paid) {
-                    waitingForUpiAppReturn = false;
+        const PENDING_RZP_STORAGE_KEY = 'msc_pending_rzp_ref_v1';
+        let _rzpReturnPollTimer = null;
+
+        // Stores ONLY non-sensitive public reference IDs (regNo & order_id) with 15-min TTL — NEVER stores secrets or paid status
+        window.savePendingRazorpayRef = function(regNo, orderId, qrId) {
+            if (!regNo || (!orderId && !qrId)) return;
+            window.safeSetStorage(PENDING_RZP_STORAGE_KEY, JSON.stringify({
+                regNo: String(regNo),
+                order_id: orderId || null,
+                qr_id: qrId || null,
+                ts: Date.now()
+            }));
+        };
+
+        window.getPendingRazorpayRef = function() {
+            try {
+                const raw = window.safeGetStorage(PENDING_RZP_STORAGE_KEY, '');
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (!parsed || !parsed.regNo || !parsed.ts) return null;
+                // Auto-expire after 15 minutes
+                if (Date.now() - parsed.ts > 15 * 60 * 1000) {
+                    window.clearPendingRazorpayRef();
+                    return null;
                 }
+                return parsed;
+            } catch (e) { return null; }
+        };
+
+        window.clearPendingRazorpayRef = function() {
+            if (_rzpReturnPollTimer) { clearInterval(_rzpReturnPollTimer); _rzpReturnPollTimer = null; }
+            window.safeRemoveStorage(PENDING_RZP_STORAGE_KEY);
+        };
+
+        window.startRazorpayReturnPolling = async function(maxAttempts = 12, intervalMs = 2500) {
+            if (_rzpReturnPollTimer) { clearInterval(_rzpReturnPollTimer); _rzpReturnPollTimer = null; }
+
+            let pt = window.getActivePendingTeam();
+            const savedRef = window.getPendingRazorpayRef();
+            if (!pt && savedRef && savedRef.regNo) {
+                const found = (State.teams || []).find(t => t.regNo === savedRef.regNo || t.id === savedRef.regNo);
+                if (found) {
+                    State.pendingRegistration = { ...found };
+                    lastPendingTeamBackup = { ...found };
+                    pt = State.pendingRegistration;
+                }
+            }
+            if (savedRef) {
+                if (!activeOrderId && savedRef.order_id) activeOrderId = savedRef.order_id;
+                if (!activeQrId && savedRef.qr_id) activeQrId = savedRef.qr_id;
+            }
+            if (!pt || (!activeOrderId && !activeQrId)) return false;
+
+            const recheckBtn = document.getElementById('rzp-manual-recheck-btn');
+            if (recheckBtn) recheckBtn.classList.remove('hidden');
+
+            showToast("GPay/UPI থেকে ফিরেছেন — Razorpay সার্ভার থেকে পেমেন্ট যাচাই হচ্ছে...");
+            const immediatePaid = await window.checkBackendPaymentStatus(pt.regNo);
+            if (immediatePaid) {
+                waitingForUpiAppReturn = false;
+                window.clearPendingRazorpayRef();
+                return true;
+            }
+
+            let attempts = 1;
+            _rzpReturnPollTimer = setInterval(async () => {
+                attempts++;
+                const curPt = window.getActivePendingTeam();
+                if (!curPt || attempts > maxAttempts) {
+                    clearInterval(_rzpReturnPollTimer);
+                    _rzpReturnPollTimer = null;
+                    return;
+                }
+                const ok = await window.checkBackendPaymentStatus(curPt.regNo);
+                if (ok) {
+                    waitingForUpiAppReturn = false;
+                    window.clearPendingRazorpayRef();
+                }
+            }, intervalMs);
+            return false;
+        };
+
+        window.manualCheckRazorpayReturn = async function() {
+            const btn = document.getElementById('rzp-manual-recheck-btn');
+            const orig = btn ? btn.innerHTML : '';
+            if (btn) { btn.innerHTML = '<i class="ph ph-spinner animate-spin text-lg"></i> সার্ভার থেকে যাচাই হচ্ছে...'; btn.disabled = true; }
+            const ok = await window.startRazorpayReturnPolling(6, 2500);
+            if (btn) { btn.innerHTML = orig; btn.disabled = false; }
+            if (!ok) {
+                showToast("সার্ভারে পেমেন্ট আপডেট হতে কয়েক সেকেন্ড সময় লাগছে — স্বয়ংক্রিয় যাচাই চলছে।");
+            }
+        };
+
+        // When user switches back from external UPI App (GPay/PhonePe/Paytm) to Chrome/APK, auto-poll Razorpay backend
+        document.addEventListener('visibilitychange', async () => {
+            if (document.visibilityState === 'visible') {
+                const savedRef = window.getPendingRazorpayRef();
+                if (waitingForUpiAppReturn || savedRef) {
+                    await window.startRazorpayReturnPolling(12, 2500);
+                }
+            }
+        });
+        window.addEventListener('focus', async () => {
+            const savedRef = window.getPendingRazorpayRef();
+            if (waitingForUpiAppReturn || savedRef) {
+                await window.startRazorpayReturnPolling(8, 2500);
             }
         });
 
@@ -2916,6 +3377,7 @@ body.theme-violet #sc-batting-team {
 
         window.handleFormSubmit = async function(e) {
             e.preventDefault();
+            if(State.settings.registrationClosed === true) return showToast("Entry Registration Closed — Coming Soon...", true);
             if(State.teams.length >= State.settings.teamLimit) return showToast("Registration Closed. Total Teams Limit reached.", true);
 
             const phoneVal = (document.getElementById('reg-phone')?.value || '').replace(/[^0-9]/g, '').trim();
@@ -3009,37 +3471,7 @@ body.theme-violet #sc-batting-team {
                 return;
             }
 
-            document.getElementById('pay-reg-no').innerText = regNumber;
-            document.getElementById('pay-amount').innerText = entryFee;
-            document.getElementById('pub-tab-entry').classList.add('hidden');
-            document.getElementById('payment-redirect-view').classList.remove('hidden');
-            const pdfSuccessBox = document.getElementById('payment-success-pdf-box');
-            if (pdfSuccessBox) pdfSuccessBox.classList.add('hidden');
-
-            const rzpBox = document.getElementById('razorpay-pay-box');
-            const upiWrap = document.getElementById('upi-section-wrap');
-            const noPayMsg = document.getElementById('no-payment-method-msg');
-            const chooserBox = document.getElementById('upi-app-chooser-box');
-            const badgeEl = document.getElementById('upi-id-badge');
-            if (badgeEl) badgeEl.innerText = State.settings.upiId || 'modernsportingclub@idbi';
-            if (chooserBox) chooserBox.classList.add('hidden');
-
-            if (rzpBox) rzpBox.classList.remove('hidden');
-            if (upiWrap) upiWrap.classList.remove('hidden');
-            if (noPayMsg) noPayMsg.classList.add('hidden');
-
-            const rzpStatusEl = document.getElementById('rzp-gateway-status');
-            if (rzpStatusEl) {
-                const curKey = (State.settings.razorpayKeyId || window.safeGetStorage('msc_rzp_key_id') || '').trim();
-                if (curKey) {
-                    rzpStatusEl.innerHTML = `<span class="text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full text-[11px] font-bold inline-flex items-center gap-1"><i class="ph-fill ph-shield-check"></i> Razorpay Connected (${curKey.slice(0, 12)}...)</span>`;
-                }
-            }
-            // Pre-fetch Razorpay order & config, and start the 45-second QR code immediately
-            window.syncConfigFromGasBackend();
-            window.prefetchPaymentOrder(State.pendingRegistration, entryFee);
-            generateUPIPaymentUI(regNumber, entryFee, false);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            window.openPaymentInterfaceForTeam(State.pendingRegistration);
 
             btn.innerHTML = `<span>Save & Proceed to Pay ₹${entryFee}</span><i class="ph ph-arrow-right"></i>`;
             btn.disabled = false;
@@ -3072,6 +3504,7 @@ body.theme-violet #sc-batting-team {
         window.completePaymentAndDownloadVectorPDF = async function(team, paymentId, paymentMethod) {
             if (!team) return;
             window.stopAllPaymentTimers();
+            if (typeof window.clearPendingRazorpayRef === 'function') window.clearPendingRazorpayRef();
             waitingForUpiAppReturn = false;
 
             team.status = 'Paid / Approved';
@@ -3098,7 +3531,14 @@ body.theme-violet #sc-batting-team {
             const verifyBox = document.getElementById('upi-verify-box');
             if (verifyBox) verifyBox.classList.add('hidden');
             const pdfSuccessBox = document.getElementById('payment-success-pdf-box');
-            if (pdfSuccessBox) pdfSuccessBox.classList.remove('hidden');
+            if (pdfSuccessBox) {
+                pdfSuccessBox.classList.remove('hidden');
+                // Ensure payment view is visible & scrolled to the Download PDF button (mobile Chrome fallback if auto-download is blocked)
+                document.querySelectorAll('.pub-tab-content').forEach(c => { c.classList.add('hidden'); c.classList.remove('block'); });
+                const payView = document.getElementById('payment-redirect-view');
+                if (payView) payView.classList.remove('hidden');
+                setTimeout(() => pdfSuccessBox.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
+            }
 
             await safeFirebaseCall(update(ref(db, `teams/${team.regNo}`), {
                 status: 'Paid / Approved',
@@ -3205,13 +3645,13 @@ body.theme-violet #sc-batting-team {
             const entryFee = parseInt(State.settings.entryFee) || 0;
             const backendUrl = window.getEffectiveBackendUrl();
 
-            // Always reveal the Direct UPI App Chooser & UTR verification box so the user gets immediate interactive options
+            // Only show Custom UPI fallback chooser if Custom UPI is enabled AND active mode is not strict Razorpay
             const chooserBox = document.getElementById('upi-app-chooser-box');
             const badgeEl = document.getElementById('upi-id-badge');
             if (badgeEl) badgeEl.innerText = State.settings.upiId || 'modernsportingclub@idbi';
-            if (chooserBox) chooserBox.classList.remove('hidden');
-            const verifyBox = document.getElementById('upi-verify-box');
-            if (verifyBox) verifyBox.classList.remove('hidden');
+            if (window._activePaymentMode === 'custom_upi' && State.settings.enableUpiQr !== false) {
+                if (chooserBox) chooserBox.classList.remove('hidden');
+            }
 
             let keyId = (State.settings.razorpayKeyId || window.safeGetStorage('msc_rzp_key_id') || '').trim();
             const payBtn = document.getElementById('rzp-pay-btn');
@@ -3286,6 +3726,9 @@ body.theme-violet #sc-batting-team {
                         const errDesc = resp?.error?.description || resp?.error?.reason || 'ব্যাংক সার্ভার সাড়া দেয়নি';
                         showToast("পেমেন্ট ব্যর্থ হয়েছে: " + errDesc + " — আবার Pay বাটনে ক্লিক করুন।", true);
                     });
+                    window.savePendingRazorpayRef(team.regNo, activeOrderId, activeQrId);
+                    const recheckBtn = document.getElementById('rzp-manual-recheck-btn');
+                    if (recheckBtn) recheckBtn.classList.remove('hidden');
                     rzp.open();
                     setTimeout(() => { _rzpOpening = false; }, 1500);
                     return;
@@ -3295,8 +3738,10 @@ body.theme-violet #sc-batting-team {
                 }
             }
 
-            if (chooserBox) chooserBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            showToast(keyId ? "Razorpay অর্ডার তৈরি করতে সমস্যা হয়েছে! ইন্টারনেট চেক করে আবার চেষ্টা করুন অথবা UPI ID দিয়ে পেমেন্ট করে UTR দিন।" : "Razorpay Key ID পাওয়া যায়নি! সরাসরি পেমেন্ট করতে 'Copy UPI ID' চেপে GPay/PhonePe-তে পেমেন্ট করে ১২ সংখ্যার UTR দিন।", true);
+            if (window._activePaymentMode === 'custom_upi' && chooserBox) {
+                chooserBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            showToast(keyId ? "Razorpay অর্ডার তৈরি করতে সমস্যা হয়েছে! ইন্টারনেট চেক করে আবার চেষ্টা করুন বা Razorpay QR ব্যবহার করুন।" : "Razorpay Key ID পাওয়া যায়নি! অনুগ্রহ করে অ্যাডমিন প্যানেলে Razorpay Key সেট করুন।", true);
         };
 
         window.verifyPayment = async function() {
@@ -3435,6 +3880,14 @@ body.theme-violet #sc-batting-team {
             renderAdminSchedules();
             renderPublicFixtures();
             if (typeof window.populateManualTossTeams === 'function') window.populateManualTossTeams();
+            // Auto-resume Razorpay return check if Android Chrome reloaded the tab while user was in GPay
+            if (!window._rzpReloadChecked && typeof window.getPendingRazorpayRef === 'function') {
+                const pendingRef = window.getPendingRazorpayRef();
+                if (pendingRef && pendingRef.regNo && (State.teams || []).some(t => t.regNo === pendingRef.regNo || t.id === pendingRef.regNo)) {
+                    window._rzpReloadChecked = true;
+                    window.startRazorpayReturnPolling(10, 2500);
+                }
+            }
 
             // Refresh open Edit Match Modal dropdowns if visible
             const editModal = document.getElementById('editMatchModal');
@@ -3466,22 +3919,33 @@ body.theme-violet #sc-batting-team {
             if (cntEl) cntEl.innerText = State.teams.length;
             State.teams.forEach(t => {
                 const st = String(t.status || 'Pending');
-                const isRevokedOrDis = st === 'Disqualified' || st === 'Revoked' || st === 'Eliminated';
+                const isRejected = st === 'Rejected' || st.includes('Reject');
+                const isRevokedOrDis = st === 'Disqualified' || st === 'Revoked' || st === 'Eliminated' || isRejected;
                 const isApprovedOrPaid = st === 'Approved' || st.includes('Paid');
                 const statusColor = st === 'Approved' ? 'text-emerald-600 bg-emerald-50' : 
                                   (st.includes('Paid') ? 'text-blue-600 bg-blue-50' : 
                                   (st === 'Eliminated' ? 'text-gray-600 bg-gray-200' :
                                   (isRevokedOrDis ? 'text-red-600 bg-red-50' : 'text-amber-600 bg-amber-50')));
+                const safeId = window.escHtml(t.id);
+                const safeName = window.escHtml(t.name);
+                const safeHead = window.escHtml(t.head);
+                const safePhone = window.escHtml(t.phone);
+                const safeSt = window.escHtml(isRejected ? 'Rejected (পেমেন্ট করেনি)' : st);
                                   
-                tb.innerHTML += `<tr class="border-b hover:bg-gray-50 ${isRevokedOrDis ? 'opacity-60' : ''}">
-                    <td class="p-3 font-bold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer transition" onclick="showAdminTeamDetails('${t.id}')" title="Click to view full details & PDF">${t.name}</td>
-                    <td class="p-3">${t.head}</td><td class="p-3 font-mono text-xs">${t.phone}</td>
-                    <td class="p-3"><span class="px-2 py-1 rounded text-xs font-bold ${statusColor}">${st}</span></td>
+                tb.innerHTML += `<tr class="border-b hover:bg-gray-50 ${isRevokedOrDis ? 'opacity-75' : ''}">
+                    <td class="p-3 font-bold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer transition" onclick="showAdminTeamDetails('${safeId}')" title="Click to view full details & PDF">${safeName}</td>
+                    <td class="p-3">${safeHead}</td><td class="p-3 font-mono text-xs">${safePhone}</td>
+                    <td class="p-3">
+                        <span class="px-2 py-1 rounded text-xs font-bold ${statusColor}">${safeSt}</span>
+                        ${t.paymentId ? `<div class="mt-1 font-mono text-[11px] font-bold text-indigo-700">UTR/ID: ${window.escHtml(t.paymentId)}</div>` : ''}
+                    </td>
                     <td class="p-3 text-center space-x-1 whitespace-nowrap">
-                        ${!isApprovedOrPaid ? `<button onclick="changeTeamStatus('${t.id}', 'Approved')" class="px-2 py-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-700 rounded text-xs font-bold" title="Approve"><i class="ph ph-check-circle"></i> Approve</button>` : ''}
-                        <button onclick="openEditTeamModal('${t.id}')" class="px-2 py-1 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded" title="Edit Data"><i class="ph ph-pencil-simple"></i></button>
-                        ${!isRevokedOrDis ? `<button onclick="disqualifyTeam('${t.id}')" class="px-2 py-1 bg-orange-100 hover:bg-orange-200 text-orange-700 rounded text-xs font-bold" title="Revoke / Disqualify"><i class="ph ph-prohibit"></i> Revoke</button>` : `<button onclick="changeTeamStatus('${t.id}', 'Approved')" class="px-2 py-1 bg-emerald-100 text-emerald-700 rounded text-xs font-bold">Restore</button>`}
-                        <button onclick="deleteTeam('${t.id}')" class="px-2 py-1 bg-red-100 hover:bg-red-200 text-red-700 rounded" title="Delete Permanent"><i class="ph ph-trash"></i></button>
+                        ${t.paymentScreenshot ? `<button onclick="viewTeamScreenshot('${safeId}')" class="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-xs font-bold shadow-sm inline-flex items-center gap-1" title="Screenshot ও UTR পাশে দেখে Approve করুন"><i class="ph ph-image"></i> SS &amp; UTR</button>` : ''}
+                        ${!isApprovedOrPaid ? `<button onclick="changeTeamStatus('${safeId}', 'Approved')" class="px-2 py-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-700 rounded text-xs font-bold" title="Approve"><i class="ph ph-check-circle"></i> Approve</button>` : ''}
+                        ${!isApprovedOrPaid && !isRejected ? `<button onclick="rejectTeamPayment('${safeId}')" class="px-2 py-1 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded text-xs font-bold" title="Reject (পেমেন্ট করেনি)"><i class="ph ph-x-circle"></i> Reject</button>` : ''}
+                        <button onclick="openEditTeamModal('${safeId}')" class="px-2 py-1 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded" title="Edit Data"><i class="ph ph-pencil-simple"></i></button>
+                        ${!isRevokedOrDis ? `<button onclick="disqualifyTeam('${safeId}')" class="px-2 py-1 bg-orange-100 hover:bg-orange-200 text-orange-700 rounded text-xs font-bold" title="Revoke / Disqualify"><i class="ph ph-prohibit"></i> Revoke</button>` : `<button onclick="changeTeamStatus('${safeId}', 'Approved')" class="px-2 py-1 bg-emerald-100 text-emerald-700 rounded text-xs font-bold">Restore</button>`}
+                        <button onclick="deleteTeam('${safeId}')" class="px-2 py-1 bg-red-100 hover:bg-red-200 text-red-700 rounded" title="Delete Permanent"><i class="ph ph-trash"></i></button>
                     </td></tr>`;
             });
         }
@@ -3524,6 +3988,17 @@ body.theme-violet #sc-batting-team {
             document.getElementById('v-team-address').innerText = team.address;
             const txnEl = document.getElementById('v-team-txn');
             if (txnEl) txnEl.innerText = window.resolveTeamTransactionNo(team);
+            const ssWrap = document.getElementById('v-team-screenshot-wrap');
+            const ssImg = document.getElementById('v-team-screenshot-img');
+            if (ssWrap && ssImg) {
+                if (team.paymentScreenshot) {
+                    ssImg.src = team.paymentScreenshot;
+                    ssWrap.classList.remove('hidden');
+                } else {
+                    ssImg.src = '';
+                    ssWrap.classList.add('hidden');
+                }
+            }
             
             const plist = document.getElementById('v-team-players'); plist.innerHTML = '';
             team.players.forEach((p, i) => plist.innerHTML += `<div class="bg-white border p-1.5 rounded"><span class="text-gray-400 text-xs mr-1">${i+1}.</span> ${getDisplayName(p, team)}</div>`);
@@ -3636,10 +4111,12 @@ body.theme-violet #sc-batting-team {
                             ${m.status === 'Scheduled' ? `
                             <button onclick="openEditMatchModal('${m.id}')" class="bg-blue-100 text-blue-700 px-3 py-1.5 rounded-lg text-sm font-bold shadow-sm hover:bg-blue-200 transition" title="Edit Teams"><i class="ph ph-pencil-simple"></i></button>
                             <button onclick="jumpToScore('${m.id}')" class="bg-purple-600 text-white px-4 py-1.5 rounded-lg text-sm font-bold shadow hover:bg-purple-700 transition flex items-center gap-1"><i class="ph ph-broadcast"></i> Go to Live</button>
+                            <button onclick="openAbandonedTossModal('${m.id}')" class="bg-amber-100 text-amber-800 border border-amber-300 px-3 py-1.5 rounded-lg text-sm font-bold shadow-sm hover:bg-amber-200 transition flex items-center gap-1" title="খেলা ভেস্তে গেলে টসের মাধ্যমে জয়ী নির্ধারণ"><i class="ph ph-coin"></i> টস ভাগ্য নির্ধারণ</button>
                             ` : ''}
                             
                             ${m.status === 'Live' ? `
                             <button onclick="resumeScore('${m.id}')" class="bg-red-600 text-white px-4 py-1.5 rounded-lg text-sm font-bold shadow hover:bg-red-700 transition animate-pulse">Resume Live Match</button>
+                            <button onclick="openAbandonedTossModal('${m.id}')" class="bg-amber-100 text-amber-800 border border-amber-300 px-3 py-1.5 rounded-lg text-sm font-bold shadow-sm hover:bg-amber-200 transition flex items-center gap-1" title="খেলা ভেস্তে গেলে টসের মাধ্যমে জয়ী নির্ধারণ"><i class="ph ph-coin"></i> টস ভাগ্য নির্ধারণ</button>
                             ` : ''}
 
                             ${m.status === 'Completed' ? `
@@ -4064,7 +4541,7 @@ body.theme-violet #sc-batting-team {
             });
         };
 
-        window.handleMatchEnd = async function(winnerId, loserId, fallbackMessage) {
+        window.handleMatchEnd = async function(winnerId, loserId, fallbackMessage, options = {}) {
             if (!State.liveMatch) return;
             let match = State.matches.find(m => m.id === State.liveMatch.matchId);
             if (!match) {
@@ -4113,7 +4590,10 @@ body.theme-violet #sc-batting-team {
                 winnerTeam = winnerId === match.team1.id ? match.team1 : match.team2;
                 loserTeam = loserId === match.team1.id ? match.team1 : match.team2;
                 
-                if (inn1 && winnerTeam.id === inn1.batTeamId) {
+                if (options && options.manualDrawWinner) {
+                    marginStr = `${winnerTeam.name} WON (MANUAL DECISION AFTER DRAW)`;
+                    resultBn = `*${winnerTeam.name} : জয়ী (ড্র ম্যাচের পর ম্যানুয়াল সিদ্ধান্তে)`;
+                } else if (inn1 && winnerTeam.id === inn1.batTeamId) {
                     let runsMargin = Math.max(0, (State.liveMatch.target - 1) - State.liveMatch.score);
                     marginStr = `${winnerTeam.name} WON BY ${runsMargin} RUNS`;
                     resultBn = `*${winnerTeam.name} : জয়ী ${toBengaliDigits(runsMargin)} রানে`;
@@ -4661,13 +5141,8 @@ body.theme-violet #sc-batting-team {
                             } else if (State.liveMatch.score === State.liveMatch.target - 1) {
                                 setTimeout(() => {
                                     _isProcessingBall = false;
-                                    showConfirm(
-                                        "ম্যাচ টাই (TIE) হয়েছে! আপনি কি এখন সুপার ওভার (Super Over) খেলতে চান?\n(বাতিল করলে ম্যাচ টাই হিসেবে শেষ হবে)",
-                                        async () => { await window.startSuperOver(); },
-                                        false,
-                                        async () => { await window.handleMatchEnd('TIE', 'TIE', "Match Tied!"); }
-                                    );
-                                }, 1200);
+                                    window.openDrawDecisionModal();
+                                }, 900);
                                 return;
                             } else {
                                 const winLabel = State.liveMatch.isSuperOver ? `${State.liveMatch.bowlTeam.name} Won in Super Over!` : `${State.liveMatch.bowlTeam.name} Won!`;
@@ -4972,7 +5447,7 @@ body.theme-violet #sc-batting-team {
 
             let isVerified = false;
             try {
-                if (btn) { btn.innerHTML = '<i class="ph ph-spinner animate-spin"></i> Google Sheet থেকে যাচাই হচ্ছে...'; btn.disabled = true; }
+                if (btn) { btn.innerHTML = '<i class="ph ph-spinner animate-spin"></i> যাচাই হচ্ছে...'; btn.disabled = true; }
                 const res = await fetch(backendUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -4988,7 +5463,7 @@ body.theme-violet #sc-batting-team {
                         if (kInp) kInp.value = data.razorpayKeyId;
                     }
                 } else {
-                    return showToast(data.error || "Google Sheet (Admin_Login)-এর ইউজারনেম বা পাসওয়ার্ড মেলেনি!", true);
+                    return showToast(data.error || " (Admin_Login)-এর ইউজারনেম বা পাসওয়ার্ড মেলেনি!", true);
                 }
             } catch (err) {
                 if (btn) { btn.innerHTML = origHtml; btn.disabled = false; }
@@ -5008,7 +5483,7 @@ body.theme-violet #sc-batting-team {
                     document.body.classList.add('theme-violet');
                 }
 
-                showToast(State.liveMatch ? "Google Sheet থেকে লগইন যাচাই সম্পন্ন! লাইভ ম্যাচ চালু হচ্ছে..." : "Google Sheet থেকে লগইন যাচাই সফল হয়েছে!");
+                showToast(State.liveMatch ? "লগইন যাচাই সম্পন্ন! লাইভ ম্যাচ চালু হচ্ছে..." : "লগইন যাচাই সফল হয়েছে!");
             }
         };
 
@@ -5742,6 +6217,605 @@ body.theme-violet #sc-batting-team {
                 if (wrapper && wrapper.parentNode) wrapper.parentNode.removeChild(wrapper);
                 if (typeof window.showPdfBuffering === 'function') window.showPdfBuffering(false);
             }
+        };
+
+        // =====================================================================
+        // PAYMENT ROUTING (RAZORPAY-ONLY / CUSTOM UPI-ONLY / DUAL SELECTOR),
+        // MANDATORY SCREENSHOT UPLOAD & CHECK PAYMENT STATUS
+        // =====================================================================
+        window._activePaymentMode = null;
+        window._pendingScreenshotDataUrl = null;
+        window._lastScreenshotSubmittedPhone = '';
+
+        window.openPaymentInterfaceForTeam = function(team) {
+            if (!team) return;
+            window.stopAllPaymentTimers();
+            State.pendingRegistration = { ...team };
+            lastPendingTeamBackup = { ...team };
+            window._pendingScreenshotDataUrl = null;
+
+            const regNumber = team.regNo || team.id;
+            const entryFee = (team.amount !== undefined && parseInt(team.amount) > 0) ? parseInt(team.amount) : (parseInt(State.settings.entryFee) || 0);
+
+            document.getElementById('pay-reg-no').innerText = regNumber;
+            document.getElementById('pay-amount').innerText = entryFee;
+
+            // Hide all public tabs & show payment view
+            document.querySelectorAll('.pub-tab-content').forEach(c => { c.classList.add('hidden'); c.classList.remove('block'); });
+            document.getElementById('payment-redirect-view').classList.remove('hidden');
+
+            const pdfSuccessBox = document.getElementById('payment-success-pdf-box');
+            if (pdfSuccessBox) pdfSuccessBox.classList.add('hidden');
+
+            // Reset screenshot input & preview
+            const ssInput = document.getElementById('upi-screenshot-input');
+            const ssWrap = document.getElementById('upi-screenshot-preview-wrap');
+            const ssImg = document.getElementById('upi-screenshot-preview');
+            const ssName = document.getElementById('upi-screenshot-filename');
+            const ssUtr = document.getElementById('upi-ss-utr-optional');
+            if (ssInput) ssInput.value = '';
+            if (ssWrap) ssWrap.classList.add('hidden');
+            if (ssImg) ssImg.src = '';
+            if (ssName) ssName.innerText = 'JPG / PNG ইমেজ আপলোড করুন';
+            if (ssUtr) ssUtr.value = '';
+
+            const upiIdText = State.settings.upiId || 'modernsportingclub@idbi';
+            const selUpiEl = document.getElementById('selector-upi-id');
+            const dispUpiEl = document.getElementById('custom-upi-id-display');
+            const badgeEl = document.getElementById('upi-id-badge');
+            if (selUpiEl) selUpiEl.innerText = upiIdText;
+            if (dispUpiEl) dispUpiEl.innerText = upiIdText;
+            if (badgeEl) badgeEl.innerText = upiIdText;
+
+            const isRzpOn = State.settings.enableRazorpay !== false;
+            const isUpiOn = State.settings.enableUpiQr !== false;
+
+            const selectorEl = document.getElementById('payment-method-selector');
+            const switchBar = document.getElementById('payment-switch-bar');
+            const noPayMsg = document.getElementById('no-payment-method-msg');
+
+            // Hide all sub-boxes first
+            ['rzp-gateway-status', 'razorpay-pay-box', 'custom-upi-action-box', 'upi-app-chooser-box', 'upi-section-wrap', 'upi-screenshot-box', 'upi-verify-box'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+            if (selectorEl) selectorEl.classList.add('hidden');
+            if (switchBar) switchBar.classList.add('hidden');
+            if (noPayMsg) noPayMsg.classList.add('hidden');
+
+            if (!isRzpOn && !isUpiOn) {
+                if (noPayMsg) noPayMsg.classList.remove('hidden');
+                window._activePaymentMode = null;
+            } else if (isRzpOn && isUpiOn) {
+                // Both enabled: Let Client/Team choose Razorpay OR Custom UPI / Screenshot
+                if (selectorEl) selectorEl.classList.remove('hidden');
+                window._activePaymentMode = null;
+                window.syncConfigFromGasBackend();
+                window.prefetchPaymentOrder(State.pendingRegistration, entryFee);
+            } else if (isRzpOn) {
+                // Only Razorpay enabled
+                window.selectPaymentMethod('razorpay');
+            } else {
+                // Only Custom UPI (@idbi) enabled
+                window.selectPaymentMethod('custom_upi');
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        window.showPaymentMethodSelector = function() {
+            window.stopAllPaymentTimers();
+            window._activePaymentMode = null;
+            ['rzp-gateway-status', 'razorpay-pay-box', 'custom-upi-action-box', 'upi-app-chooser-box', 'upi-section-wrap', 'upi-screenshot-box', 'upi-verify-box', 'payment-switch-bar'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+            const selectorEl = document.getElementById('payment-method-selector');
+            if (selectorEl) selectorEl.classList.remove('hidden');
+        };
+
+        window.selectPaymentMethod = function(mode) {
+            const team = window.getActivePendingTeam();
+            if (!team) return showToast("প্রথমে রেজিস্ট্রেশন ফর্ম সাবমিট করুন!", true);
+            window.stopAllPaymentTimers();
+            window._activePaymentMode = mode;
+
+            const isBothOn = (State.settings.enableRazorpay !== false) && (State.settings.enableUpiQr !== false);
+            const selectorEl = document.getElementById('payment-method-selector');
+            const switchBar = document.getElementById('payment-switch-bar');
+            const rzpStatusEl = document.getElementById('rzp-gateway-status');
+            const rzpBox = document.getElementById('razorpay-pay-box');
+            const customUpiBox = document.getElementById('custom-upi-action-box');
+            const chooserBox = document.getElementById('upi-app-chooser-box');
+            const upiWrap = document.getElementById('upi-section-wrap');
+            const initBox = document.getElementById('upi-init-box');
+            const ssBox = document.getElementById('upi-screenshot-box');
+            const verifyBox = document.getElementById('upi-verify-box');
+            const subMsg = document.getElementById('pay-subtitle-msg');
+
+            if (selectorEl) selectorEl.classList.add('hidden');
+            if (switchBar) {
+                if (isBothOn) switchBar.classList.remove('hidden');
+                else switchBar.classList.add('hidden');
+            }
+            if (initBox) initBox.innerHTML = '';
+            if (verifyBox) verifyBox.classList.add('hidden');
+
+            const regNumber = team.regNo || team.id;
+            const entryFee = (team.amount !== undefined && parseInt(team.amount) > 0) ? parseInt(team.amount) : (parseInt(State.settings.entryFee) || 0);
+
+            if (mode === 'razorpay') {
+                // STRICT RAZORPAY MODE: Hide all Custom UPI & Screenshot UI
+                if (customUpiBox) customUpiBox.classList.add('hidden');
+                if (chooserBox) chooserBox.classList.add('hidden');
+                if (ssBox) ssBox.classList.add('hidden');
+                if (upiWrap) upiWrap.classList.add('hidden');
+
+                if (rzpStatusEl) {
+                    rzpStatusEl.classList.remove('hidden');
+                    const curKey = (State.settings.razorpayKeyId || window.safeGetStorage('msc_rzp_key_id') || '').trim();
+                    if (curKey) {
+                        rzpStatusEl.innerHTML = `<span class="text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full text-[11px] font-bold inline-flex items-center gap-1"><i class="ph-fill ph-shield-check"></i> Razorpay Connected (${window.escHtml(curKey.slice(0, 12))}...)</span>`;
+                    }
+                }
+                if (rzpBox) rzpBox.classList.remove('hidden');
+                if (subMsg) subMsg.innerText = 'Razorpay UPI অ্যাপ অথবা Razorpay QR দিয়ে পেমেন্ট করুন — সফল হলেই সাথে সাথে PDF ডাউনলোড হবে';
+
+                window.syncConfigFromGasBackend();
+                window.prefetchPaymentOrder(team, entryFee);
+            } else {
+                // STRICT CUSTOM UPI (@idbi) MODE: Hide all Razorpay UI
+                if (rzpStatusEl) rzpStatusEl.classList.add('hidden');
+                if (rzpBox) rzpBox.classList.add('hidden');
+
+                if (customUpiBox) customUpiBox.classList.remove('hidden');
+                if (chooserBox) chooserBox.classList.add('hidden');
+                if (upiWrap) upiWrap.classList.remove('hidden');
+                if (ssBox) ssBox.classList.remove('hidden');
+                if (subMsg) subMsg.innerText = 'QR স্ক্যান অথবা UPI অ্যাপে পেমেন্ট করে পেমেন্ট স্ক্রিনশট আপলোড করুন';
+
+                // Automatically show Amount-embedded QR Code for @idbi
+                window.generateUPIPaymentUI(regNumber, entryFee, false, 'custom_upi');
+            }
+        };
+
+        window.generateCustomUpiQr = function(autoScroll = true) {
+            const team = window.getActivePendingTeam();
+            if (!team) return showToast("প্রথমে রেজিস্ট্রেশন ফর্ম সাবমিট করুন!", true);
+            const entryFee = (team.amount !== undefined && parseInt(team.amount) > 0) ? parseInt(team.amount) : (parseInt(State.settings.entryFee) || 0);
+            window.generateUPIPaymentUI(team.regNo || team.id, entryFee, autoScroll, 'custom_upi');
+        };
+
+        window.toggleCustomUpiApps = function() {
+            const chooserBox = document.getElementById('upi-app-chooser-box');
+            if (!chooserBox) return;
+            chooserBox.classList.toggle('hidden');
+            if (!chooserBox.classList.contains('hidden')) {
+                chooserBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        };
+
+        window.compressImageToDataUrl = function(file, maxWidth = 800, quality = 0.65) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('ইমেজ পড়তে সমস্যা হয়েছে।'));
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onerror = () => reject(new Error('সঠিক ইমেজ ফাইল সিলেক্ট করুন।'));
+                    img.onload = () => {
+                        let w = img.width;
+                        let h = img.height;
+                        if (w > maxWidth) {
+                            h = Math.round((h * maxWidth) / w);
+                            w = maxWidth;
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        };
+
+        window.handleScreenshotFileSelect = async function(ev) {
+            const file = ev && ev.target && ev.target.files ? ev.target.files[0] : null;
+            if (!file) return;
+            if (!file.type || !file.type.startsWith('image/')) {
+                return showToast("অনুগ্রহ করে শুধুমাত্র ইমেজ (JPG / PNG) স্ক্রিনশট আপলোড করুন!", true);
+            }
+            const nameEl = document.getElementById('upi-screenshot-filename');
+            if (nameEl) nameEl.innerText = 'ইমেজ প্রসেস হচ্ছে...';
+            try {
+                const dataUrl = await window.compressImageToDataUrl(file, 800, 0.65);
+                window._pendingScreenshotDataUrl = dataUrl;
+                const prevImg = document.getElementById('upi-screenshot-preview');
+                const prevWrap = document.getElementById('upi-screenshot-preview-wrap');
+                if (prevImg) prevImg.src = dataUrl;
+                if (prevWrap) prevWrap.classList.remove('hidden');
+                if (nameEl) nameEl.innerText = 'নির্বাচিত ফাইল: ' + file.name;
+                showToast("পেমেন্ট স্ক্রিনশট সিলেক্ট হয়েছে! এখন Submit বাটনে ক্লিক করুন।");
+            } catch (err) {
+                window._pendingScreenshotDataUrl = null;
+                if (nameEl) nameEl.innerText = 'JPG / PNG ইমেজ আপলোড করুন';
+                showToast(err.message || "স্ক্রিনশট লোড করতে সমস্যা হয়েছে!", true);
+            }
+        };
+
+        window.submitPaymentScreenshot = async function() {
+            const team = window.getActivePendingTeam();
+            if (!team) return showToast("রেজিস্ট্রেশন তথ্য পাওয়া যায়নি!", true);
+            if (!window._pendingScreenshotDataUrl) {
+                return showToast("Payment Screenshot আপলোড করা বাধ্যতামূলক (Must)! অনুগ্রহ করে স্ক্রিনশট সিলেক্ট করুন।", true);
+            }
+
+            const optUtr = (document.getElementById('upi-ss-utr-optional')?.value || '').replace(/[^0-9]/g, '').trim();
+            const btn = document.getElementById('submit-screenshot-btn');
+            const origHtml = btn ? btn.innerHTML : 'Submit Payment Screenshot';
+            if (btn) {
+                btn.innerHTML = '<i class="ph ph-spinner animate-spin text-lg"></i> স্ক্রিনশট জমা হচ্ছে...';
+                btn.disabled = true;
+            }
+
+            window.stopAllPaymentTimers();
+            const regNo = team.regNo || team.id;
+            const patch = {
+                status: 'Pending',
+                paymentMethod: 'Custom UPI (Screenshot)',
+                paymentId: optUtr ? ('UTR-' + optUtr) : ('SS-' + Date.now()),
+                transactionId: optUtr ? ('UTR-' + optUtr) : ('SS-' + Date.now()),
+                paymentScreenshot: window._pendingScreenshotDataUrl,
+                screenshotSubmittedAt: Date.now()
+            };
+
+            const tIdx = State.teams.findIndex(t => t.id === regNo || t.regNo === regNo);
+            if (tIdx >= 0) State.teams[tIdx] = { ...State.teams[tIdx], ...patch };
+            else State.teams.push({ ...team, ...patch });
+            window.syncAllTeamDependents();
+
+            await safeFirebaseCall(update(ref(db, `teams/${regNo}`), patch));
+            window.logPaymentToGoogleSheet({ ...team, ...patch }, 'Pending (Screenshot)');
+
+            if (btn) {
+                btn.innerHTML = origHtml;
+                btn.disabled = false;
+            }
+
+            window._lastScreenshotSubmittedPhone = team.phone || '';
+            window._pendingScreenshotDataUrl = null;
+            State.pendingRegistration = null;
+
+            // Reset entry form cleanly
+            const regFormEl = document.getElementById('registrationForm');
+            if (regFormEl) regFormEl.reset();
+            const reqCount = parseInt(State.settings.playersLimit) || 9;
+            State.formPlayers = Array(reqCount).fill(null).map(() => ({ name: '', isHidden: false }));
+            renderPlayersForm('reg');
+
+            // Hide payment redirect view & show Popup directing user to Check Status
+            document.getElementById('payment-redirect-view').classList.add('hidden');
+            switchTab('public', 'entry');
+            const ssModal = document.getElementById('screenshotSubmittedModal');
+            if (ssModal) ssModal.classList.remove('hidden');
+        };
+
+        window.openCheckStatusFromPopup = function() {
+            const ssModal = document.getElementById('screenshotSubmittedModal');
+            if (ssModal) ssModal.classList.add('hidden');
+            switchTab('public', 'status');
+            if (window._lastScreenshotSubmittedPhone) {
+                const inp = document.getElementById('status-search-phone');
+                if (inp) {
+                    inp.value = window._lastScreenshotSubmittedPhone;
+                    window.searchPaymentStatusByPhone();
+                }
+            }
+        };
+
+        window.searchPaymentStatusByPhone = function() {
+            const inp = document.getElementById('status-search-phone');
+            const resultsEl = document.getElementById('status-search-results');
+            if (!inp || !resultsEl) return;
+
+            const phone = inp.value.replace(/[^0-9]/g, '').trim();
+            if (!/^[0-9]{10}$/.test(phone)) {
+                return showToast("অনুগ্রহ করে সঠিক ১০ ডিজিটের মোবাইল নম্বর লিখুন!", true);
+            }
+
+            const matched = (State.teams || []).filter(t => String(t.phone || '').replace(/[^0-9]/g, '').slice(-10) === phone);
+            if (matched.length === 0) {
+                resultsEl.innerHTML = `
+                    <div class="p-6 bg-red-50 border border-red-200 rounded-xl text-center text-red-700 font-bold text-sm">
+                        <i class="ph-fill ph-warning-circle text-3xl mb-2 inline-block"></i>
+                        <p>এই মোবাইল নম্বরে (${window.escHtml(phone)}) কোনো রেজিস্ট্রেশন পাওয়া যায়নি।</p>
+                    </div>`;
+                return;
+            }
+
+            resultsEl.innerHTML = matched.map(t => {
+                const st = String(t.status || 'Pending');
+                const isApproved = st === 'Approved' || st.includes('Paid');
+                const isRejected = st === 'Rejected' || st === 'Revoked' || st === 'Disqualified' || st.includes('Reject');
+
+                let statusBadge = '';
+                let actionBtnHtml = '';
+
+                if (isApproved) {
+                    statusBadge = `<span class="px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300">Approved</span>`;
+                    actionBtnHtml = `
+                        <button type="button" onclick="downloadDirectReceipt('${window.escHtml(t.id || t.regNo)}')" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2.5 rounded-xl shadow transition inline-flex items-center justify-center gap-2 text-sm cursor-pointer">
+                            <i class="ph-fill ph-file-pdf text-lg"></i> Download Registration PDF
+                        </button>`;
+                } else if (isRejected) {
+                    statusBadge = `<span class="px-3 py-1 rounded-full text-xs font-black bg-red-100 text-red-800 border border-red-300">Rejected (পেমেন্ট করেনি)</span>`;
+                    actionBtnHtml = `
+                        <button type="button" onclick="payAgainForTeam('${window.escHtml(t.id || t.regNo)}')" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2.5 rounded-xl shadow transition inline-flex items-center justify-center gap-2 text-sm cursor-pointer">
+                            <i class="ph-fill ph-arrows-clockwise text-lg"></i> Pay Again (পুনরায় পেমেন্ট করুন)
+                        </button>`;
+                } else {
+                    statusBadge = `<span class="px-3 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-800 border border-amber-300">Pending (অ্যাডমিন যাচাই বাকি)</span>`;
+                    actionBtnHtml = !t.paymentScreenshot ? `
+                        <button type="button" onclick="payAgainForTeam('${window.escHtml(t.id || t.regNo)}')" class="w-full sm:w-auto bg-amber-600 hover:bg-amber-700 text-white font-bold px-5 py-2.5 rounded-xl shadow transition inline-flex items-center justify-center gap-2 text-sm cursor-pointer">
+                            <i class="ph-fill ph-credit-card text-lg"></i> পেমেন্ট সম্পন্ন করুন
+                        </button>` : `<span class="text-xs font-bold text-amber-700"><i class="ph ph-clock"></i> স্ক্রিনশট জমা আছে, অ্যাডমিন অনুমোদনের অপেক্ষায়...</span>`;
+                }
+
+                return `
+                    <div class="bg-white border-2 ${isApproved ? 'border-emerald-200' : (isRejected ? 'border-red-200' : 'border-amber-200')} rounded-2xl p-5 shadow-sm space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+                            <div>
+                                <div class="text-xs font-bold text-gray-400 uppercase">Reg No: ${window.escHtml(t.regNo || t.id)}</div>
+                                <div class="text-lg font-black text-gray-900 uppercase">Team Name: ${window.escHtml(t.name)}</div>
+                            </div>
+                            ${statusBadge}
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm font-semibold text-gray-700">
+                            <div><span class="text-gray-400">Mobile No:</span> <span class="font-mono font-bold text-gray-900">${window.escHtml(t.phone)}</span></div>
+                            <div><span class="text-gray-400">Team Head:</span> <span class="font-bold text-gray-900">${window.escHtml(t.head)}</span></div>
+                        </div>
+                        <div class="pt-2 flex flex-wrap items-center justify-end gap-2">
+                            ${actionBtnHtml}
+                        </div>
+                    </div>`;
+            }).join('');
+        };
+
+        window.payAgainForTeam = function(teamId) {
+            const team = (State.teams || []).find(t => t.id === teamId || t.regNo === teamId);
+            if (!team) return showToast("দলের তথ্য পাওয়া যায়নি!", true);
+            activeOrderId = null;
+            activeOrderRegNo = null;
+            activeOrderAmount = null;
+            window.openPaymentInterfaceForTeam(team);
+        };
+
+        window.viewTeamScreenshot = function(teamId) {
+            const team = (State.teams || []).find(t => t.id === teamId || t.regNo === teamId);
+            if (!team || !team.paymentScreenshot) return showToast("এই দলের কোনো পেমেন্ট স্ক্রিনশট পাওয়া যায়নি।", true);
+            document.getElementById('adm-ss-teamName').innerText = `${team.name} (${team.regNo || team.id})`;
+            if (document.getElementById('adm-ss-head')) document.getElementById('adm-ss-head').innerText = team.head || '-';
+            document.getElementById('adm-ss-phone').innerText = team.phone || '-';
+            if (document.getElementById('adm-ss-utr')) {
+                const rawTxn = team.paymentId || team.transactionId || '-';
+                document.getElementById('adm-ss-utr').innerText = rawTxn;
+            }
+            if (document.getElementById('adm-ss-amount')) {
+                const amt = team.amount !== undefined ? team.amount : (parseInt(State.settings.entryFee) || 0);
+                document.getElementById('adm-ss-amount').innerText = '₹' + amt;
+            }
+            if (document.getElementById('adm-ss-status')) {
+                document.getElementById('adm-ss-status').innerText = team.status || 'Pending';
+            }
+            document.getElementById('adm-ss-img').src = team.paymentScreenshot;
+            document.getElementById('adm-ss-approve-btn').onclick = async () => {
+                document.getElementById('adminScreenshotModal').classList.add('hidden');
+                await window.changeTeamStatus(team.id, 'Approved');
+            };
+            document.getElementById('adm-ss-reject-btn').onclick = async () => {
+                document.getElementById('adminScreenshotModal').classList.add('hidden');
+                await window.changeTeamStatus(team.id, 'Rejected');
+            };
+            document.getElementById('adminScreenshotModal').classList.remove('hidden');
+        };
+
+        window.rejectTeamPayment = function(teamId) {
+            showConfirm("আপনি কি এই দলের পেমেন্ট Reject (পেমেন্ট করেনি) করতে চান? তাহলে দলটি পুনরায় Pay Again করতে পারবে।", () => {
+                window.changeTeamStatus(teamId, 'Rejected');
+            });
+        };
+
+        // =====================================================================
+        // MATCH DRAW / TIE DECISION MODAL (SUPER OVER OR MANUAL WINNER)
+        // =====================================================================
+        window.openDrawDecisionModal = function() {
+            const lm = State.liveMatch;
+            if (!lm) return showToast("কোনো লাইভ ম্যাচ চলছে না!", true);
+            const t1 = lm.innings1Data && lm.innings1Data.batTeam ? lm.innings1Data.batTeam : lm.bowlTeam;
+            const t2 = lm.batTeam;
+            const s1 = lm.innings1Data ? `${lm.innings1Data.score}/${lm.innings1Data.wickets}` : '-';
+            const s2 = `${lm.score}/${lm.wickets}`;
+
+            const sumEl = document.getElementById('draw-match-summary');
+            if (sumEl) {
+                sumEl.innerHTML = `${window.escHtml(t1.name)} (${window.escHtml(s1)}) &nbsp;<span class="text-red-500">VS</span>&nbsp; ${window.escHtml(t2.name)} (${window.escHtml(s2)})`;
+            }
+
+            const manualBox = document.getElementById('draw-manual-winner-box');
+            if (manualBox) manualBox.classList.add('hidden');
+
+            const btnsEl = document.getElementById('draw-teams-buttons');
+            if (btnsEl) {
+                const t1Id = window.escHtml(t1.id);
+                const t2Id = window.escHtml(t2.id);
+                btnsEl.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 bg-gray-50 p-3 rounded-xl border border-gray-200">
+                        <span class="font-bold text-gray-900 text-sm">${window.escHtml(t1.name)}</span>
+                        <button type="button" onclick="declareManualDrawWinner('${t1Id}', '${t2Id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-lg text-xs shadow transition flex items-center gap-1 cursor-pointer">
+                            <i class="ph-fill ph-trophy"></i> বিজয়ী
+                        </button>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 bg-gray-50 p-3 rounded-xl border border-gray-200">
+                        <span class="font-bold text-gray-900 text-sm">${window.escHtml(t2.name)}</span>
+                        <button type="button" onclick="declareManualDrawWinner('${t2Id}', '${t1Id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-lg text-xs shadow transition flex items-center gap-1 cursor-pointer">
+                            <i class="ph-fill ph-trophy"></i> বিজয়ী
+                        </button>
+                    </div>`;
+            }
+
+            document.getElementById('drawDecisionModal').classList.remove('hidden');
+        };
+
+        window.startSuperOverFromDrawModal = async function() {
+            document.getElementById('drawDecisionModal').classList.add('hidden');
+            await window.startSuperOver();
+        };
+
+        window.showDrawManualWinners = function() {
+            const manualBox = document.getElementById('draw-manual-winner-box');
+            if (manualBox) manualBox.classList.remove('hidden');
+        };
+
+        window.declareManualDrawWinner = async function(winnerId, loserId) {
+            document.getElementById('drawDecisionModal').classList.add('hidden');
+            await window.handleMatchEnd(winnerId, loserId, "Winner Declared Manually after Draw", { manualDrawWinner: true });
+        };
+
+        window.endDrawAsTieOnly = async function() {
+            document.getElementById('drawDecisionModal').classList.add('hidden');
+            await window.handleMatchEnd('TIE', 'TIE', "Match Tied!");
+        };
+
+        // =====================================================================
+        // ABANDONED / WASHED OUT MATCH — TOSS TO DECIDE FATE
+        // =====================================================================
+        window._abandonedMatchId = null;
+
+        window.openAbandonedTossModal = function(matchId) {
+            if (!matchId) return showToast("ম্যাচ নির্বাচন করা হয়নি!", true);
+            const match = (State.matches || []).find(m => m.id === matchId);
+            if (!match) return showToast("ম্যাচের তথ্য পাওয়া যায়নি!", true);
+
+            window._abandonedMatchId = matchId;
+            const t1 = window.resolveFreshTeam(match.team1);
+            const t2 = window.resolveFreshTeam(match.team2);
+
+            const titleEl = document.getElementById('abandoned-match-title');
+            if (titleEl) {
+                titleEl.innerHTML = `${window.escHtml(t1.name)} <span class="text-red-500 mx-1">VS</span> ${window.escHtml(t2.name)} <div class="text-xs text-indigo-600 font-bold mt-1">${window.escHtml(match.stage || 'Match')}</div>`;
+            }
+
+            const resEl = document.getElementById('abandoned-toss-result-text');
+            if (resEl) resEl.innerText = 'ডিজিটাল কয়েন টস করতে নিচের বাটনে ক্লিক করুন';
+
+            const coinEl = document.getElementById('abandoned-coin-visual');
+            if (coinEl) {
+                coinEl.style.transform = 'rotateY(0deg)';
+                coinEl.innerHTML = '<i class="ph-fill ph-coin"></i>';
+            }
+
+            const btnsEl = document.getElementById('abandoned-teams-buttons');
+            if (btnsEl) {
+                const mIdEsc = window.escHtml(matchId);
+                const t1Id = window.escHtml(t1.id);
+                const t2Id = window.escHtml(t2.id);
+                btnsEl.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 bg-gray-50 p-3 rounded-xl border border-gray-200">
+                        <span class="font-bold text-gray-900 text-sm">${window.escHtml(t1.name)} <span class="text-[10px] text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded ml-1">HEADS</span></span>
+                        <button type="button" onclick="confirmAbandonedTossWinner('${mIdEsc}', '${t1Id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-2 rounded-lg text-xs shadow transition cursor-pointer">
+                            <i class="ph-fill ph-trophy"></i> টসে বিজয়ী
+                        </button>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 bg-gray-50 p-3 rounded-xl border border-gray-200">
+                        <span class="font-bold text-gray-900 text-sm">${window.escHtml(t2.name)} <span class="text-[10px] text-sky-700 bg-sky-100 px-1.5 py-0.5 rounded ml-1">TAILS</span></span>
+                        <button type="button" onclick="confirmAbandonedTossWinner('${mIdEsc}', '${t2Id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-2 rounded-lg text-xs shadow transition cursor-pointer">
+                            <i class="ph-fill ph-trophy"></i> টসে বিজয়ী
+                        </button>
+                    </div>`;
+            }
+
+            document.getElementById('abandonedTossModal').classList.remove('hidden');
+        };
+
+        window.runAbandonedCoinToss = function() {
+            const match = (State.matches || []).find(m => m.id === window._abandonedMatchId);
+            if (!match) return;
+            const t1 = window.resolveFreshTeam(match.team1);
+            const t2 = window.resolveFreshTeam(match.team2);
+
+            const flipBtn = document.getElementById('abandoned-flip-btn');
+            const coinEl = document.getElementById('abandoned-coin-visual');
+            const resEl = document.getElementById('abandoned-toss-result-text');
+
+            if (flipBtn) flipBtn.disabled = true;
+            if (resEl) resEl.innerText = 'কয়েন ঘুরছে...';
+            if (coinEl) coinEl.style.transform = 'rotateY(1080deg)';
+
+            setTimeout(() => {
+                const isHeads = Math.random() < 0.5;
+                const winner = isHeads ? t1 : t2;
+                const sideLabel = isHeads ? 'HEADS' : 'TAILS';
+                if (coinEl) {
+                    coinEl.style.transform = 'rotateY(0deg)';
+                    coinEl.innerHTML = `<span class="text-xs font-black">${sideLabel}</span>`;
+                }
+                if (resEl) {
+                    resEl.innerHTML = `<span class="text-emerald-700 font-black">টস ফলাফল (${sideLabel}): ${window.escHtml(winner.name)} জয়ী!</span>
+                        <div class="mt-2"><button type="button" onclick="confirmAbandonedTossWinner('${window.escHtml(match.id)}', '${window.escHtml(winner.id)}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-lg text-xs shadow transition cursor-pointer"><i class="ph-fill ph-check-circle"></i> ${window.escHtml(winner.name)}-কে বিজয়ী নিশ্চিত করুন</button></div>`;
+                }
+                if (flipBtn) flipBtn.disabled = false;
+            }, 650);
+        };
+
+        window.confirmAbandonedTossWinner = async function(matchId, winnerId) {
+            const match = (State.matches || []).find(m => m.id === matchId);
+            if (!match) return showToast("ম্যাচ পাওয়া যায়নি!", true);
+            const t1 = window.resolveFreshTeam(match.team1);
+            const t2 = window.resolveFreshTeam(match.team2);
+            const winnerTeam = (t1.id === winnerId) ? t1 : t2;
+            const loserTeam = (t1.id === winnerId) ? t2 : t1;
+
+            document.getElementById('abandonedTossModal').classList.add('hidden');
+
+            const completedPatch = {
+                status: 'Completed',
+                abandoned: true,
+                decidedByToss: true,
+                winner: winnerTeam,
+                loser: loserTeam,
+                resultStr: `${winnerTeam.name} WON BY TOSS (MATCH ABANDONED)`,
+                resultBn: `*খেলা ভেস্তে যাওয়ায় টসের মাধ্যমে জয়ী : ${winnerTeam.name}`,
+                mom: 'N/A (টসে নির্ধারিত)',
+                completedAt: Date.now()
+            };
+
+            Object.assign(match, completedPatch);
+            const loserInState = State.teams.find(t => t.id === loserTeam.id);
+            if (loserInState) loserInState.status = 'Eliminated';
+
+            if (State.liveMatch && State.liveMatch.matchId === matchId) {
+                State.liveMatch = null;
+                document.getElementById('active-scoring-panel').classList.add('hidden');
+                document.getElementById('score-setup-panel').classList.remove('hidden');
+                window.renderNoLiveMatchPublic();
+                await safeFirebaseCall(remove(ref(db, 'system/live_match')));
+            }
+
+            await safeFirebaseCall(update(ref(db, `teams/${loserTeam.id}`), { status: 'Eliminated' }));
+            await safeFirebaseCall(update(ref(db, `matches/${matchId}`), completedPatch));
+
+            renderAdminSchedules();
+            renderPublicFixtures();
+            populateScoreMatchSelect();
+            renderTeamsTable();
+            window.saveFirebaseQuickCache();
+
+            if (document.fullscreenElement) { try { document.exitFullscreen(); } catch(e) {} }
+            switchTab('admin', 'schedule');
+            showToast(`খেলা ভেস্তে যাওয়ায় টসের মাধ্যমে ${winnerTeam.name} বিজয়ী ঘোষিত হয়েছে!`);
         };
 
         // Start Firebase & App initialization AFTER all functions and helpers are defined
