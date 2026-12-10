@@ -771,6 +771,42 @@
       return value === undefined || value === null ? defaults : value;
     }
 
+    function normalizePresetItem(rawItem, defaultPts) {
+      var fallback = Math.max(0, Number(defaultPts !== undefined && defaultPts !== null && !isNaN(Number(defaultPts)) ? defaultPts : 10));
+      if (rawItem && typeof rawItem === 'object') {
+        var txt = String(rawItem.text !== undefined ? rawItem.text : (rawItem.name || '')).trim();
+        var pts = (rawItem.points !== undefined && rawItem.points !== '' && !isNaN(Number(rawItem.points))) ? Math.max(0, Number(rawItem.points)) : fallback;
+        return { text: txt, points: pts };
+      }
+      var str = String(rawItem || '').trim();
+      var m = str.match(/^(.+?)\s*(?:=|\||:)\s*([0-9০-৯]+(?:\.[0-9০-৯]+)?)\s*(?:নম্বর|নং|pts|pt)?$/i);
+      if (m) {
+        var bnToEn = m[2].replace(/[০-৯]/g, function (d) { return String('০১২৩৪৫৬৭৮৯'.indexOf(d)); });
+        var parsedPts = Number(bnToEn);
+        if (!isNaN(parsedPts)) {
+          return { text: m[1].trim(), points: Math.max(0, parsedPts) };
+        }
+      }
+      return { text: str, points: fallback };
+    }
+
+    function parseBulkPresetLines(rawText, defaultPts) {
+      return String(rawText || '')
+        .split(/\r?\n/)
+        .map(function (line) { return line.trim(); })
+        .filter(Boolean)
+        .map(function (line) { return normalizePresetItem(line, defaultPts); })
+        .filter(function (it) { return it.text.length > 0; });
+    }
+
+    function getPresetTotalPoints(preset, defaultPts) {
+      if (!preset || !Array.isArray(preset.items)) return 0;
+      return preset.items.reduce(function (sum, it) {
+        var norm = normalizePresetItem(it, defaultPts);
+        return sum + norm.points;
+      }, 0);
+    }
+
     function ensureStateSchema(s) {
       var def = createDefaultState();
       if (!s || typeof s !== 'object' || Array.isArray(s)) s = {};
@@ -782,15 +818,48 @@
 
       ['game1', 'game2'].forEach(function (gk) {
         var g = s[gk];
-        if (!Array.isArray(g.savedSets)) g.savedSets = def[gk].savedSets.slice();
         if (!g.settings || typeof g.settings !== 'object') g.settings = Object.assign({}, def[gk].settings);
+        var defPts = Number(g.settings.correctPoints || 10);
+        if (!Array.isArray(g.savedSets)) {
+          g.savedSets = g.savedSets && typeof g.savedSets === 'object' ? Object.values(g.savedSets) : def[gk].savedSets.slice();
+        }
+        g.savedSets = g.savedSets.filter(Boolean).map(function (st, sIdx) {
+          var rawItems = Array.isArray(st.items) ? st.items : (st.items && typeof st.items === 'object' ? Object.values(st.items) : []);
+          return {
+            id: st.id || ('set_' + gk + '_' + (sIdx + 1)),
+            name: String(st.name || ('সেট ' + (sIdx + 1))),
+            items: rawItems.map(function (it) { return normalizePresetItem(it, defPts); }).filter(function (it) { return it.text.length > 0; })
+          };
+        });
+        if (!g.savedSets.length) {
+          g.savedSets = def[gk].savedSets.map(function (st) {
+            return {
+              id: st.id,
+              name: st.name,
+              items: (st.items || []).map(function (it) { return normalizePresetItem(it, defPts); })
+            };
+          });
+        }
         if (!g.timer || typeof g.timer !== 'object') g.timer = Object.assign({}, def[gk].timer);
         if (!g.sets || typeof g.sets !== 'object') g.sets = {};
+        if (!g.playerSetNames || typeof g.playerSetNames !== 'object') g.playerSetNames = {};
+        if (typeof g.allottedSetName !== 'string') g.allottedSetName = '';
         s.players.forEach(function (p) {
           if (!Array.isArray(g.sets[p.id])) {
             var oldItems = g.sets[p.id];
             g.sets[p.id] = oldItems && typeof oldItems === 'object' ? Object.values(oldItems) : [];
           }
+          g.sets[p.id] = g.sets[p.id].filter(Boolean).map(function (it, idx) {
+            var pts = (typeof it.points === 'number' && !isNaN(it.points)) ? Number(it.points) : defPts;
+            return {
+              id: it.id || (gk + '_' + p.id + '_' + idx),
+              text: String(it.text || ''),
+              points: Math.max(0, pts),
+              revealed: !!it.revealed,
+              status: it.status || 'pending',
+              appliedPoints: Number(it.appliedPoints || 0)
+            };
+          });
         });
         if (!g.savedSets.some(function (set) { return set && set.id === g.selectedPresetId; })) g.selectedPresetId = g.savedSets[0] ? g.savedSets[0].id : '';
       });
@@ -847,14 +916,16 @@
     }, null, 2);
     var OLD_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyBdE57p3nV47GNmL9Nms--tCe9ooaFNVY1XX0KRO2PlRo25_QWc5bgTYIfanfvrfrUIQ/exec";
     var DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby9NQd7fJsh0XhVFBWw6-z7vrD6M_GAvD4tfz_3cC77AbleWTxvonf3SYJw3nhbH7k/exec";
+    var DEFAULT_CLOUDINARY_CLOUD_NAME = "lnamcghj";
+    var DEFAULT_CLOUDINARY_UPLOAD_PRESET = "msc_upload";
 
     function loadConnConfig() {
       var defaults = {
         firebaseConfigText: DEFAULT_FIREBASE_CONFIG_TEXT,
         googleSheetAuthUrl: DEFAULT_APPS_SCRIPT_URL,
         googleDriveUploadUrl: DEFAULT_APPS_SCRIPT_URL,
-        cloudinaryCloudName: '',
-        cloudinaryUploadPreset: '',
+        cloudinaryCloudName: DEFAULT_CLOUDINARY_CLOUD_NAME,
+        cloudinaryUploadPreset: DEFAULT_CLOUDINARY_UPLOAD_PRESET,
         roomCode: 'MSC_SPECIAL_GAME_01'
       };
       var raw = safeGet(STORAGE_CONN_KEY);
@@ -863,6 +934,8 @@
           var parsed = JSON.parse(raw);
           var savedAuth = (parsed.googleSheetAuthUrl || '').trim();
           var savedDrive = (parsed.googleDriveUploadUrl || '').trim();
+          var savedCloud = (parsed.cloudinaryCloudName || '').trim();
+          var savedPreset = (parsed.cloudinaryUploadPreset || '').trim();
           var migrated = false;
           if (!savedAuth || savedAuth === OLD_APPS_SCRIPT_URL) {
             savedAuth = DEFAULT_APPS_SCRIPT_URL;
@@ -872,12 +945,20 @@
             savedDrive = DEFAULT_APPS_SCRIPT_URL;
             migrated = true;
           }
+          if (!savedCloud) {
+            savedCloud = DEFAULT_CLOUDINARY_CLOUD_NAME;
+            migrated = true;
+          }
+          if (!savedPreset) {
+            savedPreset = DEFAULT_CLOUDINARY_UPLOAD_PRESET;
+            migrated = true;
+          }
           var merged = {
             firebaseConfigText: (parsed.firebaseConfigText && parsed.firebaseConfigText.trim()) ? parsed.firebaseConfigText : defaults.firebaseConfigText,
             googleSheetAuthUrl: savedAuth,
             googleDriveUploadUrl: savedDrive,
-            cloudinaryCloudName: (parsed.cloudinaryCloudName || '').trim(),
-            cloudinaryUploadPreset: (parsed.cloudinaryUploadPreset || '').trim(),
+            cloudinaryCloudName: savedCloud,
+            cloudinaryUploadPreset: savedPreset,
             roomCode: (parsed.roomCode && parsed.roomCode.trim()) ? parsed.roomCode : defaults.roomCode
           };
           if (migrated) safeSet(STORAGE_CONN_KEY, JSON.stringify(merged));
@@ -1285,6 +1366,14 @@
       ['game1', 'game2'].forEach(function (gk) {
         if (!val[gk]) val[gk] = def[gk];
         if (!val[gk].sets) val[gk].sets = {};
+        if (val[gk].savedSets && !Array.isArray(val[gk].savedSets)) {
+          val[gk].savedSets = Object.values(val[gk].savedSets);
+        }
+        if (Array.isArray(val[gk].savedSets)) {
+          val[gk].savedSets.forEach(function (st) {
+            if (st && st.items && !Array.isArray(st.items)) st.items = Object.values(st.items);
+          });
+        }
         val.players.forEach(function (p) {
           if (!val[gk].sets[p.id]) val[gk].sets[p.id] = [];
           else if (!Array.isArray(val[gk].sets[p.id])) val[gk].sets[p.id] = Object.values(val[gk].sets[p.id]);
@@ -1295,6 +1384,19 @@
       else if (!Array.isArray(val.game3.questions)) val.game3.questions = Object.values(val.game3.questions);
       if (val.game3.uploadedVideos && !Array.isArray(val.game3.uploadedVideos)) val.game3.uploadedVideos = Object.values(val.game3.uploadedVideos);
       if (val.game3.savedSets && !Array.isArray(val.game3.savedSets)) val.game3.savedSets = Object.values(val.game3.savedSets);
+      if (Array.isArray(val.game3.savedSets)) {
+        val.game3.savedSets.forEach(function (vs) {
+          if (vs && vs.questions && !Array.isArray(vs.questions)) vs.questions = Object.values(vs.questions);
+        });
+      }
+      if (val.game4 && val.game4.savedSets && !Array.isArray(val.game4.savedSets)) {
+        val.game4.savedSets = Object.values(val.game4.savedSets);
+      }
+      if (val.game4 && Array.isArray(val.game4.savedSets)) {
+        val.game4.savedSets.forEach(function (gs) {
+          if (gs && gs.clues && !Array.isArray(gs.clues)) gs.clues = Object.values(gs.clues);
+        });
+      }
       if (val.game3.activePopup && !Array.isArray(val.game3.activePopup.hijackTriedIds)) {
         val.game3.activePopup.hijackTriedIds = val.game3.activePopup.hijackTriedIds ? Object.values(val.game3.activePopup.hijackTriedIds) : [];
       }
@@ -1542,7 +1644,7 @@
 
       var pts = 0;
       if (newStatus === 'correct') {
-        pts = Number(g.settings.correctPoints || 0);
+        pts = (typeof item.points === 'number' && !isNaN(item.points)) ? Number(item.points) : Number(g.settings.correctPoints || 0);
         SoundFX.correct();
         if (window.confetti) {
           try { window.confetti({ particleCount: 30, spread: 55, origin: { y: 0.7 } }); } catch (e) {}
@@ -1579,19 +1681,26 @@
       showToast('Clear Blur — সব তালিকা স্পষ্ট হয়ে গেছে।', 'success');
     }
 
-    function addListItem(gameKey, playerId, text) {
+    function addListItem(gameKey, playerId, text, customPoints) {
       var clean = (text || '').trim();
       if (!clean) return;
+      var g = getGameObj(gameKey);
+      var defPts = Number(g && g.settings ? g.settings.correctPoints : 10);
+      var parsed = normalizePresetItem(clean, defPts);
+      var finalPts = (customPoints !== undefined && customPoints !== null && String(customPoints).trim() !== '' && !isNaN(Number(customPoints)))
+        ? Math.max(0, Number(customPoints))
+        : parsed.points;
       var list = ensurePlayerSet(gameKey, playerId);
       list.push({
         id: gameKey + '_' + Date.now() + '_' + Math.floor(Math.random() * 999),
-        text: clean,
+        text: parsed.text || clean,
+        points: finalPts,
         revealed: false,
         status: 'pending',
         appliedPoints: 0
       });
       commitState();
-      showToast('নতুন আইটেম যোগ হয়েছে।', 'success');
+      showToast('নতুন আইটেম (+' + toBnNum(finalPts) + ' নং) যোগ হয়েছে।', 'success');
     }
 
     function deleteListItem(gameKey, playerId, itemId) {
@@ -1876,6 +1985,8 @@
 
       if (!scriptUrl) {
         var localObjUrl = URL.createObjectURL(file);
+        window.__activeSessionBlobs = window.__activeSessionBlobs || {};
+        window.__activeSessionBlobs[localObjUrl] = true;
         state.game3.videoSourceType = 'url';
         state.game3.videoUrl = localObjUrl;
         state.game3.videoName = file.name + ' (লোকাল প্রিভিউ)';
@@ -2313,6 +2424,8 @@
       var pt = document.getElementById('cfgUploadProgressText');
       if (!scriptUrl) {
         var localObjUrl = URL.createObjectURL(file);
+        window.__activeSessionBlobs = window.__activeSessionBlobs || {};
+        window.__activeSessionBlobs[localObjUrl] = true;
         registerUploadedVideo(file.name + ' (লোকাল)', 'url', localObjUrl, 60);
         showToast('ভিডিও লোড হয়েছে!', 'warn');
         return;
@@ -2493,7 +2606,7 @@
     // =========================================================================
     // 7B. PRESET SET RUNNERS (GAME 1, 2, 3) & GAME 4 (GOOGLY) ENGINE
     // =========================================================================
-    function runListGamePreset(gameKey, presetId, targetPlayerOrAll) {
+    function loadListGamePreset(gameKey, presetId, targetPlayerOrAll, autoRun) {
       var g = state[gameKey];
       var preset = (g.savedSets || []).find(function (s) { return s.id === presetId; });
       if (!preset) {
@@ -2501,32 +2614,397 @@
         return;
       }
       g.selectedPresetId = preset.id;
-      var targetPid = targetPlayerOrAll === 'all' ? (localSession.adminEditPlayerId || state.players[0].id) : targetPlayerOrAll;
+      var fallbackPid = (state.players[0] && state.players[0].id) ? state.players[0].id : 'p1';
+      var targetPid = (!targetPlayerOrAll || targetPlayerOrAll === 'all') ? (localSession.adminEditPlayerId || fallbackPid) : targetPlayerOrAll;
+      if (!getPlayerById(targetPid)) targetPid = fallbackPid;
       localSession.adminEditPlayerId = targetPid;
       saveLocalSession();
 
-      g.sets[targetPid] = preset.items.map(function (txt, idx) {
+      var defPts = Number(g.settings.correctPoints || 10);
+      var stamp = Date.now();
+      g.sets[targetPid] = (preset.items || []).map(function (rawIt, idx) {
+        var norm = normalizePresetItem(rawIt, defPts);
         return {
-          id: gameKey + '_' + Date.now() + '_' + idx,
-          text: txt,
+          id: gameKey + '_' + stamp + '_' + idx,
+          text: norm.text,
+          points: norm.points,
           revealed: false,
           status: 'pending',
           appliedPoints: 0
         };
       });
+      if (!g.playerSetNames || typeof g.playerSetNames !== 'object') g.playerSetNames = {};
+      g.playerSetNames[targetPid] = preset.name;
 
-      state.activeGame = gameKey;
-      state.showScoreboard = false;
-      g.allottedPlayerId = targetPid;
-      g.allotMode = targetPlayerOrAll === 'all' ? 'all' : 'player';
-      if (g.settings.useTimer) {
-        g.timer.remaining = Number(g.settings.timerSeconds || 60);
-        g.timer.running = true;
-        g.timer.endsAt = Date.now() + g.timer.remaining * 1000;
+      if (autoRun) {
+        state.activeGame = gameKey;
+        state.showScoreboard = false;
+        g.allottedPlayerId = targetPid;
+        g.allottedSetName = preset.name;
+        g.allotMode = targetPlayerOrAll === 'all' ? 'all' : 'player';
+        if (g.settings.useTimer) {
+          g.timer.remaining = Number(g.settings.timerSeconds || 60);
+          g.timer.running = true;
+          g.timer.endsAt = Date.now() + g.timer.remaining * 1000;
+        }
+        SoundFX.reveal();
+        commitState();
+        var pName = targetPlayerOrAll === 'all' ? 'সবার জন্য' : ((getPlayerById(targetPid) || {}).name || '');
+        showToast('"' + preset.name + '" (' + pName + ') অ্যালট ও শুরু করা হয়েছে!', 'success');
+      } else {
+        commitState();
+        var lpName = (getPlayerById(targetPid) || {}).name || '';
+        showToast('"' + preset.name + '" ' + lpName + '-এর তালিকায় লোড হয়েছে (অ্যালট করতে প্রস্তুত)।', 'success');
       }
-      SoundFX.reveal();
-      commitState();
-      showToast('"' + preset.name + '" রান করা হয়েছে!', 'success');
+    }
+
+    function runListGamePreset(gameKey, presetId, targetPlayerOrAll) {
+      loadListGamePreset(gameKey, presetId, targetPlayerOrAll, true);
+    }
+
+    function openListPresetModal(gameKey, editSetId) {
+      var g = state[gameKey];
+      var defPts = Number(g.settings.correctPoints || 10);
+      var existing = editSetId ? (g.savedSets || []).find(function (s) { return s.id === editSetId; }) : null;
+      var initialName = existing ? existing.name : '';
+      var initialItems = existing
+        ? (existing.items || []).map(function (it) { return normalizePresetItem(it, defPts); })
+        : [{ text: '', points: defPts }, { text: '', points: defPts }, { text: '', points: defPts }];
+
+      var itemPlaceholder = gameKey === 'game1' ? 'জিনিসের নাম (যেমন: আলু ৫ কিলো)' : 'রেসিপির নাম (যেমন: ইলিশ ভাপা)';
+      var titleText = (existing ? 'সেট এডিট করুন' : 'নতুন লিস্ট সেট তৈরি করুন') + ' — ' + g.title;
+
+      var bodyHtml =
+        '<div class="space-y-3.5">' +
+          '<div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-700/60">' +
+            '<h3 class="text-base sm:text-lg font-bold text-white leading-snug">' + escapeHtml(titleText) + '</h3>' +
+            '<button type="button" id="btnClosePresetModalX" class="p-1.5 rounded-lg hover:bg-white/10 text-slate-400 cursor-pointer shrink-0"><i data-lucide="x" class="w-5 h-5"></i></button>' +
+          '</div>' +
+        '<form id="formModalListPreset" class="space-y-3.5">' +
+          '<div>' +
+            '<label class="block text-xs text-slate-300 mb-1">সেটের নাম</label>' +
+            '<input type="text" id="modalPresetName" value="' + escapeHtml(initialName) + '" placeholder="' + (gameKey === 'game1' ? 'যেমন: সেট ৩ - ফল ও সবজি' : 'যেমন: সেট ৩ - মিষ্টি ও পিঠা') + '" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:border-cyan-400 focus:outline-none" required />' +
+          '</div>' +
+          '<div class="flex items-center justify-between gap-2">' +
+            '<span class="text-xs font-bold text-cyan-300">প্রতিটি উত্তর ও তার আলাদা নম্বর সেট করুন</span>' +
+            '<span id="modalPresetSummary" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold"></span>' +
+          '</div>' +
+          '<div id="modalPresetRows" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>' +
+          '<div class="flex flex-wrap items-center gap-2">' +
+            '<button type="button" id="btnModalAddPresetRow" class="px-3 py-2 rounded-xl btn-vivid btn-blue text-xs cursor-pointer flex items-center gap-1">' +
+              '<i data-lucide="plus" class="w-3.5 h-3.5"></i> নতুন আইটেম যোগ করুন' +
+            '</button>' +
+            '<button type="button" id="btnToggleBulkPaste" class="px-3 py-2 rounded-xl btn-vivid btn-slate text-xs cursor-pointer flex items-center gap-1">' +
+              '<i data-lucide="list-plus" class="w-3.5 h-3.5"></i> একসাথে পেস্ট করুন' +
+            '</button>' +
+          '</div>' +
+          '<div id="modalBulkPasteBox" class="hidden rounded-xl bg-slate-900/90 border border-slate-700 p-3 space-y-2">' +
+            '<div class="text-[11px] text-slate-300">প্রতি লাইনে লিখুন: <span class="text-cyan-300 font-bold">আইটেমের নাম = নম্বর</span> (নম্বর না দিলে ডিফল্ট ' + toBnNum(defPts) + ' ধরবে)</div>' +
+            '<textarea id="modalBulkPasteText" rows="3" placeholder="আলু ৫ কিলো = ১০&#10;বেগুন ৫০০ গ্রাম = ১৫&#10;পটল ১ কিলো = ২০" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none"></textarea>' +
+            '<button type="button" id="btnApplyBulkPaste" class="px-3 py-1.5 rounded-lg btn-vivid btn-green text-xs cursor-pointer">তালিকায় যোগ করুন</button>' +
+          '</div>' +
+          '<div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-700/60">' +
+            '<button type="button" id="btnCancelPresetModal" class="px-4 py-2 rounded-xl btn-vivid btn-slate text-xs sm:text-sm cursor-pointer">বাতিল</button>' +
+            '<button type="submit" class="px-5 py-2 rounded-xl btn-vivid btn-green text-xs sm:text-sm cursor-pointer">সেট সেভ করুন</button>' +
+          '</div>' +
+        '</form></div>';
+
+      openModal(bodyHtml);
+      var btnCloseX = document.getElementById('btnClosePresetModalX');
+      if (btnCloseX) btnCloseX.addEventListener('click', closeModal);
+
+      var rowsWrap = document.getElementById('modalPresetRows');
+      var summaryEl = document.getElementById('modalPresetSummary');
+
+      function updateSummary() {
+        var rows = rowsWrap.querySelectorAll('[data-preset-row]');
+        var cnt = 0;
+        var total = 0;
+        rows.forEach(function (r) {
+          var t = (r.querySelector('.preset-row-text').value || '').trim();
+          var p = Math.max(0, Number(r.querySelector('.preset-row-pts').value || 0));
+          if (t) { cnt++; total += p; }
+        });
+        if (summaryEl) {
+          summaryEl.textContent = 'মোট ' + toBnNum(cnt) + ' টি • ' + toBnNum(total) + ' নম্বর';
+        }
+      }
+
+      function appendRow(txt, pts) {
+        var div = document.createElement('div');
+        div.setAttribute('data-preset-row', '1');
+        div.className = 'flex items-center gap-2';
+        div.innerHTML =
+          '<input type="text" value="' + escapeHtml(txt || '') + '" placeholder="' + escapeHtml(itemPlaceholder) + '" class="preset-row-text flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white focus:border-cyan-400 focus:outline-none" />' +
+          '<div class="flex items-center gap-1 shrink-0">' +
+            '<input type="number" min="0" value="' + (pts !== undefined && pts !== null ? Number(pts) : defPts) + '" title="নম্বর" class="preset-row-pts w-20 px-2.5 py-2 rounded-xl bg-slate-900 border border-amber-500/40 text-xs sm:text-sm text-amber-300 font-bold text-center focus:border-amber-400 focus:outline-none" />' +
+            '<span class="text-[11px] text-slate-400">নং</span>' +
+          '</div>' +
+          '<button type="button" class="btn-rm-preset-row p-2 rounded-xl btn-vivid btn-red cursor-pointer shrink-0" title="সরান"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>';
+        div.querySelector('.preset-row-text').addEventListener('input', updateSummary);
+        div.querySelector('.preset-row-pts').addEventListener('input', updateSummary);
+        div.querySelector('.btn-rm-preset-row').addEventListener('click', function () {
+          div.remove();
+          updateSummary();
+        });
+        rowsWrap.appendChild(div);
+        if (window.lucide) try { window.lucide.createIcons(); } catch (e) {}
+        updateSummary();
+      }
+
+      initialItems.forEach(function (it) { appendRow(it.text, it.points); });
+
+      var btnAddRow = document.getElementById('btnModalAddPresetRow');
+      if (btnAddRow) btnAddRow.addEventListener('click', function () { appendRow('', defPts); });
+
+      var btnToggleBulk = document.getElementById('btnToggleBulkPaste');
+      var bulkBox = document.getElementById('modalBulkPasteBox');
+      if (btnToggleBulk && bulkBox) {
+        btnToggleBulk.addEventListener('click', function () { bulkBox.classList.toggle('hidden'); });
+      }
+
+      var btnApplyBulk = document.getElementById('btnApplyBulkPaste');
+      if (btnApplyBulk) {
+        btnApplyBulk.addEventListener('click', function () {
+          var ta = document.getElementById('modalBulkPasteText');
+          var parsed = parseBulkPresetLines(ta ? ta.value : '', defPts);
+          if (!parsed.length) { showToast('কোনো বৈধ লাইন পাওয়া যায়নি।', 'warn'); return; }
+          // Remove empty blank rows first if any
+          rowsWrap.querySelectorAll('[data-preset-row]').forEach(function (r) {
+            if (!(r.querySelector('.preset-row-text').value || '').trim()) r.remove();
+          });
+          parsed.forEach(function (it) { appendRow(it.text, it.points); });
+          if (ta) ta.value = '';
+          if (bulkBox) bulkBox.classList.add('hidden');
+          showToast(toBnNum(parsed.length) + ' টি আইটেম যোগ হয়েছে!', 'success');
+        });
+      }
+
+      var btnCancel = document.getElementById('btnCancelPresetModal');
+      if (btnCancel) btnCancel.addEventListener('click', closeModal);
+
+      var form = document.getElementById('formModalListPreset');
+      if (form) {
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var name = (document.getElementById('modalPresetName').value || '').trim();
+          var items = [];
+          rowsWrap.querySelectorAll('[data-preset-row]').forEach(function (r) {
+            var txt = (r.querySelector('.preset-row-text').value || '').trim();
+            var pts = Math.max(0, Number(r.querySelector('.preset-row-pts').value || 0));
+            if (txt) items.push({ text: txt, points: pts });
+          });
+          if (!name) { showToast('সেটের নাম লিখুন।', 'warn'); return; }
+          if (!items.length) { showToast('কমপক্ষে একটি আইটেম যোগ করুন।', 'warn'); return; }
+
+          if (existing) {
+            existing.name = name;
+            existing.items = items;
+            g.selectedPresetId = existing.id;
+            showToast('"' + name + '" আপডেট হয়েছে!', 'success');
+          } else {
+            var newId = 'set_' + gameKey + '_' + Date.now();
+            g.savedSets.push({ id: newId, name: name, items: items });
+            g.selectedPresetId = newId;
+            showToast('নতুন সেট "' + name + '" সেভ হয়েছে!', 'success');
+          }
+          commitState();
+          closeModal();
+        });
+      }
+    }
+
+    function openEditListItemModal(gameKey, playerId, itemId) {
+      var g = state[gameKey];
+      var list = ensurePlayerSet(gameKey, playerId);
+      var item = list.find(function (it) { return it.id === itemId; });
+      if (!item) return;
+      var defPts = Number(g.settings.correctPoints || 10);
+      var curPts = (typeof item.points === 'number' && !isNaN(item.points)) ? item.points : defPts;
+
+      var bodyHtml =
+        '<div class="space-y-3">' +
+          '<div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-700/60">' +
+            '<h3 class="text-base sm:text-lg font-bold text-white">আইটেম ও নম্বর এডিট করুন</h3>' +
+            '<button type="button" id="btnCloseEditItemX" class="p-1.5 rounded-lg hover:bg-white/10 text-slate-400 cursor-pointer shrink-0"><i data-lucide="x" class="w-5 h-5"></i></button>' +
+          '</div>' +
+        '<form id="formEditLiveListItem" class="space-y-3">' +
+          '<div>' +
+            '<label class="block text-xs text-slate-300 mb-1">আইটেম / উত্তরের নাম</label>' +
+            '<input type="text" id="editItemText" value="' + escapeHtml(item.text) + '" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:border-cyan-400 focus:outline-none" required />' +
+          '</div>' +
+          '<div>' +
+            '<label class="block text-xs text-slate-300 mb-1">সঠিক উত্তরের নম্বর (+)</label>' +
+            '<input type="number" min="0" id="editItemPoints" value="' + curPts + '" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-amber-500/40 text-sm text-amber-300 font-bold focus:border-amber-400 focus:outline-none" required />' +
+          '</div>' +
+          '<div class="flex items-center justify-end gap-2 pt-2">' +
+            '<button type="button" id="btnCancelEditItem" class="px-4 py-2 rounded-xl btn-vivid btn-slate text-xs sm:text-sm cursor-pointer">বাতিল</button>' +
+            '<button type="submit" class="px-4 py-2 rounded-xl btn-vivid btn-green text-xs sm:text-sm cursor-pointer">আপডেট করুন</button>' +
+          '</div>' +
+        '</form></div>';
+
+      openModal(bodyHtml);
+      var btnCloseEX = document.getElementById('btnCloseEditItemX');
+      if (btnCloseEX) btnCloseEX.addEventListener('click', closeModal);
+      var btnC = document.getElementById('btnCancelEditItem');
+      if (btnC) btnC.addEventListener('click', closeModal);
+      var form = document.getElementById('formEditLiveListItem');
+      if (form) {
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var newTxt = (document.getElementById('editItemText').value || '').trim();
+          var newPts = Math.max(0, Number(document.getElementById('editItemPoints').value || 0));
+          if (!newTxt) return;
+          item.text = newTxt;
+          item.points = newPts;
+          if (item.status === 'correct') {
+            var diff = newPts - Number(item.appliedPoints || 0);
+            if (diff !== 0) {
+              adjustPlayerScore(playerId, diff);
+              item.appliedPoints = newPts;
+            }
+          }
+          commitState();
+          closeModal();
+          showToast('আইটেম আপডেট হয়েছে।', 'success');
+        });
+      }
+    }
+
+    function resetPlayerSpecificGame(gameKey, playerId, revertPoints) {
+      var p = getPlayerById(playerId);
+      if (!p) {
+        showToast('প্রতিযোগী পাওয়া যায়নি।', 'error');
+        return;
+      }
+      if (gameKey === 'game1' || gameKey === 'game2') {
+        var g = state[gameKey];
+        var list = ensurePlayerSet(gameKey, playerId);
+        var reverted = 0;
+        list.forEach(function (it) {
+          if (revertPoints && it.appliedPoints) {
+            adjustPlayerScore(playerId, -Number(it.appliedPoints));
+            reverted += Number(it.appliedPoints);
+          }
+          it.revealed = false;
+          it.status = 'pending';
+          it.appliedPoints = 0;
+        });
+        if (g.allottedPlayerId === playerId && g.timer) {
+          g.timer.running = false;
+          g.timer.remaining = Number(g.settings.timerSeconds || 60);
+          g.timer.endsAt = 0;
+        }
+        commitState();
+        showToast(p.name + '-এর ' + g.title + ' রিসেট হয়েছে' + (reverted !== 0 ? ' (নম্বর সমন্বয়: ' + (reverted > 0 ? '-' : '+') + toBnNum(Math.abs(reverted)) + ')' : '') + '।', 'warn');
+        return;
+      }
+
+      if (gameKey === 'game3') {
+        var g3 = state.game3;
+        var resetCount = 0;
+        (g3.questions || []).forEach(function (q) {
+          if (q.targetPlayerId === playerId) {
+            q.asked = false;
+            resetCount++;
+          }
+        });
+        if (g3.activePopup && (g3.activePopup.targetPlayerId === playerId || g3.activePopup.hijackerId === playerId)) {
+          g3.activePopup = null;
+        }
+        g3.isPlaying = false;
+        g3.currentTime = 0;
+        g3.playbackUpdatedAt = Date.now();
+        commitState();
+        showToast(p.name + '-এর ভিডিও কুইজ রিসেট হয়েছে (' + toBnNum(resetCount) + ' টি প্রশ্ন পুনরায় চালু)।', 'warn');
+        return;
+      }
+
+      if (gameKey === 'game4') {
+        var g4 = state.game4;
+        var ps = ensureGooglyPlayerState(playerId);
+        var g4Reverted = 0;
+        if (revertPoints && g4.scoresPublished && Array.isArray(ps.answers)) {
+          ps.answers.forEach(function (a) {
+            if (a && a.pointsAwarded) {
+              adjustPlayerScore(playerId, -Number(a.pointsAwarded));
+              g4Reverted += Number(a.pointsAwarded);
+            }
+          });
+        }
+        g4.playerState[playerId] = { draft: '', isTyping: false, lastTypedAt: 0, streak: 0, answers: [] };
+        commitState();
+        showToast(p.name + '-এর গুগলি রাউন্ড রিসেট হয়েছে' + (g4Reverted !== 0 ? ' (নম্বর সমন্বয়: ' + (g4Reverted > 0 ? '-' : '+') + toBnNum(Math.abs(g4Reverted)) + ')' : '') + '।', 'warn');
+      }
+    }
+
+    function openResetPlayerGameModal(gameKey, preselectedPlayerId) {
+      var gameTitles = {
+        game1: state.game1.title || '১ম খেলা',
+        game2: state.game2.title || '২য় খেলা',
+        game3: '৩য় খেলা: ভিডিও কুইজ',
+        game4: '৪র্থ খেলা: গুগলি (Googly)'
+      };
+      var selPid = (preselectedPlayerId && getPlayerById(preselectedPlayerId))
+        ? preselectedPlayerId
+        : (state.players[0] ? state.players[0].id : '');
+
+      var playerOpts = state.players.map(function (p) {
+        return '<option value="' + escapeHtml(p.id) + '"' + (p.id === selPid ? ' selected' : '') + '>' + escapeHtml(p.name) + ' (বর্তমান স্কোর: ' + toBnNum(p.score) + ')</option>';
+      }).join('');
+
+      var noteText = (gameKey === 'game1' || gameKey === 'game2')
+        ? 'এই প্রতিযোগীর তালিকার সব আইটেম আবার লুকানো ও পেন্ডিং অবস্থায় ফিরে যাবে এবং টাইমার রিসেট হবে।'
+        : (gameKey === 'game3'
+          ? 'এই প্রতিযোগীর জন্য নির্ধারিত সব ভিডিও প্রশ্ন আবার নতুন করে পপ-আপ হওয়ার জন্য প্রস্তুত হবে এবং ভিডিও ০:০০-এ ফিরে যাবে।'
+          : 'এই প্রতিযোগীর গুগলি উত্তর, ড্রাফট ও স্ট্রিক রিসেট হয়ে নতুন করে খেলার জন্য প্রস্তুত হবে।');
+
+      var showRevertToggle = (gameKey === 'game1' || gameKey === 'game2' || gameKey === 'game4');
+
+      var modalHtml =
+        '<div class="space-y-4">' +
+          '<div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-700/60">' +
+            '<h3 class="text-base sm:text-lg font-bold text-rose-300 flex items-center gap-2"><i data-lucide="rotate-ccw" class="w-5 h-5"></i> নির্দিষ্ট প্রতিযোগীর খেলা রিসেট</h3>' +
+            '<button type="button" id="btnCloseResetPModalX" class="p-1.5 rounded-lg hover:bg-white/10 text-slate-400 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>' +
+          '</div>' +
+          '<div class="p-3 rounded-xl bg-amber-500/10 border border-amber-400/30 text-xs text-amber-200 leading-relaxed">' +
+            '<div class="font-bold text-sm text-white mb-1">খেলা: ' + escapeHtml(gameTitles[gameKey] || gameKey) + '</div>' +
+            '<div>' + noteText + ' অন্য প্রতিযোগীদের কোনো ডেটা পরিবর্তন হবে না।</div>' +
+          '</div>' +
+          '<form id="formResetPlayerGame" class="space-y-3">' +
+            '<div>' +
+              '<label class="block text-xs text-cyan-300 font-bold mb-1">কোন প্রতিযোগীর খেলা রিসেট করবেন?</label>' +
+              '<select id="selectResetGamePlayer" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white">' + playerOpts + '</select>' +
+            '</div>' +
+            (showRevertToggle
+              ? '<label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-900/80 border border-slate-700/70 cursor-pointer">' +
+                  '<input type="checkbox" id="chkRevertPlayerGamePts" checked class="w-4 h-4 accent-rose-500 rounded" />' +
+                  '<span class="text-xs text-slate-200">এই খেলায় পাওয়া/কাটা নম্বরও প্রতিযোগীর স্কোর থেকে ফেরত (Revert) নিন</span>' +
+                '</label>'
+              : '') +
+            '<div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-700/60">' +
+              '<button type="button" id="btnCancelResetPModal" class="px-4 py-2 rounded-xl btn-vivid btn-slate text-xs sm:text-sm cursor-pointer">বাতিল</button>' +
+              '<button type="submit" class="px-4 py-2 rounded-xl btn-vivid btn-red text-xs sm:text-sm cursor-pointer flex items-center gap-1.5"><i data-lucide="rotate-ccw" class="w-4 h-4"></i> নিশ্চিত রিসেট করুন</button>' +
+            '</div>' +
+          '</form>' +
+        '</div>';
+
+      openModal(modalHtml);
+      var bx = document.getElementById('btnCloseResetPModalX');
+      if (bx) bx.addEventListener('click', closeModal);
+      var bc = document.getElementById('btnCancelResetPModal');
+      if (bc) bc.addEventListener('click', closeModal);
+      var f = document.getElementById('formResetPlayerGame');
+      if (f) {
+        f.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var pid = document.getElementById('selectResetGamePlayer').value;
+          var revEl = document.getElementById('chkRevertPlayerGamePts');
+          var rev = revEl ? !!revEl.checked : false;
+          closeModal();
+          resetPlayerSpecificGame(gameKey, pid, rev);
+        });
+      }
     }
 
     function runVideoSetPreset(vsetId, targetPlayerChoice) {
@@ -2799,6 +3277,7 @@
             if (left <= 0 && localSession.adminLoggedIn) {
               g.timer.running = false;
               g.timer.remaining = 0;
+              g.timer.endsAt = 0;
               SoundFX.wrong();
               commitState();
             }
@@ -3333,15 +3812,19 @@
         } else if (it.status === 'wrong') {
           statusBadge = '<span class="px-2.5 py-0.5 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-400/40 text-xs font-bold">ভুল' + (it.appliedPoints < 0 ? ' (-' + toBnNum(Math.abs(it.appliedPoints)) + ')' : '') + '</span>';
           rowBorder = 'border-rose-500/50 bg-rose-950/35';
-        } else if (!it.revealed) {
-          statusBadge = '<span class="px-2 py-0.5 rounded-lg bg-slate-800 text-slate-400 text-xs flex items-center gap-1"><i data-lucide="eye-off" class="w-3 h-3"></i> লুকানো</span>';
+        } else {
+          var pPts = (typeof it.points === 'number' && !isNaN(it.points)) ? it.points : Number(g.settings.correctPoints || 10);
+          var ptsChip = '<span class="px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-bold">' + toBnNum(pPts) + ' নং</span>';
+          statusBadge = !it.revealed
+            ? '<div class="flex items-center gap-1.5">' + ptsChip + '<span class="px-2 py-0.5 rounded-lg bg-slate-800 text-slate-400 text-xs flex items-center gap-1"><i data-lucide="eye-off" class="w-3 h-3"></i> লুকানো</span></div>'
+            : ptsChip;
         }
 
         return (
           '<div class="rounded-2xl border p-3.5 flex items-center justify-between gap-3 transition-all ' + rowBorder + '">' +
             '<div class="flex items-center gap-3 min-w-0">' +
               '<span class="w-7 h-7 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold flex items-center justify-center shrink-0">' + toBnNum(idx + 1) + '</span>' +
-              '<span class="font-bold text-base sm:text-lg text-white truncate ' + (it.revealed ? 'item-clear-player' : 'item-blurred-player') + '">' +
+              '<span class="font-bold text-base sm:text-lg text-white whitespace-normal break-words leading-snug ' + (it.revealed ? 'item-clear-player' : 'item-blurred-player') + '">' +
                 escapeHtml(it.text) +
               '</span>' +
             '</div>' +
@@ -3361,7 +3844,8 @@
                 '<div>' +
                   '<h2 class="font-bold text-lg text-white leading-tight">' + escapeHtml(g.title) + '</h2>' +
                   '<div class="text-xs text-cyan-300">' +
-                    (g.allotMode === 'all' ? 'সবার জন্য শেয়ার করা হয়েছে' : 'সেট: ' + escapeHtml(setOwner ? setOwner.name : '')) +
+                    (g.allotMode === 'all' ? 'সবার জন্য শেয়ার করা হয়েছে' : 'প্রতিযোগী: ' + escapeHtml(setOwner ? setOwner.name : '')) +
+                    ((g.playerSetNames && g.playerSetNames[targetSetPlayerId]) ? ' • সেট: ' + escapeHtml(g.playerSetNames[targetSetPlayerId]) : '') +
                   '</div>' +
                 '</div>' +
               '</div>' +
@@ -4028,8 +4512,12 @@
             } else if (it.status === 'wrong') {
               badge = '<span class="px-4 py-1.5 rounded-xl bg-rose-500/25 border border-rose-400 text-rose-300 text-2xl font-bold">ভুল' + (it.appliedPoints < 0 ? ' (-' + toBnNum(Math.abs(it.appliedPoints)) + ')' : '') + '</span>';
               borderCls = 'border-rose-400 bg-rose-950/40';
-            } else if (!it.revealed) {
-              badge = '<span class="px-4 py-1.5 rounded-xl bg-slate-800 text-slate-400 text-xl font-bold">লুকানো</span>';
+            } else {
+              var aPts = (typeof it.points === 'number' && !isNaN(it.points)) ? it.points : Number(g.settings.correctPoints || 10);
+              var aPtsTag = '<span class="px-3.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xl font-bold">' + toBnNum(aPts) + ' নং</span>';
+              badge = !it.revealed
+                ? '<div class="flex items-center gap-2">' + aPtsTag + '<span class="px-4 py-1.5 rounded-xl bg-slate-800 text-slate-400 text-xl font-bold">লুকানো</span></div>'
+                : aPtsTag;
             }
             return (
               '<div class="rounded-2xl border-2 px-6 py-5 flex items-center justify-between gap-4 ' + borderCls + '">' +
@@ -4045,7 +4533,9 @@
           stageContentHtml =
             '<div class="flex-1 flex flex-col space-y-6">' +
               '<div class="flex items-center justify-between bg-slate-900/80 border border-slate-700/80 rounded-2xl px-8 py-4">' +
-                '<div class="text-3xl font-bold text-cyan-300">প্রতিযোগী: <span class="text-white">' + escapeHtml(owner ? owner.name : 'সবার জন্য') + '</span></div>' +
+                '<div class="text-3xl font-bold text-cyan-300">প্রতিযোগী: <span class="text-white">' + escapeHtml(owner ? owner.name : 'সবার জন্য') + '</span>' +
+                  ((g.playerSetNames && g.allottedPlayerId && g.playerSetNames[g.allottedPlayerId]) ? ' <span class="text-xl text-amber-300 ml-3">(' + escapeHtml(g.playerSetNames[g.allottedPlayerId]) + ')</span>' : '') +
+                '</div>' +
                 (g.settings.useTimer ? '<div class="px-6 py-2 rounded-2xl bg-rose-500/25 border border-rose-400 text-rose-200 font-mono text-4xl font-bold" data-timer-display="' + gk + '">' + formatTimeMMSS(leftSec) + '</div>' : '') +
               '</div>' +
               '<div class="grid grid-cols-2 gap-5 content-start flex-1">' + cards + '</div>' +
@@ -4311,32 +4801,47 @@
           '</div>';
       }
 
-      // Items List: [এদিকে ক্লীক করলে স্পষ্ট হবে] বেগুন ৫০০ গ্রাম [এদিকে বাটন {সঠিক} {ভূল} {আনডু}]
+      // Items List: [এদিকে ক্লীক করলে স্পষ্ট হবে] বেগুন ৫০০ গ্রাম (+নম্বর) [এদিকে বাটন {সঠিক} {ভূল} {আনডু} {এডিট}]
+      var defPts = Number(g.settings.correctPoints || 10);
       var rowsHtml = items.map(function (it, idx) {
         var rowBg = 'bg-slate-900/65 border-slate-700/60';
         if (it.status === 'correct') rowBg = 'bg-emerald-950/40 border-emerald-500/50';
         if (it.status === 'wrong') rowBg = 'bg-rose-950/40 border-rose-500/50';
+        var itemPts = (typeof it.points === 'number' && !isNaN(it.points)) ? it.points : defPts;
 
         return (
-          '<div class="rounded-xl border px-3 py-2.5 flex items-center justify-between gap-2 ' + rowBg + '">' +
-            '<button type="button" data-toggle-reveal="' + gameKey + '|' + escapeHtml(selectedPid) + '|' + escapeHtml(it.id) + '" class="flex-1 flex items-center gap-2.5 text-left min-w-0 cursor-pointer">' +
-              '<span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ' +
-                (it.revealed ? 'bg-cyan-500/20 text-cyan-300' : 'bg-slate-800 text-slate-500') + '">' +
-                '<i data-lucide="' + (it.revealed ? 'eye' : 'eye-off') + '" class="w-3.5 h-3.5"></i>' +
-              '</span>' +
-              '<span class="font-bold text-sm sm:text-base truncate ' + (it.revealed ? 'text-white' : 'text-slate-400') + '">' +
-                toBnNum(idx + 1) + '. ' + escapeHtml(it.text) +
-              '</span>' +
+          '<div class="rounded-xl border p-3 space-y-2.5 ' + rowBg + '">' +
+            '<button type="button" data-toggle-reveal="' + gameKey + '|' + escapeHtml(selectedPid) + '|' + escapeHtml(it.id) + '" class="w-full flex items-start justify-between gap-2.5 text-left cursor-pointer">' +
+              '<div class="flex items-start gap-2.5 min-w-0 flex-1">' +
+                '<span class="w-7 h-7 mt-0.5 rounded-lg flex items-center justify-center shrink-0 ' +
+                  (it.revealed ? 'bg-cyan-500/20 text-cyan-300' : 'bg-slate-800 text-slate-400') + '">' +
+                  '<i data-lucide="' + (it.revealed ? 'eye' : 'eye-off') + '" class="w-4 h-4"></i>' +
+                '</span>' +
+                '<span class="font-bold text-sm sm:text-base whitespace-normal break-words leading-relaxed ' + (it.revealed ? 'text-white' : 'text-slate-200') + '">' +
+                  toBnNum(idx + 1) + '. ' + escapeHtml(it.text) +
+                '</span>' +
+              '</div>' +
+              '<span class="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-400/35 text-amber-300 text-xs font-bold shrink-0">+' + toBnNum(itemPts) + ' নং</span>' +
             '</button>' +
-            '<div class="flex items-center gap-1 shrink-0">' +
-              '<button type="button" data-mark-item="' + gameKey + '|' + escapeHtml(selectedPid) + '|' + escapeHtml(it.id) + '|correct" class="px-2.5 py-1.5 rounded-xl btn-vivid btn-green text-xs cursor-pointer ' +
-                (it.status === 'correct' ? 'ring-2 ring-white' : '') + '">সঠিক</button>' +
-              '<button type="button" data-mark-item="' + gameKey + '|' + escapeHtml(selectedPid) + '|' + escapeHtml(it.id) + '|wrong" class="px-2.5 py-1.5 rounded-xl btn-vivid btn-red text-xs cursor-pointer ' +
-                (it.status === 'wrong' ? 'ring-2 ring-white' : '') + '">ভুল</button>' +
-              '<button type="button" data-mark-item="' + gameKey + '|' + escapeHtml(selectedPid) + '|' + escapeHtml(it.id) + '|undo" class="px-2.5 py-1.5 rounded-xl btn-vivid btn-slate text-xs cursor-pointer">আনডু</button>' +
-              '<button type="button" data-del-item="' + gameKey + '|' + escapeHtml(selectedPid) + '|' + escapeHtml(it.id) + '" class="p-1.5 rounded-xl btn-vivid btn-red cursor-pointer" title="মুছুন">' +
-                '<i data-lucide="trash-2" class="w-3.5 h-3.5"></i>' +
-              '</button>' +
+            '<div class="flex flex-wrap items-center justify-between gap-1.5 pt-2 border-t border-slate-700/45">' +
+              '<div class="flex flex-wrap items-center gap-1.5">' +
+                '<button type="button" data-toggle-reveal="' + gameKey + '|' + escapeHtml(selectedPid) + '|' + escapeHtml(it.id) + '" class="px-2.5 py-1.5 rounded-xl btn-vivid btn-blue text-xs cursor-pointer flex items-center gap-1">' +
+                  '<i data-lucide="' + (it.revealed ? 'eye-off' : 'eye') + '" class="w-3.5 h-3.5"></i> ' + (it.revealed ? 'লুকান' : 'স্পষ্ট করুন') +
+                '</button>' +
+                '<button type="button" data-mark-item="' + gameKey + '|' + escapeHtml(selectedPid) + '|' + escapeHtml(it.id) + '|correct" class="px-3 py-1.5 rounded-xl btn-vivid btn-green text-xs cursor-pointer ' +
+                  (it.status === 'correct' ? 'ring-2 ring-white' : '') + '">সঠিক (+' + toBnNum(itemPts) + ')</button>' +
+                '<button type="button" data-mark-item="' + gameKey + '|' + escapeHtml(selectedPid) + '|' + escapeHtml(it.id) + '|wrong" class="px-3 py-1.5 rounded-xl btn-vivid btn-red text-xs cursor-pointer ' +
+                  (it.status === 'wrong' ? 'ring-2 ring-white' : '') + '">ভুল</button>' +
+                '<button type="button" data-mark-item="' + gameKey + '|' + escapeHtml(selectedPid) + '|' + escapeHtml(it.id) + '|undo" class="px-2.5 py-1.5 rounded-xl btn-vivid btn-slate text-xs cursor-pointer">আনডু</button>' +
+              '</div>' +
+              '<div class="flex items-center gap-1.5">' +
+                '<button type="button" data-edit-item="' + gameKey + '|' + escapeHtml(selectedPid) + '|' + escapeHtml(it.id) + '" class="px-2.5 py-1.5 rounded-xl btn-vivid btn-amber text-xs cursor-pointer flex items-center gap-1" title="আইটেম ও নম্বর এডিট করুন">' +
+                  '<i data-lucide="pencil" class="w-3.5 h-3.5"></i> এডিট' +
+                '</button>' +
+                '<button type="button" data-del-item="' + gameKey + '|' + escapeHtml(selectedPid) + '|' + escapeHtml(it.id) + '" class="p-1.5 rounded-xl btn-vivid btn-red cursor-pointer" title="মুছুন">' +
+                  '<i data-lucide="trash-2" class="w-3.5 h-3.5"></i>' +
+                '</button>' +
+              '</div>' +
             '</div>' +
           '</div>'
         );
@@ -4345,11 +4850,16 @@
       var placeholderText = gameKey === 'game1' ? 'নতুন জিনিষ যোগ করুন (যেমন: আলু ৫ কিলো)' : 'নতুন রান্নার রেসিপি যোগ করুন (যেমন: ইলিশ ভাপা)';
 
       var presetOpts = (g.savedSets || []).map(function (s) {
-        return '<option value="' + escapeHtml(s.id) + '"' + (g.selectedPresetId === s.id ? ' selected' : '') + '>' + escapeHtml(s.name) + ' (' + toBnNum(s.items.length) + ')</option>';
+        var totPts = getPresetTotalPoints(s, defPts);
+        return '<option value="' + escapeHtml(s.id) + '"' + (g.selectedPresetId === s.id ? ' selected' : '') + '>' + escapeHtml(s.name) + ' (' + toBnNum((s.items || []).length) + ' টি • ' + toBnNum(totPts) + ' নং)</option>';
       }).join('');
       var targetPlayerOpts = '<option value="all">সবার জন্য (All)</option>' + state.players.map(function (p) {
         return '<option value="' + escapeHtml(p.id) + '"' + (p.id === selectedPid ? ' selected' : '') + '>' + escapeHtml(p.name) + '</option>';
       }).join('');
+      var loadedSetName = (g.playerSetNames && g.playerSetNames[selectedPid]) ? g.playerSetNames[selectedPid] : '';
+      var currentListTotalPts = items.reduce(function (acc, it) {
+        return acc + ((typeof it.points === 'number' && !isNaN(it.points)) ? it.points : defPts);
+      }, 0);
 
       return (
         '<div class="glass rounded-2xl p-4 space-y-3.5">' +
@@ -4358,18 +4868,43 @@
             timerControls +
           '</div>' +
 
-          // Quick Preset Set + Player Dropdown + Run Launcher
-          '<form data-run-preset-form="' + gameKey + '" class="grid grid-cols-1 sm:grid-cols-12 gap-2 p-2.5 rounded-xl bg-slate-900/75 border border-cyan-500/25">' +
-            '<select name="presetId" class="sm:col-span-5 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white">' + presetOpts + '</select>' +
-            '<select name="targetPlayer" class="sm:col-span-4 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white">' + targetPlayerOpts + '</select>' +
-            '<button type="submit" class="sm:col-span-3 py-2.5 px-3 rounded-xl btn-vivid btn-green text-xs sm:text-sm cursor-pointer flex items-center justify-center gap-1.5">' +
-              '<i data-lucide="play" class="w-4 h-4"></i> Run (শুরু)' +
-            '</button>' +
-          '</form>' +
+          // Pre-made List Set Allotment + Quick Builder Panel
+          '<div class="rounded-xl bg-slate-900/75 border border-cyan-500/30 p-3 space-y-2.5">' +
+            '<div class="flex flex-wrap items-center justify-between gap-2">' +
+              '<div class="text-xs font-bold text-cyan-300 flex items-center gap-1.5">' +
+                '<i data-lucide="layers" class="w-4 h-4"></i> আগে থেকে তৈরি লিস্ট সেট অ্যালট করুন' +
+              '</div>' +
+              '<div class="flex items-center gap-1.5">' +
+                '<button type="button" data-open-preset-modal="' + gameKey + '" class="px-2.5 py-1.5 rounded-lg btn-vivid btn-blue text-xs cursor-pointer flex items-center gap-1">' +
+                  '<i data-lucide="plus" class="w-3.5 h-3.5"></i> নতুন সেট' +
+                '</button>' +
+                '<button type="button" data-edit-selected-preset="' + gameKey + '" class="px-2.5 py-1.5 rounded-lg btn-vivid btn-amber text-xs cursor-pointer flex items-center gap-1">' +
+                  '<i data-lucide="pencil" class="w-3.5 h-3.5"></i> সেট এডিট' +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+            '<form data-run-preset-form="' + gameKey + '" class="grid grid-cols-1 sm:grid-cols-12 gap-2">' +
+              '<select name="presetId" data-preset-select="' + gameKey + '" class="sm:col-span-4 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white">' + presetOpts + '</select>' +
+              '<select name="targetPlayer" data-preset-target="' + gameKey + '" class="sm:col-span-3 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white">' + targetPlayerOpts + '</select>' +
+              '<button type="submit" class="sm:col-span-3 py-2.5 px-3 rounded-xl btn-vivid btn-green text-xs sm:text-sm cursor-pointer flex items-center justify-center gap-1.5">' +
+                '<i data-lucide="play" class="w-4 h-4"></i> অ্যালট ও শুরু' +
+              '</button>' +
+              '<button type="button" data-load-preset-only="' + gameKey + '" class="sm:col-span-2 py-2.5 px-3 rounded-xl btn-vivid btn-purple text-xs sm:text-sm cursor-pointer flex items-center justify-center gap-1" title="টাইমার চালু না করে শুধু তালিকায় লোড করুন">' +
+                '<i data-lucide="download" class="w-3.5 h-3.5"></i> শুধু লোড' +
+              '</button>' +
+            '</form>' +
+          '</div>' +
 
           '<div class="flex flex-wrap gap-1.5">' + playerPills + '</div>' +
 
-          '<div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5">' +
+          '<div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300 bg-slate-900/50 border border-slate-700/50 rounded-xl px-3 py-2">' +
+            '<div>নির্বাচিত প্রতিযোগী: <span class="font-bold text-white">' + escapeHtml(selPlayer ? selPlayer.name : '') + '</span>' +
+              (loadedSetName ? ' • সক্রিয় সেট: <span class="font-bold text-amber-300">' + escapeHtml(loadedSetName) + '</span>' : '') +
+            '</div>' +
+            '<div class="font-bold text-emerald-300">মোট ' + toBnNum(items.length) + ' টি আইটেম • ' + toBnNum(currentListTotalPts) + ' নম্বর</div>' +
+          '</div>' +
+
+          '<div class="grid grid-cols-2 sm:grid-cols-6 gap-1.5">' +
             '<button type="button" data-allot-action="' + gameKey + '|player|' + escapeHtml(selectedPid) + '" class="py-2.5 px-2.5 rounded-xl btn-vivid btn-blue text-xs flex items-center justify-center gap-1.5 cursor-pointer ' +
               (isThisAllottedPlayer ? 'ring-2 ring-white' : '') + '">' +
               '<i data-lucide="user-check" class="w-3.5 h-3.5"></i> Allot Player' +
@@ -4384,7 +4919,10 @@
             '<button type="button" data-clear-blur="' + gameKey + '|' + escapeHtml(selectedPid) + '" class="py-2.5 px-2.5 rounded-xl btn-vivid btn-green text-xs flex items-center justify-center gap-1.5 cursor-pointer">' +
               '<i data-lucide="eye" class="w-3.5 h-3.5"></i> Clear Blur' +
             '</button>' +
-            '<button type="button" data-allot-action="' + gameKey + '|none|' + escapeHtml(selectedPid) + '" class="col-span-2 sm:col-span-1 py-2.5 px-2.5 rounded-xl btn-vivid btn-red text-xs flex items-center justify-center gap-1.5 cursor-pointer">' +
+            '<button type="button" data-reset-player-game="' + gameKey + '|' + escapeHtml(selectedPid) + '" class="py-2.5 px-2.5 rounded-xl btn-vivid btn-slate text-xs flex items-center justify-center gap-1.5 cursor-pointer" title="শুধুমাত্র এই প্রতিযোগীর বর্তমান খেলা রিসেট করুন">' +
+              '<i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> খেলা রিসেট' +
+            '</button>' +
+            '<button type="button" data-allot-action="' + gameKey + '|none|' + escapeHtml(selectedPid) + '" class="py-2.5 px-2.5 rounded-xl btn-vivid btn-red text-xs flex items-center justify-center gap-1.5 cursor-pointer">' +
               '<i data-lucide="x-circle" class="w-3.5 h-3.5"></i> বন্ধ' +
             '</button>' +
           '</div>' +
@@ -4393,8 +4931,9 @@
             (rowsHtml || '<div class="text-center py-6 text-slate-400 text-sm">' + escapeHtml(selPlayer ? selPlayer.name : '') + '-এর তালিকা ফাঁকা</div>') +
           '</div>' +
 
-          '<form data-add-item-form="' + gameKey + '|' + escapeHtml(selectedPid) + '" class="flex gap-2 pt-1">' +
-            '<input type="text" name="itemText" placeholder="' + placeholderText + '" class="flex-1 px-3.5 py-2 rounded-xl bg-slate-900/80 border border-slate-700 text-sm text-white focus:border-cyan-400 focus:outline-none" required />' +
+          '<form data-add-item-form="' + gameKey + '|' + escapeHtml(selectedPid) + '" class="flex flex-wrap sm:flex-nowrap gap-2 pt-1">' +
+            '<input type="text" name="itemText" placeholder="' + placeholderText + '" class="flex-1 min-w-[180px] px-3.5 py-2 rounded-xl bg-slate-900/80 border border-slate-700 text-sm text-white focus:border-cyan-400 focus:outline-none" required />' +
+            '<input type="number" min="0" name="itemPoints" value="' + defPts + '" placeholder="নম্বর" title="এই উত্তরের নম্বর" class="w-24 px-3 py-2 rounded-xl bg-slate-900/80 border border-amber-500/40 text-sm text-amber-300 font-bold text-center focus:border-amber-400 focus:outline-none" />' +
             '<button type="submit" class="px-4 py-2 rounded-xl btn-vivid btn-blue text-xs sm:text-sm shrink-0 cursor-pointer flex items-center gap-1">' +
               '<i data-lucide="plus" class="w-4 h-4"></i> যোগ' +
             '</button>' +
@@ -4464,19 +5003,22 @@
       var qRows = sortedQs.map(function (q) {
         var tp = getPlayerById(q.targetPlayerId);
         return (
-          '<div class="rounded-2xl bg-slate-900/70 border border-slate-700/60 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">' +
-            '<div class="space-y-1">' +
+          '<div class="rounded-2xl bg-slate-900/75 border border-slate-700/60 p-3.5 space-y-2.5">' +
+            '<div class="space-y-1.5">' +
               '<div class="flex items-center gap-2 flex-wrap">' +
                 '<span class="px-2.5 py-0.5 rounded-lg bg-violet-500/20 text-violet-300 font-mono text-xs font-bold">' + formatTimeMMSS(q.time) + '</span>' +
                 '<span class="px-2.5 py-0.5 rounded-lg bg-cyan-500/15 text-cyan-300 text-xs font-semibold">' + escapeHtml(tp ? tp.name : 'নির্বাচিত নয়') + '</span>' +
-                (q.asked ? '<span class="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">সম্পন্ন</span>' : '') +
+                (q.asked ? '<span class="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">সম্পন্ন</span>' : '<span class="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 text-[11px] font-bold">বাকি</span>') +
               '</div>' +
-              '<div class="font-bold text-sm text-white">' + escapeHtml(q.question) + '</div>' +
-              '<div class="text-xs text-emerald-300">উত্তর: ' + escapeHtml(q.answer) + '</div>' +
+              '<div class="font-bold text-sm sm:text-base text-white whitespace-normal break-words leading-relaxed">প্রশ্ন: ' + escapeHtml(q.question) + '</div>' +
+              '<div class="text-xs sm:text-sm text-emerald-300 whitespace-normal break-words leading-snug">উত্তর: ' + escapeHtml(q.answer) + '</div>' +
             '</div>' +
-            '<div class="flex items-center gap-1.5 shrink-0">' +
-              '<button type="button" data-g3-trigger-q="' + escapeHtml(q.id) + '" class="px-3 py-1.5 rounded-xl btn-vivid btn-blue text-xs cursor-pointer">এখনই পপ-আপ দিন</button>' +
-              '<button type="button" data-g3-del-q="' + escapeHtml(q.id) + '" class="p-2 rounded-xl btn-vivid btn-red cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>' +
+            '<div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-700/45">' +
+              '<div class="flex flex-wrap items-center gap-1.5">' +
+                '<button type="button" data-g3-trigger-q="' + escapeHtml(q.id) + '" class="px-3 py-1.5 rounded-xl btn-vivid btn-blue text-xs cursor-pointer flex items-center gap-1"><i data-lucide="play" class="w-3.5 h-3.5"></i> এখনই পপ-আপ দিন</button>' +
+                (q.asked ? '<button type="button" data-g3-reset-q="' + escapeHtml(q.id) + '" class="px-2.5 py-1.5 rounded-xl btn-vivid btn-amber text-xs cursor-pointer flex items-center gap-1"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> পুনরায় চালু</button>' : '') +
+              '</div>' +
+              '<button type="button" data-g3-del-q="' + escapeHtml(q.id) + '" class="px-2.5 py-1.5 rounded-xl btn-vivid btn-red text-xs cursor-pointer flex items-center gap-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> মুছুন</button>' +
             '</div>' +
           '</div>'
         );
@@ -4533,6 +5075,9 @@
                 '</button>' +
                 '<button type="button" id="btnG3Restart" class="px-3.5 py-2 rounded-xl btn-vivid btn-slate text-xs cursor-pointer flex items-center gap-1">' +
                   '<i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> রিস্টার্ট' +
+                '</button>' +
+                '<button type="button" data-reset-player-game="game3|' + escapeHtml((localSession.g3RunPlayerId && localSession.g3RunPlayerId !== 'keep') ? localSession.g3RunPlayerId : (state.players[0] ? state.players[0].id : '')) + '" class="px-3 py-2 rounded-xl btn-vivid btn-red text-xs cursor-pointer flex items-center gap-1" title="নির্দিষ্ট প্রতিযোগীর ভিডিও খেলা রিসেট করুন">' +
+                  '<i data-lucide="user-x" class="w-3.5 h-3.5"></i> প্রতিযোগীর খেলা রিসেট' +
                 '</button>' +
               '</div>' +
               '<div class="flex items-center gap-2.5 flex-1 min-w-[160px]">' +
@@ -4628,9 +5173,10 @@
                 '</div>'
               : '') +
 
-            '<div class="grid grid-cols-3 gap-1.5">' +
+            '<div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">' +
               '<button type="button" id="btnG4NextClue" ' + (!g4.running ? 'disabled' : '') + ' class="py-2.5 px-2 rounded-xl btn-vivid btn-blue text-xs cursor-pointer">পরবর্তী ক্লু</button>' +
               '<button type="button" id="btnG4PublishScores" ' + (g4.scoresPublished || !g4.active ? 'disabled' : '') + ' class="py-2.5 px-2 rounded-xl btn-vivid btn-amber text-xs cursor-pointer">স্কোর প্রকাশ</button>' +
+              '<button type="button" data-reset-player-game="game4|' + escapeHtml(state.players[0] ? state.players[0].id : '') + '" class="py-2.5 px-2 rounded-xl btn-vivid btn-slate text-xs cursor-pointer flex items-center justify-center gap-1"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> প্রতিযোগী রিসেট</button>' +
               '<button type="button" id="btnG4Stop" class="py-2.5 px-2 rounded-xl btn-vivid btn-red text-xs cursor-pointer">বন্ধ করুন</button>' +
             '</div>' +
 
@@ -4681,24 +5227,39 @@
             '</div>' +
           '</div>';
 
+        var cfgDefPts = Number(s.correctPoints || 10);
         var savedList = (g.savedSets || []).map(function (st) {
+          var normItems = (st.items || []).map(function (it) { return normalizePresetItem(it, cfgDefPts); });
+          var totPts = normItems.reduce(function (acc, it) { return acc + it.points; }, 0);
+          var previewStr = normItems.map(function (it) { return it.text + ' (' + toBnNum(it.points) + ' নং)'; }).join(', ');
           return (
             '<div class="rounded-xl bg-slate-900/75 border border-slate-700/60 p-3 flex items-center justify-between gap-2">' +
               '<div class="min-w-0">' +
-                '<div class="font-bold text-sm text-white truncate">' + escapeHtml(st.name) + '</div>' +
-                '<div class="text-xs text-slate-400 truncate">' + escapeHtml(st.items.join(', ')) + '</div>' +
+                '<div class="flex items-center gap-2">' +
+                  '<span class="font-bold text-sm text-white truncate">' + escapeHtml(st.name) + '</span>' +
+                  '<span class="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/30 text-amber-300 text-[11px] font-bold shrink-0">' + toBnNum(normItems.length) + ' টি • ' + toBnNum(totPts) + ' নং</span>' +
+                '</div>' +
+                '<div class="text-xs text-slate-300 whitespace-normal break-words leading-relaxed mt-1">' + escapeHtml(previewStr) + '</div>' +
               '</div>' +
-              '<button type="button" data-del-preset="' + sel + '|' + escapeHtml(st.id) + '" class="p-2 rounded-xl btn-vivid btn-red cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>' +
+              '<div class="flex items-center gap-1.5 shrink-0">' +
+                '<button type="button" data-edit-preset="' + sel + '|' + escapeHtml(st.id) + '" class="p-2 rounded-xl btn-vivid btn-amber cursor-pointer" title="সেট এডিট করুন"><i data-lucide="pencil" class="w-4 h-4"></i></button>' +
+                '<button type="button" data-del-preset="' + sel + '|' + escapeHtml(st.id) + '" class="p-2 rounded-xl btn-vivid btn-red cursor-pointer" title="সেট মুছুন"><i data-lucide="trash-2" class="w-4 h-4"></i></button>' +
+              '</div>' +
             '</div>'
           );
         }).join('');
 
         setsBody =
           '<div class="glass rounded-2xl p-4 space-y-3">' +
-            '<h3 class="font-bold text-base text-emerald-300">আগে থেকে সেট তৈরি করে রাখুন</h3>' +
+            '<div class="flex flex-wrap items-center justify-between gap-2">' +
+              '<h3 class="font-bold text-base text-emerald-300">আগে থেকে সেট তৈরি করে রাখুন (প্রতিটি উত্তরের নম্বর সহ)</h3>' +
+              '<button type="button" data-open-preset-modal="' + sel + '" class="px-3.5 py-2 rounded-xl btn-vivid btn-blue text-xs cursor-pointer flex items-center gap-1.5">' +
+                '<i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> আইটেম ও নম্বর সহ সেট বিল্ডার' +
+              '</button>' +
+            '</div>' +
             '<form id="formCreateListPreset" data-game-key="' + sel + '" class="space-y-2.5">' +
               '<input type="text" name="setName" placeholder="সেটের নাম (যেমন: সেট ৩ - ফলমূল)" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white" required />' +
-              '<textarea name="setItems" rows="3" placeholder="প্রতি লাইনে একটি করে আইটেম লিখুন..." class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white" required></textarea>' +
+              '<textarea name="setItems" rows="3" placeholder="প্রতি লাইনে লিখুন: আইটেমের নাম = নম্বর (যেমন: আলু ৫ কিলো = ১০&#10;বেগুন ৫০০ গ্রাম = ১৫) — নম্বর না দিলে ডিফল্ট ' + toBnNum(cfgDefPts) + ' ধরবে" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white" required></textarea>' +
               '<button type="submit" class="px-4 py-2.5 rounded-xl btn-vivid btn-green text-xs sm:text-sm cursor-pointer">নতুন সেট সেভ করুন</button>' +
             '</form>' +
             '<div class="space-y-2">' + savedList + '</div>' +
@@ -4793,7 +5354,7 @@
               '</label>' +
             '</div>' +
             '<div class="flex justify-end">' +
-              '<button type="button" id="btnOpenCloudinarySetup" class="px-3 py-1 rounded-lg btn-vivid btn-slate text-[11px] cursor-pointer">Cloudinary সেটআপ (' + (connConfig.cloudinaryCloudName ? 'সংযুক্ত' : 'সেট করুন') + ')</button>' +
+              '<button type="button" id="btnOpenCloudinarySetup" class="px-3 py-1 rounded-lg btn-vivid btn-slate text-[11px] cursor-pointer">Cloudinary সেটআপ (' + (connConfig.cloudinaryCloudName ? 'সংযুক্ত: ' + escapeHtml(connConfig.cloudinaryCloudName) : 'সেট করুন') + ')</button>' +
             '</div>' +
             '<form id="formCfgAddDriveLink" class="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-1">' +
               '<input type="text" name="driveName" placeholder="ভিডিওর নাম" class="sm:col-span-3 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" required />' +
@@ -5328,10 +5889,50 @@
           e.preventDefault();
           var parts = form.getAttribute('data-add-item-form').split('|');
           var inp = form.querySelector('input[name="itemText"]');
+          var ptsInp = form.querySelector('input[name="itemPoints"]');
           if (inp && inp.value.trim()) {
-            addListItem(parts[0], parts[1], inp.value);
+            addListItem(parts[0], parts[1], inp.value, ptsInp ? ptsInp.value : undefined);
             inp.value = '';
           }
+        });
+      });
+
+      document.querySelectorAll('[data-edit-item]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var parts = btn.getAttribute('data-edit-item').split('|');
+          openEditListItemModal(parts[0], parts[1], parts[2]);
+        });
+      });
+
+      document.querySelectorAll('[data-open-preset-modal]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          openListPresetModal(btn.getAttribute('data-open-preset-modal'), null);
+        });
+      });
+
+      document.querySelectorAll('[data-edit-preset]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var parts = btn.getAttribute('data-edit-preset').split('|');
+          openListPresetModal(parts[0], parts[1]);
+        });
+      });
+
+      document.querySelectorAll('[data-edit-selected-preset]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var gk = btn.getAttribute('data-edit-selected-preset');
+          var selEl = document.querySelector('[data-preset-select="' + gk + '"]');
+          var sid = selEl ? selEl.value : state[gk].selectedPresetId;
+          if (!sid) { showToast('কোনো সেট নির্বাচিত নেই।', 'warn'); return; }
+          openListPresetModal(gk, sid);
+        });
+      });
+
+      document.querySelectorAll('[data-load-preset-only]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var gk = btn.getAttribute('data-load-preset-only');
+          var selEl = document.querySelector('[data-preset-select="' + gk + '"]');
+          var targetEl = document.querySelector('[data-preset-target="' + gk + '"]');
+          loadListGamePreset(gk, selEl ? selEl.value : state[gk].selectedPresetId, targetEl ? targetEl.value : localSession.adminEditPlayerId, false);
         });
       });
 
@@ -5483,9 +6084,12 @@
           var gk = formCreateList.getAttribute('data-game-key');
           var fd = new FormData(formCreateList);
           var name = String(fd.get('setName') || '').trim();
-          var lines = String(fd.get('setItems') || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
-          if (!name || lines.length === 0) return;
-          state[gk].savedSets.push({ id: 'set_' + gk + '_' + Date.now(), name: name, items: lines });
+          var defPts = Number(state[gk].settings.correctPoints || 10);
+          var parsedItems = parseBulkPresetLines(fd.get('setItems'), defPts);
+          if (!name || parsedItems.length === 0) return;
+          var newSetId = 'set_' + gk + '_' + Date.now();
+          state[gk].savedSets.push({ id: newSetId, name: name, items: parsedItems });
+          state[gk].selectedPresetId = newSetId;
           commitState();
           showToast('নতুন সেট সেভ হয়েছে!', 'success');
         });
@@ -5497,6 +6101,9 @@
           var gk = parts[0], sid = parts[1];
           if (state[gk].savedSets.length <= 1) { showToast('কমপক্ষে একটি সেট থাকতে হবে।', 'warn'); return; }
           state[gk].savedSets = state[gk].savedSets.filter(function (s) { return s.id !== sid; });
+          if (state[gk].selectedPresetId === sid) {
+            state[gk].selectedPresetId = state[gk].savedSets[0] ? state[gk].savedSets[0].id : '';
+          }
           commitState();
         });
       });
@@ -5506,6 +6113,9 @@
           var sid = btn.getAttribute('data-del-vset');
           if (state.game3.savedSets.length <= 1) { showToast('কমপক্ষে একটি ভিডিও সেট থাকতে হবে।', 'warn'); return; }
           state.game3.savedSets = state.game3.savedSets.filter(function (s) { return s.id !== sid; });
+          if (state.game3.selectedVideoSetId === sid) {
+            state.game3.selectedVideoSetId = state.game3.savedSets[0] ? state.game3.savedSets[0].id : '';
+          }
           commitState();
         });
       });
@@ -5854,6 +6464,9 @@
           var sid = btn.getAttribute('data-del-g4set');
           if (state.game4.savedSets.length <= 1) { showToast('কমপক্ষে একটি গুগলি সেট থাকতে হবে।', 'warn'); return; }
           state.game4.savedSets = state.game4.savedSets.filter(function (s) { return s.id !== sid; });
+          if (state.game4.selectedSetId === sid) {
+            state.game4.selectedSetId = state.game4.savedSets[0] ? state.game4.savedSets[0].id : '';
+          }
           commitState();
         });
       });
@@ -5896,6 +6509,25 @@
             state.showScoreboard = false;
             triggerVideoQuestion(q);
           }
+        });
+      });
+
+      document.querySelectorAll('[data-g3-reset-q]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var qid = btn.getAttribute('data-g3-reset-q');
+          var q = state.game3.questions.find(function (x) { return x.id === qid; });
+          if (q) {
+            q.asked = false;
+            commitState();
+            showToast('প্রশ্নটি পুনরায় চালু করা হয়েছে।', 'success');
+          }
+        });
+      });
+
+      document.querySelectorAll('[data-reset-player-game]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var parts = btn.getAttribute('data-reset-player-game').split('|');
+          openResetPlayerGameModal(parts[0], parts[1] || '');
         });
       });
 
@@ -5978,7 +6610,19 @@
             return;
           }
           state.players = state.players.filter(function (p) { return p.id !== pid; });
+          if (state.deviceLocks && state.deviceLocks[pid]) delete state.deviceLocks[pid];
+          var fallbackPid = state.players[0] ? state.players[0].id : '';
+          ['game1', 'game2'].forEach(function (gk) {
+            if (state[gk].sets && state[gk].sets[pid]) delete state[gk].sets[pid];
+            if (state[gk].playerSetNames && state[gk].playerSetNames[pid]) delete state[gk].playerSetNames[pid];
+            if (state[gk].allottedPlayerId === pid) {
+              state[gk].allottedPlayerId = fallbackPid;
+              if (state[gk].allotMode === 'player') state[gk].allotMode = 'none';
+            }
+          });
           if (localSession.selectedPlayerId === pid) localSession.selectedPlayerId = null;
+          if (localSession.adminEditPlayerId === pid) localSession.adminEditPlayerId = fallbackPid || null;
+          saveLocalSession();
           commitState();
         });
       });
@@ -6011,6 +6655,7 @@
 
     // Top 2-Tab Navigation Listeners
     document.getElementById('mainTabPlayer').addEventListener('click', function () {
+      stopCfgVideoTimer();
       localSession.mainTab = 'player';
       saveLocalSession();
       renderAll();
