@@ -738,6 +738,22 @@
       background: #fef3c7;
       border-color: #d97706;
     }
+    .btn-filter-lock {
+      background: #f8fafc;
+      color: #334155;
+      border-color: #cbd5e1;
+    }
+    .btn-filter-lock:hover {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #92400e;
+    }
+    .btn-filter-lock.locked {
+      background: #fef3c7;
+      border-color: #d97706;
+      color: #92400e;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.22);
+    }
     .uc-confirm-backdrop {
       position: fixed;
       inset: 0;
@@ -1431,6 +1447,102 @@
       return this.list;
     }
   };
+
+  /* ==========================================================================
+   * 1D. GLOBAL FILTER LOCK & DEFAULT FINANCIAL YEAR ENGINE
+   * ========================================================================== */
+  const FilterLock = {
+    STORAGE_KEY: 'msc_filter_lock_v1',
+    get() {
+      try {
+        const raw = localStorage.getItem(this.STORAGE_KEY);
+        const p = raw ? JSON.parse(raw) : null;
+        if (p && typeof p === 'object') {
+          return {
+            locked: Boolean(p.locked),
+            financialYear: p.financialYear || getActiveDefaultFY(),
+            startDate: p.startDate || '',
+            endDate: p.endDate || '',
+            search: p.search || ''
+          };
+        }
+      } catch {}
+      return { locked: false, financialYear: getActiveDefaultFY(), startDate: '', endDate: '', search: '' };
+    },
+    save(state) {
+      try { localStorage.setItem(this.STORAGE_KEY, JSON.stringify(state)); } catch {}
+    },
+    isLocked() {
+      return this.get().locked;
+    },
+    lock(vals = {}) {
+      const next = {
+        locked: true,
+        financialYear: vals.financialYear || getActiveDefaultFY(),
+        startDate: vals.startDate || '',
+        endDate: vals.endDate || '',
+        search: vals.search || ''
+      };
+      this.save(next);
+      return next;
+    },
+    unlock() {
+      const cur = this.get();
+      cur.locked = false;
+      this.save(cur);
+      return cur;
+    },
+    // Resolves active filters:
+    // 1) Explicit user filter call takes precedence (and updates lock if locked)
+    // 2) If FilterLock is ON, applies locked FY + date range across all modules
+    // 3) Otherwise, defaults to Default Financial Year (never 'ALL' unless user explicitly chose 'ALL')
+    resolve(explicitFilters) {
+      const hasExplicit = explicitFilters && Object.keys(explicitFilters).length > 0;
+      const st = this.get();
+      if (hasExplicit) {
+        const fy = explicitFilters.financialYear ? explicitFilters.financialYear : getActiveDefaultFY();
+        const resolved = {
+          financialYear: fy,
+          startDate: explicitFilters.startDate || '',
+          endDate: explicitFilters.endDate || '',
+          search: explicitFilters.search || ''
+        };
+        if (st.locked) this.lock(resolved);
+        return resolved;
+      }
+      if (st.locked) {
+        return {
+          financialYear: st.financialYear || getActiveDefaultFY(),
+          startDate: st.startDate || '',
+          endDate: st.endDate || '',
+          search: st.search || ''
+        };
+      }
+      return {
+        financialYear: getActiveDefaultFY(),
+        startDate: '',
+        endDate: '',
+        search: ''
+      };
+    },
+    syncUI(btnEl, inputEls = []) {
+      const locked = this.isLocked();
+      if (btnEl) {
+        btnEl.classList.toggle('locked', locked);
+        btnEl.textContent = locked ? '🔒 Filter Locked' : '🔓 Lock Filter';
+        btnEl.title = locked
+          ? 'Filter is Locked across modules — Click to Unlock / ফিল্টার লক করা আছে — আনলক করতে ক্লিক করুন'
+          : 'Lock current Financial Year & Date filters across all modules / বর্তমান ফিল্টার লক করুন';
+      }
+      inputEls.forEach(el => {
+        if (!el) return;
+        el.dataset.ucLocked = locked ? '1' : '0';
+        el.classList.toggle('uc-field-locked', locked);
+        UniversalClear.syncButton(el);
+      });
+    }
+  };
+  window.FilterLock = FilterLock;
 
   /* ==========================================================================
    * 2. UI UTILITIES (TOAST, LOADER, ESCAPE, CURRENCY, WORDS)
@@ -5169,7 +5281,7 @@
     });
   });
 
-  function initAppShell() {
+  async function initAppShell() {
     $('#loginView').classList.add('hidden');
     $('#appShell').classList.remove('hidden');
     $('#userBadge').textContent = `${State.user.FullName} (${State.user.Role})`;
@@ -5178,13 +5290,14 @@
     });
     MemberLogBridge.load();
     ActivityBridge.load();
-    callBackend('apiGetSettings').then(r => {
+    try {
+      const r = await callBackend('apiGetSettings');
       if (r && r.success && r.data) {
         State.settings = r.data;
         CustomHeadsManager.syncFromSettings(r.data);
         applyAppFontFromSettings();
       }
-    });
+    } catch {}
     loadModule('Dashboard');
   }
 
@@ -5201,22 +5314,25 @@
     if (MODULE_DEFS[mod]) return renderCrudModule(mod);
   }
 
-  async function renderDashboard(filters = {}) {
+  async function renderDashboard(filters = null) {
     $('#pageTitle').textContent = 'Dashboard / ড্যাশবোর্ড';
-    const res = await callBackend('apiGetDashboardData', filters);
+    const activeFilters = FilterLock.resolve(filters);
+    const res = await callBackend('apiGetDashboardData', activeFilters);
     if (!res.success) return toast(res.error, 'error');
     const d = res.data;
     State.dashboard = d;
 
-    const fyOptions = getFinancialYearOptions(d.financialYear || 'ALL');
+    const selectedFY = activeFilters.financialYear || getActiveDefaultFY();
+    const fyOptions = getFinancialYearOptions(selectedFY);
 
     $('#mainContent').innerHTML = `
       <div class="card no-print">
         <div class="filter-bar">
-          <div class="form-group"><label>Financial Year</label><select id="dashFY" class="form-control" data-uc-empty-val="ALL">${fyOptions}</select></div>
-          <div class="form-group"><label>From Date</label><input id="dashStart" type="date" class="form-control" value="${esc(filters.startDate || '')}" /></div>
-          <div class="form-group"><label>To Date</label><input id="dashEnd" type="date" class="form-control" value="${esc(filters.endDate || '')}" /></div>
+          <div class="form-group"><label>Financial Year</label><select id="dashFY" class="form-control" data-uc-empty-val="${esc(getActiveDefaultFY())}">${fyOptions}</select></div>
+          <div class="form-group"><label>From Date</label><input id="dashStart" type="date" class="form-control" value="${esc(activeFilters.startDate || '')}" /></div>
+          <div class="form-group"><label>To Date</label><input id="dashEnd" type="date" class="form-control" value="${esc(activeFilters.endDate || '')}" /></div>
           <button id="dashFilterBtn" class="btn btn-primary" type="button">Apply Filter</button>
+          <button id="dashLockFilterBtn" class="btn btn-filter-lock" type="button">🔓 Lock Filter</button>
           <button id="dashResetFiltersBtn" class="btn btn-reset-sel" type="button" title="Reset all dashboard filters to default FY / সব ফিল্টার রিসেট করুন">↺ Reset All Filters</button>
         </div>
       </div>
@@ -5254,19 +5370,40 @@
     `;
 
     UniversalClear.enhance($('#mainContent'));
+    const dashFilterInputs = [$('#dashFY'), $('#dashStart'), $('#dashEnd')];
+    FilterLock.syncUI($('#dashLockFilterBtn'), dashFilterInputs);
+    $('#dashLockFilterBtn').addEventListener('click', () => {
+      if (FilterLock.isLocked()) {
+        FilterLock.unlock();
+        FilterLock.syncUI($('#dashLockFilterBtn'), dashFilterInputs);
+        toast('Filter Unlocked / ফিল্টার আনলক করা হয়েছে', 'info');
+      } else {
+        const fy = $('#dashFY').value || getActiveDefaultFY();
+        FilterLock.lock({ financialYear: fy, startDate: $('#dashStart').value, endDate: $('#dashEnd').value });
+        FilterLock.syncUI($('#dashLockFilterBtn'), dashFilterInputs);
+        toast(`Filter Locked (${fy === 'ALL' ? 'All FY' : 'FY ' + fy}) / ফিল্টার লক করা হয়েছে`, 'success');
+      }
+    });
     $('#dashFilterBtn').addEventListener('click', () => renderDashboard({
-      financialYear: $('#dashFY').value,
+      financialYear: $('#dashFY').value || getActiveDefaultFY(),
       startDate: $('#dashStart').value,
       endDate: $('#dashEnd').value
     }));
-    $('#dashResetFiltersBtn').addEventListener('click', () => {
+    $('#dashResetFiltersBtn').addEventListener('click', async () => {
+      if (FilterLock.isLocked()) {
+        const ok = await UniversalClear.confirmDialog(
+          'Filter is currently Locked. Unlock and reset to Default Financial Year?',
+          'ফিল্টারটি লক করা আছে। আনলক করে ডিফল্ট অর্থবছরে রিসেট করতে চান?',
+          'Locked Filter / লক করা ফিল্টার'
+        );
+        if (!ok) return;
+        FilterLock.unlock();
+      }
       const defFY = getActiveDefaultFY();
       $('#dashFY').value = defFY;
       $('#dashStart').value = '';
       $('#dashEnd').value = '';
-      UniversalClear.syncButton($('#dashFY'));
-      UniversalClear.syncButton($('#dashStart'));
-      UniversalClear.syncButton($('#dashEnd'));
+      FilterLock.syncUI($('#dashLockFilterBtn'), dashFilterInputs);
       renderDashboard({ financialYear: defFY, startDate: '', endDate: '' });
       toast('Dashboard filters reset to FY ' + defFY + ' / ড্যাশবোর্ড ফিল্টার রিসেট হয়েছে', 'info');
     });
@@ -5587,11 +5724,13 @@
     }
   };
 
-  async function renderCrudModule(mod, filters = {}) {
+  async function renderCrudModule(mod, filters = null) {
     ExcelTableEngine.closePopup();
     const def = MODULE_DEFS[mod];
     $('#pageTitle').textContent = def.title;
-    const res = await callBackend('apiGetRecords', mod, filters);
+    const activeFilters = FilterLock.resolve(filters);
+    const selectedFY = activeFilters.financialYear || getActiveDefaultFY();
+    const res = await callBackend('apiGetRecords', mod, activeFilters);
     if (!res.success) return toast(res.error, 'error');
     State.records = res.data || [];
     DatabaseSuggestions.mergeRecords(mod, State.records);
@@ -5602,7 +5741,7 @@
           <span class="card-title">ITR, 12AB &amp; 80G Statutory Vector OCR PDF Generator</span>
           <div style="display:flex;align-items:center;gap:8px;">
             <label for="compFY" style="font-size:12px;font-weight:700;color:#334155;">Select FY:</label>
-            <select id="compFY" class="form-control" style="width:auto;padding:5px 8px;font-size:12.5px;">${getFinancialYearOptions(filters.financialYear || getCurrentFY())}</select>
+            <select id="compFY" class="form-control" style="width:auto;padding:5px 8px;font-size:12.5px;">${getFinancialYearOptions(selectedFY)}</select>
           </div>
         </div>
         <div class="doc-pack-grid">
@@ -5637,15 +5776,16 @@
           <button id="addNewBtn" class="btn btn-primary">+ Add New Record</button>
         </div>
         <div class="filter-bar">
-          <div class="form-group"><label>Financial Year</label><select id="modFY" class="form-control" data-uc-empty-val="ALL">${getFinancialYearOptions(filters.financialYear || 'ALL')}</select></div>
+          <div class="form-group"><label>Financial Year</label><select id="modFY" class="form-control" data-uc-empty-val="${esc(getActiveDefaultFY())}">${getFinancialYearOptions(selectedFY)}</select></div>
           <div class="form-group" style="min-width:240px;">
             <label>Search (EN / বাংলা)</label>
-            <input id="modSearch" type="text" class="form-control" data-bilingual="true" data-uc-search="true" value="${esc(filters.search || '')}" placeholder="Search name, ID, description..." />
+            <input id="modSearch" type="text" class="form-control" data-bilingual="true" data-uc-search="true" value="${esc(activeFilters.search || '')}" placeholder="Search name, ID, description..." />
           </div>
-          <div class="form-group"><label>From Date</label><input id="modStart" type="date" class="form-control" value="${esc(filters.startDate || '')}" /></div>
-          <div class="form-group"><label>To Date</label><input id="modEnd" type="date" class="form-control" value="${esc(filters.endDate || '')}" /></div>
+          <div class="form-group"><label>From Date</label><input id="modStart" type="date" class="form-control" value="${esc(activeFilters.startDate || '')}" /></div>
+          <div class="form-group"><label>To Date</label><input id="modEnd" type="date" class="form-control" value="${esc(activeFilters.endDate || '')}" /></div>
           <button id="modFilterBtn" class="btn btn-outline" type="button">Filter</button>
-          <button id="modResetFiltersBtn" class="btn btn-reset-sel" type="button" title="Reset all filters / সব ফিল্টার রিসেট করুন">↺ Reset Filters</button>
+          <button id="modLockFilterBtn" class="btn btn-filter-lock" type="button">🔓 Lock Filter</button>
+          <button id="modResetFiltersBtn" class="btn btn-reset-sel" type="button" title="Reset all filters to default FY / সব ফিল্টার রিসেট করুন">↺ Reset Filters</button>
         </div>
         <div id="xlSummaryBar" class="xl-summary-bar"></div>
         <div class="table-wrap">
@@ -5855,10 +5995,41 @@
         });
       };
     }
+    const modFilterInputs = [$('#modFY'), $('#modStart'), $('#modEnd')];
+    FilterLock.syncUI($('#modLockFilterBtn'), modFilterInputs);
+    if ($('#modLockFilterBtn')) {
+      $('#modLockFilterBtn').addEventListener('click', () => {
+        if (FilterLock.isLocked()) {
+          FilterLock.unlock();
+          FilterLock.syncUI($('#modLockFilterBtn'), modFilterInputs);
+          toast('Filter Unlocked / ফিল্টার আনলক করা হয়েছে', 'info');
+        } else {
+          const fy = $('#modFY').value || getActiveDefaultFY();
+          FilterLock.lock({
+            financialYear: fy,
+            startDate: $('#modStart').value,
+            endDate: $('#modEnd').value,
+            search: $('#modSearch').value.trim()
+          });
+          FilterLock.syncUI($('#modLockFilterBtn'), modFilterInputs);
+          toast(`Filter Locked (${fy === 'ALL' ? 'All FY' : 'FY ' + fy}) / ফিল্টার লক করা হয়েছে`, 'success');
+        }
+      });
+    }
     if ($('#modResetFiltersBtn')) {
-      $('#modResetFiltersBtn').addEventListener('click', () => {
-        renderCrudModule(mod, { financialYear: 'ALL', search: '', startDate: '', endDate: '' });
-        toast('Filters reset / ফিল্টার রিসেট করা হয়েছে', 'info');
+      $('#modResetFiltersBtn').addEventListener('click', async () => {
+        if (FilterLock.isLocked()) {
+          const ok = await UniversalClear.confirmDialog(
+            'Filter is currently Locked. Unlock and reset to Default Financial Year?',
+            'ফিল্টারটি লক করা আছে। আনলক করে ডিফল্ট অর্থবছরে রিসেট করতে চান?',
+            'Locked Filter / লক করা ফিল্টার'
+          );
+          if (!ok) return;
+          FilterLock.unlock();
+        }
+        const defFY = getActiveDefaultFY();
+        renderCrudModule(mod, { financialYear: defFY, search: '', startDate: '', endDate: '' });
+        toast('Filters reset to FY ' + defFY + ' / ফিল্টার রিসেট করা হয়েছে', 'info');
       });
     }
     if (mod === 'Compliance12AB80G') {
@@ -6425,8 +6596,10 @@
   /* ==========================================================================
    * 9. ANNUAL SUMMARY, REPORTS & VECTOR PDF / CSV EXPORT
    * ========================================================================== */
-  async function renderAnnualSummary(selectedFY = 'ALL') {
+  async function renderAnnualSummary(selectedFY = null) {
     $('#pageTitle').textContent = 'Annual Financial Summary / বার্ষিক আর্থিক সারসংক্ষেপ';
+    const activeFilters = selectedFY ? FilterLock.resolve({ financialYear: selectedFY }) : FilterLock.resolve(null);
+    selectedFY = activeFilters.financialYear || getActiveDefaultFY();
     const [res, sigs] = await Promise.all([
       callBackend('apiGetDashboardData', { financialYear: selectedFY }),
       MemberLogBridge.getSignatureImages()
@@ -6453,6 +6626,7 @@
           <span class="card-title">Annual Financial Statement (${esc(d.clubInfo.ClubName || 'MODERN SPORTING CLUB')}) — ${selectedFY === 'ALL' ? 'All Years' : 'FY ' + esc(selectedFY)}</span>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;" class="no-print">
             <select id="sumFY" class="form-control" style="width:auto;padding:5px 8px;font-size:12.5px;">${getFinancialYearOptions(selectedFY)}</select>
+            <button id="sumLockFilterBtn" class="btn btn-filter-lock btn-sm" type="button">🔓 Lock Filter</button>
             <button id="sumRecPayPdf" class="btn btn-primary btn-sm">Receipts &amp; Payments PDF</button>
             <button id="sumIncExpPdf" class="btn btn-success btn-sm">Income &amp; Expenditure PDF</button>
             <button id="sumBalPdf" class="btn btn-purple btn-sm">Balance Sheet PDF</button>
@@ -6486,10 +6660,25 @@
       </div>
     `;
     if ($('#sumFY')) {
-      $('#sumFY').dataset.ucEmptyVal = 'ALL';
+      $('#sumFY').dataset.ucEmptyVal = getActiveDefaultFY();
       UniversalClear.attachToElement($('#sumFY'));
     }
-    $('#sumFY').addEventListener('change', () => renderAnnualSummary($('#sumFY').value));
+    FilterLock.syncUI($('#sumLockFilterBtn'), [$('#sumFY')]);
+    if ($('#sumLockFilterBtn')) {
+      $('#sumLockFilterBtn').addEventListener('click', () => {
+        if (FilterLock.isLocked()) {
+          FilterLock.unlock();
+          FilterLock.syncUI($('#sumLockFilterBtn'), [$('#sumFY')]);
+          toast('Filter Unlocked / ফিল্টার আনলক করা হয়েছে', 'info');
+        } else {
+          const fy = $('#sumFY').value || getActiveDefaultFY();
+          FilterLock.lock({ financialYear: fy });
+          FilterLock.syncUI($('#sumLockFilterBtn'), [$('#sumFY')]);
+          toast(`Filter Locked (${fy === 'ALL' ? 'All FY' : 'FY ' + fy}) / ফিল্টার লক করা হয়েছে`, 'success');
+        }
+      });
+    }
+    $('#sumFY').addEventListener('change', () => renderAnnualSummary($('#sumFY').value || getActiveDefaultFY()));
     $('#sumRecPayPdf').addEventListener('click', () => VectorPDF.generateStatutoryStatement('ReceiptsPayments', selectedFY));
     $('#sumIncExpPdf').addEventListener('click', () => VectorPDF.generateStatutoryStatement('IncomeExpenditure', selectedFY));
     $('#sumBalPdf').addEventListener('click', () => VectorPDF.generateStatutoryStatement('BalanceSheet', selectedFY));
@@ -6505,6 +6694,8 @@
 
   function renderReportsModule() {
     $('#pageTitle').textContent = 'Reports & Vector OCR PDF / রিপোর্ট ও পিডিএফ';
+    const activeFilters = FilterLock.resolve(null);
+    const selectedFY = activeFilters.financialYear || getActiveDefaultFY();
     $('#mainContent').innerHTML = `
       <div class="card no-print">
         <div class="filter-bar">
@@ -6522,10 +6713,11 @@
               <option value="CashBank">Cash &amp; Bank Report</option>
             </select>
           </div>
-          <div class="form-group"><label>Financial Year</label><select id="repFY" class="form-control" data-uc-empty-val="ALL">${getFinancialYearOptions('ALL')}</select></div>
-          <div class="form-group"><label>From Date</label><input id="repStart" type="date" class="form-control" /></div>
-          <div class="form-group"><label>To Date</label><input id="repEnd" type="date" class="form-control" /></div>
+          <div class="form-group"><label>Financial Year</label><select id="repFY" class="form-control" data-uc-empty-val="${esc(getActiveDefaultFY())}">${getFinancialYearOptions(selectedFY)}</select></div>
+          <div class="form-group"><label>From Date</label><input id="repStart" type="date" class="form-control" value="${esc(activeFilters.startDate || '')}" /></div>
+          <div class="form-group"><label>To Date</label><input id="repEnd" type="date" class="form-control" value="${esc(activeFilters.endDate || '')}" /></div>
           <button id="genRepBtn" class="btn btn-primary" type="button">Generate Report</button>
+          <button id="repLockFilterBtn" class="btn btn-filter-lock" type="button">🔓 Lock Filter</button>
           <button id="repResetFiltersBtn" class="btn btn-reset-sel" type="button" title="Reset all report filters / সব রিপোর্ট ফিল্টার রিসেট করুন">↺ Reset Filters</button>
           <button id="vecPdfRepBtn" class="btn btn-purple">Vector OCR PDF</button>
           <button id="printRepBtn" class="btn btn-outline">Print</button>
@@ -6536,16 +6728,40 @@
     `;
 
     UniversalClear.enhance($('#mainContent'));
-    $('#repResetFiltersBtn').addEventListener('click', () => {
+    const repFilterInputs = [$('#repFY'), $('#repStart'), $('#repEnd')];
+    FilterLock.syncUI($('#repLockFilterBtn'), repFilterInputs);
+    $('#repLockFilterBtn').addEventListener('click', () => {
+      if (FilterLock.isLocked()) {
+        FilterLock.unlock();
+        FilterLock.syncUI($('#repLockFilterBtn'), repFilterInputs);
+        toast('Filter Unlocked / ফিল্টার আনলক করা হয়েছে', 'info');
+      } else {
+        const fy = $('#repFY').value || getActiveDefaultFY();
+        FilterLock.lock({ financialYear: fy, startDate: $('#repStart').value, endDate: $('#repEnd').value });
+        FilterLock.syncUI($('#repLockFilterBtn'), repFilterInputs);
+        toast(`Filter Locked (${fy === 'ALL' ? 'All FY' : 'FY ' + fy}) / ফিল্টার লক করা হয়েছে`, 'success');
+      }
+    });
+    $('#repResetFiltersBtn').addEventListener('click', async () => {
+      if (FilterLock.isLocked()) {
+        const ok = await UniversalClear.confirmDialog(
+          'Filter is currently Locked. Unlock and reset to Default Financial Year?',
+          'ফিল্টারটি লক করা আছে। আনলক করে ডিফল্ট অর্থবছরে রিসেট করতে চান?',
+          'Locked Filter / লক করা ফিল্টার'
+        );
+        if (!ok) return;
+        FilterLock.unlock();
+      }
       const defFY = getActiveDefaultFY();
       $('#repType').value = 'DailyIncome';
       $('#repFY').value = defFY;
       $('#repStart').value = '';
       $('#repEnd').value = '';
-      ['#repType', '#repFY', '#repStart', '#repEnd'].forEach(sel => UniversalClear.syncButton($(sel)));
+      UniversalClear.syncButton($('#repType'));
+      FilterLock.syncUI($('#repLockFilterBtn'), repFilterInputs);
       State.reportData = null;
       $('#reportOutput').innerHTML = '<p style="color:var(--muted);">Filters reset to FY ' + esc(defFY) + '. Select a report type and click Generate Report.</p>';
-      toast('Report filters reset / রিপোর্ট ফিল্টার রিসেট হয়েছে', 'info');
+      toast('Report filters reset to FY ' + defFY + ' / রিপোর্ট ফিল্টার রিসেট হয়েছে', 'info');
     });
 
     $('#genRepBtn').addEventListener('click', async () => {
