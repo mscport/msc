@@ -31,9 +31,18 @@
       --radius: 10px;
       --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
     }
+    @font-face {
+      font-family: 'ShonarBanglaCustom';
+      src: url('https://cdn.jsdelivr.net/gh/mscport/msc@main/Shonarb.ttf') format('truetype'),
+           url('https://raw.githubusercontent.com/mscport/msc/main/Shonarb.ttf') format('truetype'),
+           url('https://mscport.github.io/msc/Shonarb.ttf') format('truetype');
+      font-weight: 400 700;
+      font-style: normal;
+      font-display: swap;
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Inter', 'Hind Siliguri', system-ui, sans-serif;
+      font-family: var(--app-font, 'ShonarBanglaCustom', 'Inter', 'Hind Siliguri', system-ui, sans-serif);
       background: var(--bg);
       color: var(--text);
       line-height: 1.5;
@@ -198,7 +207,7 @@
     .bi-box small { display: block; font-size: 10px; color: var(--muted); font-weight: 700; margin-bottom: 3px; text-transform: uppercase; }
     .bi-edit-area {
       width: 100%; border: 1px solid #93c5fd; border-radius: 4px; padding: 5px 6px;
-      font-family: 'Hind Siliguri', 'Inter', sans-serif; font-size: 13px; min-height: 44px; resize: vertical;
+      font-family: var(--app-font, 'ShonarBanglaCustom', 'Hind Siliguri', 'Inter', sans-serif); font-size: 13px; min-height: 44px; resize: vertical;
       background: #fffbeb; color: #0f172a;
     }
     .bi-suggestions-list { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
@@ -264,12 +273,40 @@
       background: #dcfce7; color: #166534; white-space: nowrap; flex-shrink: 0;
     }
     .db-sug-header.map-hdr { color: #0f766e; background: #f0fdfa; border-top: 1px solid #ccfbf1; border-bottom: 1px solid #ccfbf1; }
-    .db-sug-header.api-hdr { color: #6d28d9; background: #f5f3ff; border-top: 1px solid #ede9fe; border-bottom: 1px solid #ede9fe; }
+    .db-sug-header.mapped-hdr { color: #6b21a8; background: #faf5ff; border-top: 1px solid #e9d5ff; border-bottom: 1px solid #e9d5ff; }
+    .db-sug-header.api-hdr { color: #92400e; background: #fffbeb; border-top: 1px solid #fde68a; border-bottom: 1px solid #fde68a; }
+    .db-sug-header.trans-hdr { color: #1d4ed8; background: #eff6ff; border-top: 1px solid #bfdbfe; border-bottom: 1px solid #bfdbfe; }
     .db-sug-badge.map-badge { background: #ccfbf1; color: #115e59; }
+    .db-sug-badge.mapped-badge { background: #f3e8ff; color: #6b21a8; }
     .db-sug-badge.phonetic-badge { background: #fef3c7; color: #92400e; }
     .db-sug-badge.google-badge { background: #dbeafe; color: #1d4ed8; }
+    .db-sug-badge.native-badge { background: #fce7f3; color: #9d174d; }
     .db-sug-sub { display: block; font-size: 10.5px; color: #64748b; font-weight: 500; margin-top: 1px; }
     .db-sug-loading { padding: 6px 10px; font-size: 11.5px; color: #64748b; font-style: italic; }
+    .multi-photo-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .multi-photo-card {
+      position: relative; width: 92px; height: 78px; border-radius: 7px; overflow: hidden;
+      border: 1px solid #cbd5e1; background: #fff; display: flex; align-items: center; justify-content: center;
+    }
+    .multi-photo-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .multi-photo-del {
+      position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 50%;
+      border: none; background: rgba(220,38,38,0.92); color: #fff; font-size: 12px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; line-height: 1;
+    }
+    .opt-trans-toggle {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600;
+      color: #1e3a5f; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px;
+      padding: 3px 8px; margin-bottom: 4px; cursor: pointer; width: fit-content;
+    }
+    .activity-sync-box {
+      margin-top: 12px; padding: 12px; background: #f0fdf4; border: 1px solid #86efac;
+      border-radius: 8px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .activity-sync-box label.sync-chk {
+      display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 700;
+      color: #166534; cursor: pointer;
+    }
 
     /* Attachment Camera + Crop & Rotate UI */
     .att-actions-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; }
@@ -478,7 +515,7 @@
     }
 
     /* Complete Audit Report HTML Preview (Strictly Black & Blue Font Colors) */
-    .car-doc { color: #000000; font-family: 'Inter', 'Hind Siliguri', sans-serif; }
+    .car-doc { color: #000000; font-family: var(--app-font, 'ShonarBanglaCustom', 'Inter', 'Hind Siliguri', sans-serif); }
     .car-header { text-align: center; border-bottom: 2px solid #1e3a5f; padding-bottom: 8px; margin-bottom: 14px; }
     .car-header h2 { color: #1e3a5f; font-size: 18px; margin-bottom: 2px; }
     .car-header .car-bn { color: #1e3a5f; font-size: 13px; font-weight: 700; }
@@ -1251,31 +1288,149 @@
   $('#cropSkipBtn').addEventListener('click', () => AttachmentStudio.skipCrop());
   $('#cropConfirmBtn').addEventListener('click', () => AttachmentStudio.confirmCrop());
 
+  async function _invokeBackendCore(action, args) {
+    if (window.google && google.script && google.script.run) {
+      return await new Promise((resolve, reject) => {
+        const runner = google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler(err => reject(new Error(err.message || 'Server error')));
+        if (action === 'apiLogin') runner[action](args[0]);
+        else runner[action](State.token, ...args);
+      });
+    }
+    const res = await fetch(GAS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action, token: State.token, args })
+    });
+    if (!res.ok) throw new Error('Network error: ' + res.status);
+    return await res.json();
+  }
+
   async function callBackend(action, ...args) {
     showLoader(true);
     try {
-      if (window.google && google.script && google.script.run) {
-        return await new Promise((resolve, reject) => {
-          const runner = google.script.run
-            .withSuccessHandler(resolve)
-            .withFailureHandler(err => reject(new Error(err.message || 'Server error')));
-          if (action === 'apiLogin') runner[action](args[0]);
-          else runner[action](State.token, ...args);
-        });
-      }
-      const res = await fetch(GAS_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action, token: State.token, args })
-      });
-      if (!res.ok) throw new Error('Network error: ' + res.status);
-      return await res.json();
+      return await _invokeBackendCore(action, args);
     } catch (err) {
       return { success: false, error: err.message || 'Backend connection failed.' };
     } finally {
       showLoader(false);
     }
   }
+
+  async function callBackendSilent(action, ...args) {
+    try {
+      return await _invokeBackendCore(action, args);
+    } catch (err) {
+      return { success: false, error: err.message || 'Backend connection failed.' };
+    }
+  }
+
+  function safeUrl(url) {
+    const s = String(url || '').trim();
+    if (!s) return '';
+    if (/^(https?:\/\/|data:image\/)/i.test(s)) return s;
+    return '';
+  }
+
+  function parseAttachmentUrls(raw) {
+    if (!raw) return [];
+    if (Array.isArray(raw)) return raw.map(safeUrl).filter(Boolean);
+    const s = String(raw).trim();
+    if (!s) return [];
+    if (s.startsWith('[')) {
+      try {
+        const arr = JSON.parse(s);
+        if (Array.isArray(arr)) return arr.map(safeUrl).filter(Boolean);
+      } catch {}
+    }
+    return s.split(/[\n,|]+/).map(x => safeUrl(x)).filter(Boolean);
+  }
+
+  function serializeAttachmentUrls(urls) {
+    const clean = (urls || []).map(safeUrl).filter(Boolean);
+    if (!clean.length) return '';
+    if (clean.length === 1) return clean[0];
+    return clean.join('\n');
+  }
+
+  function getActivityEndDate(rec) {
+    if (!rec) return '';
+    if (rec.EndDate && String(rec.EndDate).trim()) return String(rec.EndDate).trim();
+    const m = String(rec.Remarks || '').match(/\[DateRange:\s*(\d{4}-\d{2}-\d{2})\s+to\s+(\d{4}-\d{2}-\d{2})\]/i);
+    return m ? m[2] : '';
+  }
+
+  function formatActivityDateDisplay(rec) {
+    if (!rec) return '-';
+    const start = formatDisplayDate(rec.Date);
+    const end = getActivityEndDate(rec);
+    if (end && end !== rec.Date) return `${start} to ${formatDisplayDate(end)}`;
+    return start;
+  }
+
+  function getExpenseTypeFromRecord(rec) {
+    if (!rec) return '';
+    if (rec.ExpenseType && String(rec.ExpenseType).trim()) return String(rec.ExpenseType).trim();
+    const m = String(rec.Remarks || '').match(/\[ExpenseType:\s*([^\]]+)\]/i);
+    return m ? m[1].trim() : '';
+  }
+
+  function getLinkedActivityFromRecord(rec) {
+    if (!rec) return '';
+    if (rec.LinkedActivity && String(rec.LinkedActivity).trim()) return String(rec.LinkedActivity).trim();
+    const m = String(rec.Remarks || '').match(/\[Activity:\s*([^\]]+)\]/i);
+    return m ? m[1].trim() : '';
+  }
+
+  const SHONARB_DEFAULT_URLS = [
+    'https://cdn.jsdelivr.net/gh/mscport/msc@main/Shonarb.ttf',
+    'https://raw.githubusercontent.com/mscport/msc/main/Shonarb.ttf',
+    'https://mscport.github.io/msc/Shonarb.ttf',
+    'https://cdn.jsdelivr.net/gh/mscport/msc@main/fonts/Shonarb.ttf',
+    'https://raw.githubusercontent.com/mscport/msc/main/fonts/Shonarb.ttf'
+  ];
+
+  function getShonarbFontCandidates() {
+    const custom = State.settings && State.settings.ShonarbFontUrl ? safeUrl(State.settings.ShonarbFontUrl) : '';
+    const list = [];
+    if (custom) list.push(custom);
+    SHONARB_DEFAULT_URLS.forEach(u => { if (!list.includes(u)) list.push(u); });
+    return list;
+  }
+
+  function applyAppFontFromSettings() {
+    const pref = (State.settings && State.settings.FontStyle) || 'ShonarBangla';
+    const customUrl = State.settings && State.settings.ShonarbFontUrl ? safeUrl(State.settings.ShonarbFontUrl) : '';
+    let styleEl = document.getElementById('dynamicShonarbStyle');
+    if (customUrl) {
+      if (!styleEl) {
+        styleEl = document.createElement('style');
+        styleEl.id = 'dynamicShonarbStyle';
+        document.head.appendChild(styleEl);
+      }
+      styleEl.textContent = `@font-face { font-family: 'ShonarBanglaCustom'; src: url('${customUrl}') format('truetype'); font-weight: 400 700; font-display: swap; }`;
+    }
+    let stack = "'ShonarBanglaCustom', 'Inter', 'Hind Siliguri', system-ui, sans-serif";
+    if (pref === 'HindSiliguri') stack = "'Hind Siliguri', 'Inter', system-ui, sans-serif";
+    else if (pref === 'Inter') stack = "'Inter', 'Hind Siliguri', system-ui, sans-serif";
+    document.documentElement.style.setProperty('--app-font', stack);
+  }
+
+  const ActivityBridge = {
+    list: [],
+    loaded: false,
+    async load(force = false) {
+      if (this.loaded && !force && this.list.length) return this.list;
+      const res = await callBackendSilent('apiGetRecords', 'Activities', { financialYear: 'ALL' });
+      if (res && res.success && Array.isArray(res.data)) {
+        this.list = res.data.filter(r => !r.RecordStatus || String(r.RecordStatus).toLowerCase() === 'active');
+        this.loaded = true;
+        DatabaseSuggestions.mergeRecords('Activities', this.list);
+      }
+      return this.list;
+    }
+  };
 
   /* ==========================================================================
    * 2. UI UTILITIES (TOAST, LOADER, ESCAPE, CURRENCY, WORDS)
@@ -1346,14 +1501,15 @@
       { key: 'Amount', label: 'Amount (INR)', width: 68, isAmount: true }
     ],
     DailyExpense: [
-      { key: 'Date', label: 'Date', width: 54, isDate: true },
-      { key: 'VoucherNo', label: 'Voucher No', width: 64 },
-      { key: 'Category', label: 'Expense Head', width: 80 },
+      { key: 'Date', label: 'Date', width: 52, isDate: true },
+      { key: 'VoucherNo', label: 'Voucher No', width: 60 },
+      { key: 'ExpenseType', label: 'Expense Type', width: 70 },
+      { key: 'Category', label: 'Expense Head', width: 74 },
       { key: 'Payee', label: 'Payee Name', width: '*' },
       { key: 'Description', label: 'Description', width: '*' },
-      { key: 'Remarks', label: 'Remarks', width: 72 },
-      { key: 'PaymentMethod', label: 'Mode', width: 50 },
-      { key: 'Amount', label: 'Amount (INR)', width: 64, isAmount: true }
+      { key: 'Remarks', label: 'Remarks', width: 66 },
+      { key: 'PaymentMethod', label: 'Mode', width: 46 },
+      { key: 'Amount', label: 'Amount (INR)', width: 62, isAmount: true }
     ],
     Monthly: [
       { key: 'Date', label: 'Date', width: 56, isDate: true },
@@ -1374,13 +1530,14 @@
       { key: 'surplus', label: 'Surplus / Deficit', width: '*', isAmount: true }
     ],
     Activity: [
-      { key: 'Date', label: 'Event Date', width: 56, isDate: true },
+      { key: 'Date', label: 'Start Date', width: 54, isDate: true },
+      { key: 'EndDate', label: 'End Date', width: 54, isDate: true },
       { key: 'ActivityName', label: 'Activity Name', width: '*' },
-      { key: 'Venue', label: 'Venue', width: 85 },
-      { key: 'Coordinator', label: 'Coordinator', width: 85 },
-      { key: 'BudgetAmount', label: 'Budget', width: 64, isAmount: true },
+      { key: 'Venue', label: 'Venue', width: 80 },
+      { key: 'Coordinator', label: 'Coordinator', width: 80 },
+      { key: 'BudgetAmount', label: 'Budget', width: 60, isAmount: true },
       { key: 'Description', label: 'Description', width: '*' },
-      { key: 'Amount', label: 'Actual Spent', width: 68, isAmount: true }
+      { key: 'Amount', label: 'Actual Spent', width: 64, isAmount: true }
     ],
     CashBank: [
       { key: 'Date', label: 'Date', width: 56, isDate: true },
@@ -2467,9 +2624,77 @@
     const partner = cleanDuplicateDual(partnerText);
     if (!partner || partner.toLowerCase() === raw.toLowerCase()) return raw;
     if (isBengaliText(raw)) {
-      return `${partner.toUpperCase()} (${raw})`;
+      return `${partner} (${raw})`;
     }
-    return `${raw.toUpperCase()} (${partner})`;
+    return `${raw} (${partner})`;
+  }
+
+  function getLocalMappedVariants(text, isBn, isName = false) {
+    const clean = String(text || '').trim();
+    if (!clean) return [];
+    const out = [];
+    const seen = new Set();
+    const push = v => {
+      const s = String(v || '').trim();
+      if (!s || s.toLowerCase() === clean.toLowerCase() || seen.has(s.toLowerCase())) return;
+      seen.add(s.toLowerCase());
+      out.push(s);
+    };
+
+    const cust = CustomDict.lookup(clean);
+    if (cust) push(cust);
+
+    if (isBn) {
+      const base = localBnToEn(clean);
+      if (base) push(base);
+      // Generate realistic Bengali -> English phonetic spelling variants (e.g., Badal Sarkar / Badol Sarkar / Badal Sarker)
+      const bnVariants = [];
+      if (base) {
+        bnVariants.push(base.replace(/ar\b/gi, 'er'));
+        bnVariants.push(base.replace(/al\b/gi, 'ol'));
+        bnVariants.push(base.replace(/an\b/gi, 'on'));
+        bnVariants.push(base.replace(/sh/gi, 's'));
+        bnVariants.push(base.replace(/aa/gi, 'a'));
+        bnVariants.push(base.replace(/ee/gi, 'i'));
+        bnVariants.push(base.replace(/oo/gi, 'u'));
+        bnVariants.push(base.replace(/bh/gi, 'v'));
+        bnVariants.push(base.replace(/o([bcdfghjklmnpqrstvwxyz])\b/gi, 'a$1'));
+        bnVariants.push(base.replace(/a([lnr])\b/gi, 'o$1'));
+      }
+      // Also check reverse dictionary per-word matches for alternate spellings
+      const words = clean.normalize('NFC').split(/\s+/).filter(Boolean);
+      if (words.length > 0) {
+        const altWordLists = words.map(w => {
+          const matches = [];
+          Object.entries(FULL_EN_TO_BN_DICT).forEach(([enKey, bnVal]) => {
+            if (bnVal.normalize('NFC') === w) {
+              matches.push(enKey.replace(/\b\w/g, c => c.toUpperCase()));
+            }
+          });
+          if (!matches.length) matches.push(localBnToEn(w));
+          return [...new Set(matches)].slice(0, 3);
+        });
+        for (let k = 0; k < 3; k++) {
+          const combo = altWordLists.map(arr => arr[k] || arr[0] || '').join(' ').trim();
+          if (combo) push(combo);
+        }
+      }
+      bnVariants.forEach(push);
+    } else {
+      const primary = isName ? localNameEnToBn(clean) : localEnToBn(clean);
+      if (primary) push(primary);
+      const secondary = isName ? localEnToBn(clean) : localNameEnToBn(clean);
+      if (secondary) push(secondary);
+      const phoneticOnly = clean.split(/(\s+)/).map(tok => tok.trim() ? phoneticEnWordToBn(tok) : tok).join('');
+      if (phoneticOnly) push(phoneticOnly);
+      if (primary) {
+        push(primary.replace(/শ/g, 'স'));
+        push(primary.replace(/ণ/g, 'ন'));
+        push(primary.replace(/ী/g, 'ি'));
+        push(primary.replace(/ূ/g, 'ু'));
+      }
+    }
+    return out.slice(0, 5);
   }
 
   function isBengaliText(str) { return /[\u0980-\u09FF]/.test(str || ''); }
@@ -2678,11 +2903,9 @@
       dir === 'EN_BN'
         ? fetchGoogleInputToolsCandidates(clean)
         : Promise.resolve([]),
-      (isName && dir === 'EN_BN')
-        ? Promise.resolve(null)
-        : callBackend('apiTranslateText', { text: clean, direction: dir })
-            .then(r => (r && r.success && r.data) ? { text: r.data.translatedText, engine: r.data.engine || 'Adv API' } : null)
-            .catch(() => null)
+      callBackendSilent('apiTranslateText', { text: clean, direction: dir })
+        .then(r => (r && r.success && r.data) ? { text: r.data.translatedText, engine: r.data.engine || 'AppsScriptNative' } : null)
+        .catch(() => null)
     ];
 
     const [gtxText, inputToolsArr, advRes] = await Promise.all(tasks);
@@ -3003,16 +3226,24 @@
           toast('Manual correction saved to your custom dictionary!', 'success');
         });
 
-        panel.querySelector('[data-role="copy"]').addEventListener('click', () => {
+        panel.querySelector('[data-role="copy"]').addEventListener('click', async () => {
           const val = panel.querySelector('[data-role="transEdit"]').value;
           if (!val) return;
-          const temp = document.createElement('textarea');
-          temp.value = val;
-          document.body.appendChild(temp);
-          temp.select();
-          document.execCommand('copy');
-          temp.remove();
-          toast('Copied translated text', 'success');
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              await navigator.clipboard.writeText(val);
+            } else {
+              const temp = document.createElement('textarea');
+              temp.value = val;
+              document.body.appendChild(temp);
+              temp.select();
+              document.execCommand('copy');
+              temp.remove();
+            }
+            toast('Copied translated text', 'success');
+          } catch {
+            toast('Copy failed', 'error');
+          }
         });
 
         panel.querySelector('[data-role="apply"]').addEventListener('click', () => {
@@ -3040,10 +3271,20 @@
    * ========================================================================== */
   const VectorPDF = {
     fontLoaded: false,
+    activePdfFont: 'ShonarBangla',
     async ensureFont() {
-      if (this.fontLoaded && window.pdfMake?.vfs?.['HindSiliguri-Regular.ttf']) return true;
       if (!window.pdfMake) { toast('pdfMake library not loaded.', 'error'); return false; }
+      const pref = (State.settings && State.settings.FontStyle) || 'ShonarBangla';
+      if (this.fontLoaded && pref === 'ShonarBangla' && window.pdfMake?.vfs?.['Shonarb.ttf']) {
+        this.activePdfFont = 'ShonarBangla';
+        return true;
+      }
+      if (this.fontLoaded && pref !== 'ShonarBangla' && window.pdfMake?.vfs?.['HindSiliguri-Regular.ttf']) {
+        this.activePdfFont = 'HindSiliguri';
+        return true;
+      }
       window.pdfMake.vfs = window.pdfMake.vfs || {};
+      window.pdfMake.fonts = window.pdfMake.fonts || {};
       const toB64 = buf => {
         let bin = ''; const bytes = new Uint8Array(buf); const chunk = 0x8000;
         for (let i = 0; i < bytes.length; i += chunk) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
@@ -3051,20 +3292,49 @@
       };
       try {
         showLoader(true);
-        const [reg, bold] = await Promise.all([
-          fetch('https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/hindsiliguri/HindSiliguri-Regular.ttf').then(r => r.arrayBuffer()),
-          fetch('https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/hindsiliguri/HindSiliguri-Bold.ttf').then(r => r.arrayBuffer())
-        ]);
-        window.pdfMake.vfs['HindSiliguri-Regular.ttf'] = toB64(reg);
-        window.pdfMake.vfs['HindSiliguri-Bold.ttf'] = toB64(bold);
-        window.pdfMake.fonts = {
-          HindSiliguri: {
-            normal: 'HindSiliguri-Regular.ttf',
-            bold: 'HindSiliguri-Bold.ttf',
-            italics: 'HindSiliguri-Regular.ttf',
-            bolditalics: 'HindSiliguri-Bold.ttf'
+        let shonarLoaded = Boolean(window.pdfMake.vfs['Shonarb.ttf']);
+        if (!shonarLoaded && pref === 'ShonarBangla') {
+          for (const url of getShonarbFontCandidates()) {
+            try {
+              const r = await fetch(url);
+              if (r.ok) {
+                const buf = await r.arrayBuffer();
+                if (buf && buf.byteLength > 10000) {
+                  window.pdfMake.vfs['Shonarb.ttf'] = toB64(buf);
+                  window.pdfMake.fonts.ShonarBangla = {
+                    normal: 'Shonarb.ttf',
+                    bold: 'Shonarb.ttf',
+                    italics: 'Shonarb.ttf',
+                    bolditalics: 'Shonarb.ttf'
+                  };
+                  shonarLoaded = true;
+                  break;
+                }
+              }
+            } catch {}
           }
+        }
+        if (shonarLoaded && pref === 'ShonarBangla') {
+          this.activePdfFont = 'ShonarBangla';
+          this.fontLoaded = true;
+          return true;
+        }
+        // Fallback or explicit Hind Siliguri
+        if (!window.pdfMake.vfs['HindSiliguri-Regular.ttf']) {
+          const [reg, bold] = await Promise.all([
+            fetch('https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/hindsiliguri/HindSiliguri-Regular.ttf').then(r => r.arrayBuffer()),
+            fetch('https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/hindsiliguri/HindSiliguri-Bold.ttf').then(r => r.arrayBuffer())
+          ]);
+          window.pdfMake.vfs['HindSiliguri-Regular.ttf'] = toB64(reg);
+          window.pdfMake.vfs['HindSiliguri-Bold.ttf'] = toB64(bold);
+        }
+        window.pdfMake.fonts.HindSiliguri = {
+          normal: 'HindSiliguri-Regular.ttf',
+          bold: 'HindSiliguri-Bold.ttf',
+          italics: 'HindSiliguri-Regular.ttf',
+          bolditalics: 'HindSiliguri-Bold.ttf'
         };
+        this.activePdfFont = 'HindSiliguri';
         this.fontLoaded = true;
         return true;
       } catch (e) {
@@ -3092,7 +3362,7 @@
 
     async buildAndDownload(docDef, fileName) {
       const hasBn = await this.ensureFont();
-      if (hasBn) docDef.defaultStyle = Object.assign({ font: 'HindSiliguri', fontSize: 10 }, docDef.defaultStyle || {});
+      if (hasBn) docDef.defaultStyle = Object.assign({ font: this.activePdfFont || 'ShonarBangla', fontSize: 10 }, docDef.defaultStyle || {});
       pdfMake.createPdf(docDef).getBlob(blob => {
         this.downloadBlob(blob, fileName);
         toast('Vector OCR Text PDF downloaded: ' + fileName, 'success');
@@ -3263,6 +3533,7 @@
               widths: [145, '*'],
               body: [
                 [{ text: 'Paid To (Payee) / প্রাপকের নাম', bold: true, fillColor: '#fef2f2' }, { text: rec.PayeeName || '-', bold: true }],
+                [{ text: 'Expense Type / ব্যয়ের ধরন', bold: true, fillColor: '#f1f5f9' }, { text: getExpenseTypeFromRecord(rec) || '-' }],
                 [{ text: 'Expense Head / ব্যয়ের খাত', bold: true, fillColor: '#f1f5f9' }, { text: rec.Category || '-' }],
                 [{ text: 'Particulars / বিবরণ', bold: true, fillColor: '#f1f5f9' }, { text: rec.Description || '-' }],
                 [{ text: 'Payment Mode & Ref / UTR', bold: true, fillColor: '#f1f5f9' }, { text: `${rec.PaymentMethod || 'Cash'}  |  Ref: ${rec.ReferenceNumber || '-'}` }],
@@ -3476,7 +3747,108 @@
           }
         ]
       };
+      if (reportData.reportType === 'Activity') {
+        const photoSections = [];
+        for (const r of rows) {
+          const urls = parseAttachmentUrls(r.AttachmentURL || r.DocumentURL);
+          if (!urls.length) continue;
+          const loadedImgs = [];
+          for (const u of urls) {
+            const dUrl = await MemberLogBridge.urlToDataUrl(u);
+            if (dUrl) loadedImgs.push(dUrl);
+          }
+          if (loadedImgs.length) {
+            photoSections.push({
+              text: `${r.ActivityName || 'Activity'} (${formatActivityDateDisplay(r)})`,
+              bold: true, fontSize: 9.5, color: '#1e3a5f', margin: [0, 8, 0, 4]
+            });
+            for (let p = 0; p < loadedImgs.length; p += 3) {
+              const cols = loadedImgs.slice(p, p + 3).map(imgData => ({
+                image: imgData, fit: [245, 165], alignment: 'center', margin: [2, 2, 2, 4]
+              }));
+              while (cols.length < 3) cols.push({ text: '' });
+              photoSections.push({ columns: cols, columnGap: 8 });
+            }
+          }
+        }
+        if (photoSections.length) {
+          docDef.content.push(
+            { text: 'ACTIVITY PHOTO GALLERY / কার্যক্রম ছবির গ্যালারি', fontSize: 11, bold: true, color: '#1e3a5f', pageBreak: 'before', margin: [0, 0, 0, 6] },
+            ...photoSections
+          );
+        }
+      }
       await this.buildAndDownload(docDef, `${reportData.title.replace(/\s+/g, '_')}.pdf`);
+    },
+
+    // 5B. Activity Record Vector PDF WITH Embedded Photos
+    async generateActivityPDF(rec) {
+      showLoader(true);
+      try {
+        const [sRes, sigs] = await Promise.all([
+          callBackendSilent('apiGetSettings'),
+          MemberLogBridge.getSignatureImages()
+        ]);
+        const club = sRes && sRes.success ? sRes.data : (State.settings || {});
+        const urls = parseAttachmentUrls(rec.AttachmentURL || rec.DocumentURL);
+        const loadedImgs = [];
+        for (const u of urls) {
+          const dUrl = await MemberLogBridge.urlToDataUrl(u);
+          if (dUrl) loadedImgs.push(dUrl);
+        }
+
+        const photoBlocks = [];
+        if (loadedImgs.length) {
+          photoBlocks.push({
+            text: `ACTIVITY PHOTOGRAPHS / কার্যক্রমের ছবি (${loadedImgs.length})`,
+            fontSize: 10.5, bold: true, color: '#1e3a5f', margin: [0, 12, 0, 6]
+          });
+          for (let i = 0; i < loadedImgs.length; i += 2) {
+            const pair = loadedImgs.slice(i, i + 2).map((imgData, idx) => ({
+              stack: [
+                { image: imgData, fit: [245, 175], alignment: 'center' },
+                { text: `Photo ${i + idx + 1}`, fontSize: 8, color: '#475569', alignment: 'center', margin: [0, 3, 0, 0] }
+              ],
+              margin: [2, 2, 2, 6]
+            }));
+            if (pair.length === 1) pair.push({ text: '' });
+            photoBlocks.push({ columns: pair, columnGap: 12, unbreakable: true });
+          }
+        }
+
+        const docDef = {
+          pageSize: 'A4',
+          pageOrientation: 'portrait',
+          pageMargins: [28, 24, 28, 96],
+          footer: this.buildReportPageFooter(club, `ACTIVITY REPORT — ${rec.ActivityName || ''}`, sigs, 28),
+          content: [
+            ...this.clubHeader(club, 'ACTIVITY / EVENT REPORT / কার্যক্রম প্রতিবেদন', `Financial Year: ${rec.FinancialYear || getFYFromDate(rec.Date)}  |  Date: ${formatActivityDateDisplay(rec)}`, 539),
+            {
+              table: {
+                widths: [140, '*'],
+                body: [
+                  [{ text: 'Activity / Event Name', bold: true, fillColor: '#eff6ff', color: '#1e3a5f' }, { text: rec.ActivityName || '-', bold: true }],
+                  [{ text: 'Date / Date Range', bold: true, fillColor: '#f8fafc' }, { text: formatActivityDateDisplay(rec) }],
+                  [{ text: 'Category / Type', bold: true, fillColor: '#f8fafc' }, { text: rec.Category || '-' }],
+                  [{ text: 'Venue / স্থান', bold: true, fillColor: '#f8fafc' }, { text: rec.Venue || '-' }],
+                  [{ text: 'Coordinator / সমন্বয়কারী', bold: true, fillColor: '#f8fafc' }, { text: rec.Coordinator || '-' }],
+                  [{ text: 'Participants Count', bold: true, fillColor: '#f8fafc' }, { text: String(rec.ParticipantsCount || '-') }],
+                  [{ text: 'Budget vs Actual Spent', bold: true, fillColor: '#f8fafc' }, { text: `Budget: ${fmtPlainMoney(rec.BudgetAmount || 0)}   |   Actual Spent: ${fmtPlainMoney(rec.Amount || 0)} (${rec.PaymentMethod || 'Cash'})`, bold: true }],
+                  [{ text: 'Description / বিবরণ', bold: true, fillColor: '#f8fafc' }, { text: rec.Description || '-' }],
+                  [{ text: 'Remarks / মন্তব্য', bold: true, fillColor: '#f8fafc' }, { text: rec.Remarks || '-' }]
+                ]
+              },
+              layout: 'lightHorizontalLines',
+              fontSize: 9.5
+            },
+            ...photoBlocks
+          ]
+        };
+        const safeName = String(rec.ActivityName || rec.TransactionID || 'Activity').replace(/[^a-zA-Z0-9\u0980-\u09FF_-]/g, '_').slice(0, 40);
+        await this.buildAndDownload(docDef, `Activity_${safeName}_${rec.Date || todayISO()}.pdf`);
+      } finally {
+        showLoader(false);
+      }
     },
 
     // 6. COMPLETE AUDIT REPORT (A4 Landscape, Strictly Black & Blue):
@@ -3948,6 +4320,7 @@
         { name: 'Category', label: 'Income / Donation Head', type: 'select', options: ['General Donation', 'Puja & Festival', 'Sports Tournament', 'Social Welfare', 'Building & Ground', 'Medical Camp'] },
         { name: 'Amount', label: 'Amount (INR)', type: 'number', required: true },
         { name: 'PaymentMethod', label: 'Payment Method', type: 'select', options: PAYMENT_METHODS },
+        { name: 'LinkedActivity', label: 'Linked Activity / Event (Optional)', type: 'activity_select' },
         { name: 'ReceiptNo', label: 'Receipt Number', type: 'text' },
         { name: 'ReferenceNumber', label: 'Ref / UTR / Cheque No', type: 'text' },
         { name: 'Description', label: 'Description', type: 'textarea', required: true, bilingual: true }
@@ -3979,6 +4352,7 @@
         { name: 'Category', label: 'Income Head', type: 'select', options: ['Bank Interest', 'Hall Rent', 'Scrap Sale', 'Tournament Entry', 'Grant', 'Misc'] },
         { name: 'Amount', label: 'Amount (INR)', type: 'number', required: true },
         { name: 'PaymentMethod', label: 'Payment Method', type: 'select', options: PAYMENT_METHODS },
+        { name: 'LinkedActivity', label: 'Linked Activity / Event (Optional)', type: 'activity_select' },
         { name: 'ReferenceNumber', label: 'Reference No', type: 'text' },
         { name: 'Description', label: 'Description', type: 'textarea', required: true, bilingual: true },
         { name: 'Remarks', label: 'Remarks', type: 'textarea', bilingual: true }
@@ -3986,11 +4360,13 @@
     },
     Expenses: {
       title: 'Expenses Register / ব্যয় নিবন্ধন', hasUpload: true, pdfType: 'voucher',
-      columns: ['Date', 'VoucherNo', 'PayeeName', 'Category', 'PaymentMethod', 'Amount', 'RecordStatus'],
+      columns: ['Date', 'VoucherNo', 'PayeeName', 'ExpenseType', 'Category', 'PaymentMethod', 'Amount', 'RecordStatus'],
       fields: [
         { name: 'Date', label: 'Date', type: 'date', required: true },
         { name: 'PayeeName', label: 'Payee Name', type: 'text', required: true, bilingual: true },
+        { name: 'ExpenseType', label: 'Expense Type / ব্যয়ের ধরন', type: 'select', options: ['Social (সামাজিক)', 'Cultural (সাংস্কৃতিক)', 'Sports (ক্রীড়া)', 'Puja & Religious (পূজা ও ধর্মীয়)', 'Educational (শিক্ষামূলক)', 'Health & Medical (স্বাস্থ্য ও চিকিৎসা)', 'Administrative & Maintenance (প্রশাসনিক ও রক্ষণাবেক্ষণ)', 'Charity & Relief (দাতব্য ও ত্রাণ)', 'Other (অন্যান্য)'] },
         { name: 'Category', label: 'Expense Head', type: 'select', options: ['Sports Equipment', 'Electricity & Utility', 'Maintenance', 'Event Expense', 'Printing & Stationery', 'Honorarium', 'Audit & Legal', 'Refreshment', 'Other'] },
+        { name: 'LinkedActivity', label: 'Linked Activity / Event (Optional)', type: 'activity_select' },
         { name: 'VoucherNo', label: 'Voucher No', type: 'text' },
         { name: 'BillNo', label: 'Bill / Invoice No', type: 'text' },
         { name: 'Amount', label: 'Amount (INR)', type: 'number', required: true },
@@ -4002,19 +4378,20 @@
       ]
     },
     Activities: {
-      title: 'Activity Register / কার্যক্রম ও ইভেন্ট', hasUpload: true,
-      columns: ['Date', 'ActivityName', 'Venue', 'Coordinator', 'BudgetAmount', 'Amount', 'RecordStatus'],
+      title: 'Activity Register / কার্যক্রম ও ইভেন্ট', hasUpload: true, multiPhoto: true, pdfType: 'activity',
+      columns: ['Date', 'ActivityName', 'Category', 'Venue', 'Coordinator', 'BudgetAmount', 'Amount', 'RecordStatus'],
       fields: [
-        { name: 'Date', label: 'Event Date', type: 'date', required: true },
+        { name: 'Date', label: 'Event / Start Date', type: 'date', required: true },
+        { name: 'EndDate', label: 'End Date (Optional — Date Range)', type: 'date' },
         { name: 'ActivityName', label: 'Activity / Event Name', type: 'text', required: true, bilingual: true },
-        { name: 'Category', label: 'Type', type: 'select', options: ['Sports Tournament', 'Social Welfare', 'Cultural', 'Health Camp', 'Education', 'Other'] },
+        { name: 'Category', label: 'Type', type: 'select', options: ['Social (সামাজিক)', 'Cultural (সাংস্কৃতিক)', 'Sports Tournament (ক্রীড়া)', 'Social Welfare (সমাজকল্যাণ)', 'Health Camp (স্বাস্থ্য শিবির)', 'Education (শিক্ষা)', 'Other (অন্যান্য)'] },
         { name: 'Venue', label: 'Venue', type: 'text', bilingual: true },
         { name: 'Coordinator', label: 'Coordinator', type: 'text', bilingual: true },
         { name: 'ParticipantsCount', label: 'Participants Count', type: 'number' },
         { name: 'BudgetAmount', label: 'Budget Amount', type: 'number' },
         { name: 'Amount', label: 'Actual Spent (INR)', type: 'number', required: true },
         { name: 'PaymentMethod', label: 'Payment Method', type: 'select', options: PAYMENT_METHODS },
-        { name: 'Description', label: 'Description', type: 'textarea', required: true, bilingual: true },
+        { name: 'Description', label: 'Description (Translation Optional)', type: 'textarea', required: true, bilingual: true, optionalTranslation: true },
         { name: 'Remarks', label: 'Remarks', type: 'textarea', bilingual: true }
       ]
     },
@@ -4147,6 +4524,11 @@
     DEFAULT_DONATION_CATS: [
       'General Donation', 'Puja & Festival', 'Sports Tournament', 'Social Welfare', 'Building & Ground', 'Medical Camp'
     ],
+    DEFAULT_EXPENSE_TYPES: [
+      'Social (সামাজিক)', 'Cultural (সাংস্কৃতিক)', 'Sports (ক্রীড়া)', 'Puja & Religious (পূজা ও ধর্মীয়)',
+      'Educational (শিক্ষামূলক)', 'Health & Medical (স্বাস্থ্য ও চিকিৎসা)',
+      'Administrative & Maintenance (প্রশাসনিক ও রক্ষণাবেক্ষণ)', 'Charity & Relief (দাতব্য ও ত্রাণ)', 'Other (অন্যান্য)'
+    ],
 
     loadLocal() {
       try {
@@ -4155,10 +4537,11 @@
         return {
           income: Array.isArray(p.income) ? p.income : [],
           expense: Array.isArray(p.expense) ? p.expense : [],
-          donation: Array.isArray(p.donation) ? p.donation : []
+          donation: Array.isArray(p.donation) ? p.donation : [],
+          expenseType: Array.isArray(p.expenseType) ? p.expenseType : []
         };
       } catch {
-        return { income: [], expense: [], donation: [] };
+        return { income: [], expense: [], donation: [], expenseType: [] };
       }
     },
 
@@ -4185,6 +4568,7 @@
       cur.income = mergeList(cur.income, settingsObj.CustomIncomeHeads);
       cur.expense = mergeList(cur.expense, settingsObj.CustomExpenseHeads);
       cur.donation = mergeList(cur.donation, settingsObj.CustomDonationHeads);
+      cur.expenseType = mergeList(cur.expenseType, settingsObj.CustomExpenseTypes);
       this.saveLocal(cur);
     },
 
@@ -4193,7 +4577,8 @@
       const payload = {
         CustomIncomeHeads: JSON.stringify(cur.income),
         CustomExpenseHeads: JSON.stringify(cur.expense),
-        CustomDonationHeads: JSON.stringify(cur.donation)
+        CustomDonationHeads: JSON.stringify(cur.donation),
+        CustomExpenseTypes: JSON.stringify(cur.expenseType)
       };
       State.settings = Object.assign({}, State.settings, payload);
       try {
@@ -4205,6 +4590,7 @@
       const cur = this.loadLocal();
       const defaults = type === 'income' ? this.DEFAULT_INCOME_HEADS
                      : type === 'expense' ? this.DEFAULT_EXPENSE_HEADS
+                     : type === 'expenseType' ? this.DEFAULT_EXPENSE_TYPES
                      : this.DEFAULT_DONATION_CATS;
       const custom = cur[type] || [];
       const seen = new Set();
@@ -4251,6 +4637,7 @@
     },
 
     getHeadTypeForField(mod, fieldName) {
+      if (mod === 'Expenses' && fieldName === 'ExpenseType') return 'expenseType';
       if (fieldName !== 'Category') return null;
       if (mod === 'OtherIncome') return 'income';
       if (mod === 'Expenses') return 'expense';
@@ -4262,7 +4649,8 @@
       const titleMap = {
         income: 'Add Custom Income Head / নতুন আয়ের খাত যোগ করুন',
         expense: 'Add Custom Expense Head / নতুন ব্যয়ের খাত যোগ করুন',
-        donation: 'Add Custom Donation Category / নতুন অনুদানের বিভাগ যোগ করুন'
+        donation: 'Add Custom Donation Category / নতুন অনুদানের বিভাগ যোগ করুন',
+        expenseType: 'Add Custom Expense Type / নতুন ব্যয়ের ধরন যোগ করুন'
       };
       const wrap = document.createElement('div');
       wrap.className = 'uc-confirm-backdrop';
@@ -4286,6 +4674,7 @@
       document.body.appendChild(wrap);
       BilingualEngine.attachAll(wrap);
       UniversalClear.enhance(wrap);
+      DatabaseSuggestions.attachToForm(wrap, null);
       const inp = wrap.querySelector('#quickHeadInput');
       setTimeout(() => inp && inp.focus(), 20);
 
@@ -4396,8 +4785,8 @@
       ]);
 
       formEl.querySelectorAll('input, textarea').forEach(el => {
-        const fname = el.name;
-        if (!fname || skipNames.has(fname)) return;
+        const fname = el.name || el.id || '';
+        if ((!fname && el.dataset.bilingual !== 'true') || skipNames.has(fname)) return;
         if (el.type === 'hidden' || el.type === 'file' || el.type === 'date' || el.type === 'number') return;
         // Skip auto-generated receipt/voucher fields in Add mode so sequence stays clean
         if (el.dataset.autoRef === '1') return;
@@ -4410,48 +4799,105 @@
         const anchorHost = el.closest('.uc-field-wrap') || group;
         anchorHost.appendChild(drop);
 
+        if (el.dataset.dbSugAttached === '1') return;
+        el.dataset.dbSugAttached = '1';
         const isAddr = isAddressField(el);
         const isBi = el.dataset.bilingual === 'true';
         const isName = isNameField(el);
         let mapResults = [];
         let mapLoading = false;
+        let mappedResults = [];
         let apiSugResults = [];
+        let transSugResults = [];
         let apiSugLoading = false;
         let asyncTimer = null;
         let lastAsyncQuery = '';
 
         const renderDrop = () => {
           const curVal = el.value.trim();
-          const dbMatches = mod ? this.getValues(mod, fname, el.value) : [];
+          const dbMatches = (mod && fname) ? this.getValues(mod, fname, el.value) : [];
           const filteredDb = (dbMatches.length === 1 && dbMatches[0].toLowerCase() === curVal.toLowerCase()) ? [] : dbMatches;
 
           const showMap = isAddr && curVal.length >= 3 && (mapLoading || mapResults.length > 0);
-          const showApi = isBi && curVal.length >= 2 && !isAlreadyDual(curVal) && (apiSugLoading || apiSugResults.length > 0);
+          const canSuggestBi = isBi && curVal.length >= 2 && !isAlreadyDual(curVal);
+          const showMapped = canSuggestBi && mappedResults.length > 0;
+          const showApi = canSuggestBi && (apiSugLoading || apiSugResults.length > 0);
+          const showTrans = canSuggestBi && (apiSugLoading || transSugResults.length > 0);
 
-          if (!filteredDb.length && !showMap && !showApi) {
+          if (!filteredDb.length && !showMap && !showMapped && !showApi && !showTrans) {
             drop.classList.add('hidden');
             return;
           }
 
           let html = '';
 
-          // Section 1: Past Reference (Saved DB)
+          // Section 1: Previous Record Suggestions (Saved DB)
           if (filteredDb.length) {
             html += `
               <div class="db-sug-header">
-                <span>পূর্বের সেভ করা তথ্য (নতুন এন্ট্রি হিসেবে বসবে)</span>
+                <span>Previous Record Suggestions / পূর্বের সেভ করা তথ্য</span>
                 <span>${filteredDb.length}</span>
               </div>
               ${filteredDb.map((m, idx) => `
                 <div class="db-sug-item" data-kind="db" data-idx="${idx}">
                   <span class="db-sug-text">${esc(m)}</span>
-                  <span class="db-sug-badge">Saved DB</span>
+                  <span class="db-sug-badge">Previous Record</span>
                 </div>
               `).join('')}
             `;
           }
 
-          // Section 2: Live Map Location API Suggestions (Address / Venue / Location fields)
+          // Section 2: Mapped Suggestions (1..5)
+          if (showMapped) {
+            html += `
+              <div class="db-sug-header mapped-hdr">
+                <span>Mapped Suggestions (1–${mappedResults.length})</span>
+                <span>${mappedResults.length}</span>
+              </div>
+              ${mappedResults.map((sg, idx) => `
+                <div class="db-sug-item" data-kind="mapped" data-idx="${idx}">
+                  <span class="db-sug-text">${esc(sg.text)}<span class="db-sug-sub">Select &amp; Edit: ${esc(formatDualText(curVal, sg.text))}</span></span>
+                  <span class="db-sug-badge mapped-badge">Mapped ${idx + 1}</span>
+                </div>
+              `).join('')}
+            `;
+          }
+
+          // Section 3: API Suggestions (1..5)
+          if (showApi) {
+            html += `
+              <div class="db-sug-header api-hdr">
+                <span>API Suggestions (1–5)</span>
+                <span>${apiSugLoading ? '...' : apiSugResults.length}</span>
+              </div>
+              ${apiSugLoading && !apiSugResults.length ? '<div class="db-sug-loading">Loading API suggestions...</div>' : ''}
+              ${apiSugResults.map((sg, idx) => `
+                <div class="db-sug-item" data-kind="api" data-idx="${idx}">
+                  <span class="db-sug-text">${esc(sg.text)}<span class="db-sug-sub">Select &amp; Edit: ${esc(formatDualText(curVal, sg.text))}</span></span>
+                  <span class="db-sug-badge phonetic-badge">API ${idx + 1}</span>
+                </div>
+              `).join('')}
+            `;
+          }
+
+          // Section 4: Translation Suggestions (1..3 — AppsScriptNative + Google Translate)
+          if (showTrans) {
+            html += `
+              <div class="db-sug-header trans-hdr">
+                <span>Translation Suggestions (AppsScriptNative &amp; Direct EN↔BN)</span>
+                <span>${apiSugLoading ? '...' : transSugResults.length}</span>
+              </div>
+              ${apiSugLoading && !transSugResults.length ? '<div class="db-sug-loading">Translating via AppsScriptNative &amp; Google...</div>' : ''}
+              ${transSugResults.map((sg, idx) => `
+                <div class="db-sug-item" data-kind="trans" data-idx="${idx}">
+                  <span class="db-sug-text">${esc(sg.text)}<span class="db-sug-sub">Select &amp; Edit: ${esc(formatDualText(curVal, sg.text))}</span></span>
+                  <span class="db-sug-badge ${sg.badgeClass || 'google-badge'}">${esc(sg.label)}</span>
+                </div>
+              `).join('')}
+            `;
+          }
+
+          // Section 5: Live Map Location API Suggestions (Address / Venue / Location fields)
           if (showMap) {
             html += `
               <div class="db-sug-header map-hdr">
@@ -4463,23 +4909,6 @@
                 <div class="db-sug-item" data-kind="map" data-idx="${idx}">
                   <span class="db-sug-text">${esc(loc.text)}${loc.sub ? `<span class="db-sug-sub">${esc(loc.sub)}</span>` : ''}</span>
                   <span class="db-sug-badge map-badge">${esc(loc.tag)}</span>
-                </div>
-              `).join('')}
-            `;
-          }
-
-          // Section 3: Google Phonetic / Translation API Suggestions (Like Past Reference Dropdown)
-          if (showApi) {
-            html += `
-              <div class="db-sug-header api-hdr">
-                <span>🌐 ${isName ? 'বাংলা উচ্চারণ / Phonetic নাম সাজেশন (Google API)' : 'Google API বাংলা / EN সাজেশন'}</span>
-                <span>${apiSugLoading ? '...' : apiSugResults.length}</span>
-              </div>
-              ${apiSugLoading && !apiSugResults.length ? '<div class="db-sug-loading">Loading Google API suggestions...</div>' : ''}
-              ${apiSugResults.map((sg, idx) => `
-                <div class="db-sug-item" data-kind="api" data-idx="${idx}">
-                  <span class="db-sug-text">${esc(sg.text)}<span class="db-sug-sub">Save as: ${esc(formatDualText(curVal, sg.text))}</span></span>
-                  <span class="db-sug-badge ${sg.badgeClass}">${esc(sg.label)}</span>
                 </div>
               `).join('')}
             `;
@@ -4504,15 +4933,20 @@
                   el.dataset.dualLocked = '';
                   el.dispatchEvent(new Event('input', { bubbles: true }));
                 }
-              } else if (kind === 'api') {
-                const sg = apiSugResults[idx];
+              } else if (kind === 'mapped' || kind === 'api' || kind === 'trans') {
+                const pool = kind === 'mapped' ? mappedResults : (kind === 'api' ? apiSugResults : transSugResults);
+                const sg = pool[idx];
                 if (sg && curVal) {
+                  const combined = formatDualText(curVal, sg.text);
+                  el.value = combined;
                   el.dataset.dualPartner = sg.text;
                   el.dataset.dualLocked = '1';
-                  el.dataset.lockedSource = curVal;
+                  el.dataset.lockedSource = combined;
                   CustomDict.save(curVal, sg.text);
                   if (typeof el._updateLiveDual === 'function') el._updateLiveDual();
-                  toast('Selected: ' + formatDualText(curVal, sg.text), 'success');
+                  UniversalClear.syncButton(el);
+                  el.focus();
+                  toast('Selected (Editable): ' + combined, 'success');
                 }
               }
               drop.classList.add('hidden');
@@ -4525,25 +4959,17 @@
           if (curVal === lastAsyncQuery) { renderDrop(); return; }
           lastAsyncQuery = curVal;
 
-          // Instant local phonetic/mapping suggestion first (zero delay)
+          // Instant Mapped Suggestions (1..5) with zero delay
           if (isBi && curVal.length >= 2 && !isAlreadyDual(curVal)) {
             const isBn = isBengaliText(curVal);
-            const list = [];
-            const seen = new Set();
-            const addSug = (t, label, badgeClass) => {
-              const v = String(t || '').trim();
-              if (!v || seen.has(v.toLowerCase()) || v.toLowerCase() === curVal.toLowerCase()) return;
-              seen.add(v.toLowerCase());
-              list.push({ text: v, label, badgeClass });
-            };
-            const cust = CustomDict.lookup(curVal);
-            if (cust) addSug(cust, 'Saved Fix', '');
-            const loc = isBn ? localBnToEn(curVal) : (isName ? localNameEnToBn(curVal) : localEnToBn(curVal));
-            if (loc) addSug(loc, isName ? 'Pro Phonetic' : 'Pro EN↔BN', 'phonetic-badge');
-            apiSugResults = list;
+            mappedResults = getLocalMappedVariants(curVal, isBn, isName).map(t => ({ text: t }));
+            apiSugResults = [];
+            transSugResults = [];
             apiSugLoading = true;
           } else {
+            mappedResults = [];
             apiSugResults = [];
+            transSugResults = [];
             apiSugLoading = false;
           }
 
@@ -4569,39 +4995,90 @@
               }
             }
 
-            // Fetch Google Phonetic (InputTools) & Translate API suggestions for Bilingual fields
+            // Fetch API Suggestions (1..5) + Translation Suggestions (1..3, AppsScriptNative + Google Translate)
             if (isBi && curVal.length >= 2 && !isAlreadyDual(curVal)) {
               const isBn = isBengaliText(curVal);
-              const merged = [...apiSugResults];
-              const seen = new Set(merged.map(x => x.text.toLowerCase()));
-              const addSug = (t, label, badgeClass) => {
+              const dir = isBn ? 'BN_EN' : 'EN_BN';
+              const sl = isBn ? 'bn' : 'en', tl = isBn ? 'en' : 'bn';
+
+              const apiList = [];
+              const apiSeen = new Set();
+              const addApi = t => {
                 const v = String(t || '').trim();
-                if (!v || seen.has(v.toLowerCase()) || v.toLowerCase() === curVal.toLowerCase()) return;
-                seen.add(v.toLowerCase());
-                merged.push({ text: v, label, badgeClass });
+                if (!v || apiSeen.has(v.toLowerCase()) || v.toLowerCase() === curVal.toLowerCase()) return;
+                apiSeen.add(v.toLowerCase());
+                apiList.push({ text: v });
               };
+
+              const transList = [];
+              const transSeen = new Set();
+              const addTrans = (t, label, badgeClass) => {
+                const v = String(t || '').trim();
+                if (!v || transSeen.has(v.toLowerCase()) || v.toLowerCase() === curVal.toLowerCase()) return;
+                transSeen.add(v.toLowerCase());
+                transList.push({ text: v, label, badgeClass });
+              };
+
               try {
-                if (!isBn) {
-                  // Always fetch Google InputTools Phonetic candidates (crucial for accurate names like "UTPAL DAM" -> "উৎপল দাম")
-                  const phCands = await fetchGoogleInputToolsCandidates(curVal);
-                  phCands.forEach(c => addSug(c, 'Google Phonetic', 'phonetic-badge'));
+                const [phCands, gtxFull, nativeRes] = await Promise.all([
+                  !isBn ? fetchGoogleInputToolsCandidates(curVal) : Promise.resolve([]),
+                  fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sl}&tl=${tl}&dt=t&dt=rm&dt=bd&q=${encodeURIComponent(curVal)}`)
+                    .then(r => r.json())
+                    .catch(() => null),
+                  callBackendSilent('apiTranslateText', { text: curVal, direction: dir })
+                    .then(r => (r && r.success && r.data && r.data.translatedText) ? r.data : null)
+                    .catch(() => null)
+                ]);
+
+                // Populate API Suggestions (1..5)
+                if (!isBn && Array.isArray(phCands)) {
+                  phCands.forEach(addApi);
                 }
-                if (!isName || isBn) {
-                  // Fetch Google Translate GTX for non-name fields (or BN -> EN)
-                  const sl = isBn ? 'bn' : 'en', tl = isBn ? 'en' : 'bn';
-                  const r = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sl}&tl=${tl}&dt=t&q=${encodeURIComponent(curVal)}`);
-                  const j = await r.json();
-                  const gtx = Array.isArray(j) && Array.isArray(j[0]) ? j[0].map(p => p[0]).join('').trim() : '';
-                  if (gtx) addSug(gtx, 'Google Translate', 'google-badge');
+                if (isBn && Array.isArray(gtxFull)) {
+                  // Romanization/transliteration from Google Translate dt=rm (e.g., Badal Sarkar / Badol Sarkar)
+                  const segs = Array.isArray(gtxFull[0]) ? gtxFull[0] : [];
+                  segs.forEach(seg => {
+                    if (Array.isArray(seg) && typeof seg[3] === 'string' && seg[3].trim()) {
+                      const rm = seg[3].trim().replace(/\b\w/g, c => c.toUpperCase());
+                      addApi(rm);
+                    }
+                  });
+                  // Add subtle phonetic API variants if fewer than 3
+                  if (apiList.length) {
+                    const top = apiList[0].text;
+                    addApi(top.replace(/a([lnr])\b/gi, 'o$1'));
+                    addApi(top.replace(/o([lnr])\b/gi, 'a$1'));
+                    addApi(top.replace(/ar\b/gi, 'er'));
+                  }
+                }
+                // Populate Translation Suggestions (1..3): AppsScriptNative first!
+                if (nativeRes && nativeRes.translatedText) {
+                  addTrans(nativeRes.translatedText, nativeRes.engine || 'AppsScriptNative', 'native-badge');
+                }
+                if (Array.isArray(gtxFull)) {
+                  const mainTrans = Array.isArray(gtxFull[0])
+                    ? gtxFull[0].map(p => (Array.isArray(p) && typeof p[0] === 'string') ? p[0] : '').join('').trim()
+                    : '';
+                  if (mainTrans) addTrans(mainTrans, 'Translation 1', 'google-badge');
+                  // Extra dictionary/alternate translations from dt=bd
+                  if (Array.isArray(gtxFull[1])) {
+                    gtxFull[1].forEach(entry => {
+                      if (Array.isArray(entry) && Array.isArray(entry[1])) {
+                        entry[1].slice(0, 2).forEach(alt => addTrans(alt, 'Translation Alt', 'google-badge'));
+                      }
+                    });
+                  }
                 }
               } catch {}
+
               if (el.value.trim() === curVal) {
-                apiSugResults = merged.slice(0, 6);
+                apiSugResults = apiList.slice(0, 5);
+                transSugResults = transList.slice(0, 3);
                 apiSugLoading = false;
                 if (document.activeElement === el) renderDrop();
               }
             }
-          }, 300);
+          }, 280);
         };
 
         el.addEventListener('focus', triggerAsyncSuggestions);
@@ -4670,6 +5147,18 @@
   if ($('#sidebarCloseBtn')) $('#sidebarCloseBtn').addEventListener('click', closeSidebar);
   $('#modalCloseBtn').addEventListener('click', closeModal);
 
+  // Global outside-click / tap dismiss for ALL suggestion dropdowns & translation panels
+  document.addEventListener('mousedown', ev => {
+    if (!ev.target.closest('.db-sug-box') && !ev.target.closest('.uc-field-wrap') && !ev.target.closest('.form-group')) {
+      document.querySelectorAll('.db-sug-box:not(.hidden)').forEach(box => box.classList.add('hidden'));
+    } else {
+      const activeGroup = ev.target.closest('.form-group');
+      document.querySelectorAll('.db-sug-box:not(.hidden)').forEach(box => {
+        if (!activeGroup || !activeGroup.contains(box)) box.classList.add('hidden');
+      });
+    }
+  });
+
   document.querySelectorAll('.nav-item').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
@@ -4688,7 +5177,14 @@
       el.classList.toggle('hidden', State.user.Role !== 'Admin');
     });
     MemberLogBridge.load();
-    callBackend('apiGetSettings').then(r => { if (r && r.success && r.data) { State.settings = r.data; CustomHeadsManager.syncFromSettings(r.data); } });
+    ActivityBridge.load();
+    callBackend('apiGetSettings').then(r => {
+      if (r && r.success && r.data) {
+        State.settings = r.data;
+        CustomHeadsManager.syncFromSettings(r.data);
+        applyAppFontFromSettings();
+      }
+    });
     loadModule('Dashboard');
   }
 
@@ -5257,13 +5753,16 @@
             let v = r[c];
             if (ExcelTableEngine.MONEY_COLS.has(c)) return `<td class="text-right"><b>${fmtMoney(v)}</b></td>`;
             if (c === 'RecordStatus') return `<td><span class="badge badge-${String(v || 'active').toLowerCase()}">${esc(v)}</span></td>`;
-            if (c === 'DocumentURL' && v) return `<td><a href="${esc(v)}" target="_blank">View File</a></td>`;
+            if (c === 'DocumentURL' && safeUrl(v)) return `<td><a href="${esc(safeUrl(v))}" target="_blank" rel="noopener noreferrer">View File</a></td>`;
+            if (mod === 'Expenses' && c === 'ExpenseType') return `<td>${esc(getExpenseTypeFromRecord(r) || '-')}</td>`;
+            if (mod === 'Activities' && c === 'Date') return `<td>${esc(formatActivityDateDisplay(r))}</td>`;
             if (ExcelTableEngine.DATE_COLS.has(c)) return `<td>${esc(formatDisplayDate(v))}</td>`;
             return `<td>${esc(v)}</td>`;
           }).join('')}
           <td>
             ${def.pdfType === 'receipt' ? `<button class="btn btn-success btn-sm act-pdf-rcpt" data-id="${esc(r.TransactionID)}" title="Download Vector OCR Receipt PDF">Receipt PDF</button>` : ''}
             ${def.pdfType === 'voucher' ? `<button class="btn btn-purple btn-sm act-pdf-vch" data-id="${esc(r.TransactionID)}" title="Download Vector OCR Voucher PDF">Voucher PDF</button>` : ''}
+            ${def.pdfType === 'activity' ? `<button class="btn btn-purple btn-sm act-pdf-activity" data-id="${esc(r.TransactionID)}" title="Download Activity PDF with Photos">Activity PDF</button> <button class="btn btn-danger btn-sm act-post-exp" data-id="${esc(r.TransactionID)}" title="Add Expense for this Activity">+ Exp</button> <button class="btn btn-success btn-sm act-post-inc" data-id="${esc(r.TransactionID)}" title="Add Income for this Activity">+ Inc</button>` : ''}
             ${r.IsAutoSynced ? '<span style="font-size:11px;color:var(--muted);">Auto-Synced</span>' : `
               <button class="btn btn-outline btn-sm act-edit" data-id="${esc(r.TransactionID)}">Edit</button>
               <button class="btn btn-warning btn-sm act-rev" data-id="${esc(r.TransactionID)}">Reverse</button>
@@ -5301,6 +5800,38 @@
         const rec = State.records.find(x => x.TransactionID === b.dataset.id);
         if (rec) VectorPDF.generateVoucher(rec);
       }));
+      $('#crudTableBody').querySelectorAll('.act-pdf-activity').forEach(b => b.addEventListener('click', () => {
+        const rec = State.records.find(x => x.TransactionID === b.dataset.id);
+        if (rec) VectorPDF.generateActivityPDF(rec);
+      }));
+      $('#crudTableBody').querySelectorAll('.act-post-exp').forEach(b => b.addEventListener('click', () => {
+        const rec = State.records.find(x => x.TransactionID === b.dataset.id);
+        if (!rec) return;
+        openRecordForm('Expenses', null, {
+          Date: rec.Date || todayISO(),
+          PayeeName: rec.Coordinator || rec.ActivityName || '',
+          ExpenseType: rec.Category || 'Social (সামাজিক)',
+          Category: 'Event Expense',
+          LinkedActivity: `${rec.ActivityName} (${formatActivityDateDisplay(rec)})`,
+          Amount: rec.Amount || '',
+          PaymentMethod: rec.PaymentMethod || 'Cash',
+          Description: rec.Description || rec.ActivityName || '',
+          Remarks: `[Activity: ${rec.ActivityName}]`
+        });
+      }));
+      $('#crudTableBody').querySelectorAll('.act-post-inc').forEach(b => b.addEventListener('click', () => {
+        const rec = State.records.find(x => x.TransactionID === b.dataset.id);
+        if (!rec) return;
+        openRecordForm('OtherIncome', null, {
+          Date: rec.Date || todayISO(),
+          SourceName: rec.ActivityName || '',
+          Category: 'Tournament Entry',
+          LinkedActivity: `${rec.ActivityName} (${formatActivityDateDisplay(rec)})`,
+          PaymentMethod: rec.PaymentMethod || 'Cash',
+          Description: rec.Description || rec.ActivityName || '',
+          Remarks: `[Activity: ${rec.ActivityName}]`
+        });
+      }));
       $('#crudTableBody').querySelectorAll('.act-edit').forEach(b => b.addEventListener('click', () => {
         const rec = State.records.find(x => x.TransactionID === b.dataset.id);
         if (rec) openRecordForm(mod, rec);
@@ -5313,6 +5844,7 @@
 
     BilingualEngine.attachAll($('#mainContent'));
     UniversalClear.enhance($('#mainContent'));
+    DatabaseSuggestions.attachToForm($('#mainContent'), mod);
     if ($('#modSearch')) {
       $('#modSearch')._ucOnClear = () => {
         renderCrudModule(mod, {
@@ -5346,7 +5878,7 @@
     }));
   }
 
-  function openRecordForm(mod, existing) {
+  function openRecordForm(mod, existing, prefill = null) {
     const def = MODULE_DEFS[mod];
     const isFYLocked = FY_LOCKED_MODULES.includes(mod);
     const fyBounds = isFYLocked ? getFYDateBounds(existing && existing.FinancialYear ? existing.FinancialYear : '') : null;
@@ -5355,9 +5887,16 @@
       const autoRef = (!existing && AUTO_NUMBER_CONFIG[mod] && AUTO_NUMBER_CONFIG[mod][f.name])
         ? generateAutoRefNo(mod, f.name, initDateVal)
         : '';
-      const val = existing
+      let val = existing
         ? (existing[f.name] ?? '')
-        : (f.type === 'date' ? (isFYLocked && f.name === 'Date' ? fyBounds.defaultDate : todayISO()) : autoRef);
+        : ((prefill && prefill[f.name] !== undefined)
+            ? prefill[f.name]
+            : (f.type === 'date'
+                ? (f.name === 'EndDate' ? '' : (isFYLocked && f.name === 'Date' ? fyBounds.defaultDate : todayISO()))
+                : autoRef));
+      if (existing && mod === 'Activities' && f.name === 'EndDate' && !val) val = getActivityEndDate(existing);
+      if (existing && mod === 'Expenses' && f.name === 'ExpenseType' && !val) val = getExpenseTypeFromRecord(existing);
+      if (existing && f.name === 'LinkedActivity' && !val) val = getLinkedActivityFromRecord(existing);
       const biAttr = f.bilingual ? 'data-bilingual="true"' : '';
       const isPhone = f.name === 'DonorPhone' || f.name === 'MemberPhone';
       const isPan = f.name === 'DonorPAN';
@@ -5379,15 +5918,20 @@
 
       let inputHtml = '';
       const headType = CustomHeadsManager.getHeadTypeForField(mod, f.name);
-      if (f.type === 'select') {
+      if (f.type === 'activity_select') {
+        inputHtml = `<select name="${f.name}" class="form-control" data-activity-select="1" data-initial-val="${esc(val)}"><option value="">-- None / কোনো ইভেন্ট নয় --</option>${val ? `<option value="${esc(val)}" selected>${esc(val)}</option>` : ''}</select>`;
+      } else if (f.type === 'select') {
         const optsList = headType ? CustomHeadsManager.getHeads(headType).slice() : f.options.slice();
         if (val && !optsList.includes(val)) optsList.unshift(val);
         const selTag = `<select name="${f.name}" class="form-control" ${headType ? `data-head-type="${headType}"` : ''} ${f.required ? 'required' : ''}>${optsList.map(o => `<option value="${esc(o)}" ${val === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
         inputHtml = headType
-          ? `<div class="head-select-row">${selTag}<button type="button" class="head-quick-add-btn" data-add-head-type="${headType}" data-target-field="${f.name}" title="Add Custom ${headType === 'expense' ? 'Expense' : 'Income'} Head">+ Add</button></div>`
+          ? `<div class="head-select-row">${selTag}<button type="button" class="head-quick-add-btn" data-add-head-type="${headType}" data-target-field="${f.name}" title="Add Custom Item">+ Add</button></div>`
           : selTag;
       } else if (f.type === 'textarea') {
-        inputHtml = `<textarea name="${f.name}" class="form-control" ${biAttr} ${f.required ? 'required' : ''}>${esc(val)}</textarea>`;
+        const optToggle = f.optionalTranslation
+          ? `<label class="opt-trans-toggle"><input type="checkbox" id="optTrans_${f.name}" data-opt-trans-for="${f.name}" /> <span>Auto EN+BN Translate on Save (Optional / ঐচ্ছিক)</span></label>`
+          : '';
+        inputHtml = `${optToggle}<textarea name="${f.name}" class="form-control" ${biAttr} ${f.optionalTranslation ? 'data-optional-translation="true"' : ''} ${f.required ? 'required' : ''}>${esc(val)}</textarea>`;
       } else {
         inputHtml = `<input name="${f.name}" type="${isPhone ? 'tel' : f.type}" step="any" class="form-control" ${biAttr} ${extraAttrs} value="${esc(val)}" ${f.required ? 'required' : ''} />`;
       }
@@ -5403,20 +5947,38 @@
         </select>
       </div>` : '';
 
+    const isMultiPhoto = Boolean(def.multiPhoto);
+    const initAttUrls = existing ? parseAttachmentUrls(existing.AttachmentURL || existing.DocumentURL || '') : [];
+    const activitySyncHtml = (mod === 'Activities' && !existing) ? `
+      <div class="activity-sync-box">
+        <label class="sync-chk">
+          <input type="checkbox" id="actAutoPostExpense" checked />
+          <span>Auto-Add Actual Spent to Expenses Register / খরচের খাতায় স্বয়ংক্রিয়ভাবে যোগ করুন</span>
+        </label>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+          <label class="sync-chk">
+            <input type="checkbox" id="actAutoPostIncome" />
+            <span>Also Add Activity Income / Collection to Other Income Register:</span>
+          </label>
+          <input type="number" step="any" id="actIncomeAmount" class="form-control" style="width:160px;" placeholder="Income Amount (INR)" />
+        </div>
+      </div>` : '';
+
     const uploadHtml = def.hasUpload ? `
       <div class="form-group" style="margin-top:12px;padding:12px;background:#f8fafc;border:1.5px dashed #93c5fd;border-radius:8px;">
-        <label>Attachment: Upload File or Capture Photo with Camera (Auto Crop &amp; Rotate)</label>
+        <label>${isMultiPhoto ? 'Activity Photos (Multiple Photos Allowed — Included in Activity PDF)' : 'Attachment: Upload File or Capture Photo with Camera (Auto Crop &amp; Rotate)'}</label>
         <div class="att-actions-row">
-          <input id="driveFileInput" type="file" accept="image/*,application/pdf" class="form-control" style="flex:1;min-width:200px;" />
+          <input id="driveFileInput" type="file" accept="image/*,application/pdf" ${isMultiPhoto ? 'multiple' : ''} class="form-control" style="flex:1;min-width:200px;" />
           <input id="nativeCameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
           <button type="button" id="openCameraBtn" class="btn btn-primary btn-sm" style="white-space:nowrap;">📷 Take Photo (Camera)</button>
         </div>
-        <input type="hidden" name="${mod === 'Compliance12AB80G' ? 'DocumentURL' : 'AttachmentURL'}" id="uploadedUrlField" value="${esc(existing ? (existing.AttachmentURL || existing.DocumentURL || '') : '')}" />
+        <input type="hidden" name="${mod === 'Compliance12AB80G' ? 'DocumentURL' : 'AttachmentURL'}" id="uploadedUrlField" value="${esc(serializeAttachmentUrls(initAttUrls))}" />
+        ${isMultiPhoto ? '<div id="multiPhotoGallery" class="multi-photo-grid"></div>' : `
         <div id="attPreviewWrap" class="att-preview-wrap hidden">
           <img id="attPreviewImg" class="att-preview-thumb" src="" alt="Attachment Preview" />
           <button type="button" id="reCropAttBtn" class="btn btn-outline btn-sm">✂️ Crop / Rotate Again</button>
-        </div>
-        <small id="uploadStatus" style="color:var(--muted);margin-top:4px;">${existing && (existing.AttachmentURL || existing.DocumentURL) ? 'Attached: <a href="' + esc(existing.AttachmentURL || existing.DocumentURL) + '" target="_blank">View Existing File</a>' : 'Select an image/PDF or capture via Camera — images open in Crop & Rotate before upload.'}</small>
+        </div>`}
+        <small id="uploadStatus" style="color:var(--muted);margin-top:4px;">${initAttUrls.length ? `${initAttUrls.length} file(s) attached.` : (isMultiPhoto ? 'Select one or multiple photos, or capture sequentially via Camera.' : 'Select an image/PDF or capture via Camera — images open in Crop & Rotate before upload.')}</small>
       </div>` : '';
 
     const stickyBarHtml = !existing ? `
@@ -5436,6 +5998,7 @@
         ${stickyBarHtml}
         ${pickerHtml}
         <div class="form-grid">${fieldsHtml}</div>
+        ${activitySyncHtml}
         ${uploadHtml}
         <div class="uc-footer-split">
           <div class="uc-footer-group">
@@ -5469,6 +6032,26 @@
       });
     });
     DatabaseSuggestions.attachToForm($('#recordForm'), mod);
+    const actSel = $('#recordForm').querySelector('select[data-activity-select="1"]');
+    if (actSel) {
+      const initActVal = actSel.dataset.initialVal || '';
+      ActivityBridge.load().then(acts => {
+        if (!actSel) return;
+        const opts = ['<option value="">-- None / কোনো ইভেন্ট নয় --</option>'];
+        const seenActs = new Set();
+        acts.forEach(a => {
+          const label = `${a.ActivityName || 'Activity'} (${formatActivityDateDisplay(a)})`;
+          if (seenActs.has(label)) return;
+          seenActs.add(label);
+          opts.push(`<option value="${esc(label)}" ${initActVal === label ? 'selected' : ''}>${esc(label)}</option>`);
+        });
+        if (initActVal && !seenActs.has(initActVal)) {
+          opts.push(`<option value="${esc(initActVal)}" selected>${esc(initActVal)}</option>`);
+        }
+        actSel.innerHTML = opts.join('');
+        UniversalClear.syncButton(actSel);
+      });
+    }
     if (!existing) {
       UniversalClear.attachStickyToForm($('#recordForm'), mod);
     }
@@ -5556,22 +6139,57 @@
     if (def.hasUpload && $('#driveFileInput')) {
       let lastLocalImageDataUrl = '';
       let lastLocalImageName = 'attachment.jpg';
+      let multiPhotoItems = initAttUrls.map(u => ({ url: u, preview: u }));
+
+      const renderMultiPhotoGallery = () => {
+        const gal = $('#multiPhotoGallery');
+        if (!gal) return;
+        $('#uploadedUrlField').value = serializeAttachmentUrls(multiPhotoItems.map(x => x.url));
+        $('#uploadStatus').textContent = multiPhotoItems.length
+          ? `${multiPhotoItems.length} photo(s) ready — all will appear in Activity PDF.`
+          : 'Select one or multiple photos, or capture sequentially via Camera.';
+        gal.innerHTML = multiPhotoItems.map((it, idx) => {
+          let thumb = it.preview;
+          if (thumb && thumb.includes('drive.google.com')) {
+            const m = thumb.match(/[?&]id=([^&]+)/);
+            if (m && m[1]) thumb = `https://drive.google.com/thumbnail?id=${m[1]}&sz=w300`;
+          }
+          return `
+            <div class="multi-photo-card">
+              <img src="${esc(safeUrl(thumb))}" alt="Photo ${idx + 1}" />
+              <button type="button" class="multi-photo-del" data-rm-photo="${idx}" title="Remove photo">×</button>
+            </div>
+          `;
+        }).join('');
+        gal.querySelectorAll('[data-rm-photo]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            multiPhotoItems.splice(Number(btn.dataset.rmPhoto), 1);
+            renderMultiPhotoGallery();
+          });
+        });
+      };
+      if (isMultiPhoto) renderMultiPhotoGallery();
 
       const uploadBase64ToDrive = async (base64Data, fileName, mimeType, previewDataUrl = '') => {
-        if (previewDataUrl) {
+        if (!isMultiPhoto && previewDataUrl) {
           lastLocalImageDataUrl = previewDataUrl;
           lastLocalImageName = fileName;
-          $('#attPreviewImg').src = previewDataUrl;
-          $('#attPreviewWrap').classList.remove('hidden');
+          if ($('#attPreviewImg')) $('#attPreviewImg').src = previewDataUrl;
+          if ($('#attPreviewWrap')) $('#attPreviewWrap').classList.remove('hidden');
         }
-        $('#uploadStatus').textContent = 'Uploading to Google Drive...';
+        $('#uploadStatus').textContent = `Uploading ${fileName} to Google Drive...`;
         const up = await callBackend('apiUploadDocument', {
           moduleName: mod, fileName, mimeType, base64Data
         });
         if (up.success) {
-          $('#uploadedUrlField').value = up.data.fileUrl;
-          if ($('input[name="DocumentURL"]')) $('input[name="DocumentURL"]').value = up.data.fileUrl;
-          $('#uploadStatus').innerHTML = `✓ Uploaded: <a href="${esc(up.data.fileUrl)}" target="_blank">${esc(up.data.fileName)}</a>`;
+          if (isMultiPhoto) {
+            multiPhotoItems.push({ url: up.data.fileUrl, preview: previewDataUrl || up.data.fileUrl });
+            renderMultiPhotoGallery();
+          } else {
+            $('#uploadedUrlField').value = up.data.fileUrl;
+            if ($('input[name="DocumentURL"]')) $('input[name="DocumentURL"]').value = up.data.fileUrl;
+            $('#uploadStatus').innerHTML = `✓ Uploaded: <a href="${esc(safeUrl(up.data.fileUrl))}" target="_blank" rel="noopener noreferrer">${esc(up.data.fileName)}</a>`;
+          }
           toast('File uploaded to Google Drive!', 'success');
         } else {
           $('#uploadStatus').textContent = 'Upload failed: ' + up.error;
@@ -5579,7 +6197,7 @@
         }
       };
 
-      const handleChosenFile = async (file) => {
+      const handleChosenFile = async (file, skipCrop = false) => {
         if (!file) return;
         if (file.size > 15 * 1024 * 1024) return toast('Max file size is 15 MB.', 'error');
         const dataUrl = await new Promise((res, rej) => {
@@ -5588,15 +6206,24 @@
           r.onerror = rej;
           r.readAsDataURL(file);
         });
-        if (file.type && file.type.startsWith('image/')) {
+        if (file.type && file.type.startsWith('image/') && !skipCrop) {
           AttachmentStudio.openCropper(dataUrl, file.name, uploadBase64ToDrive);
         } else {
-          $('#attPreviewWrap').classList.add('hidden');
-          await uploadBase64ToDrive(dataUrl.split(',')[1], file.name, file.type || 'application/pdf');
+          if (!isMultiPhoto && $('#attPreviewWrap')) $('#attPreviewWrap').classList.add('hidden');
+          await uploadBase64ToDrive(dataUrl.split(',')[1], file.name, file.type || 'application/pdf', file.type && file.type.startsWith('image/') ? dataUrl : '');
         }
       };
 
-      $('#driveFileInput').addEventListener('change', e => handleChosenFile(e.target.files[0]));
+      $('#driveFileInput').addEventListener('change', async e => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        if (isMultiPhoto && files.length > 1) {
+          for (const f of files) { await handleChosenFile(f, true); }
+        } else {
+          await handleChosenFile(files[0], false);
+        }
+        e.target.value = '';
+      });
       if ($('#nativeCameraInput')) {
         $('#nativeCameraInput').addEventListener('change', e => handleChosenFile(e.target.files[0]));
       }
@@ -5637,10 +6264,14 @@
         return toast('PAN must be 10 characters in format ABCDF1234G.', 'error');
       }
 
-      // Auto-format ALL bilingual fields to "ENGLISH (বাংলা)" ONCE before saving (never double-wrap)
+      // Auto-format bilingual fields to "EN (BN)" ONCE before saving — skip if optionalTranslation is OFF
       $('#recordForm').querySelectorAll('[data-bilingual="true"]').forEach(el => {
         const v = cleanDuplicateDual(el.value);
         if (!v) { el.value = ''; return; }
+        if (el.dataset.optionalTranslation === 'true') {
+          const optChk = $('#recordForm').querySelector(`[data-opt-trans-for="${el.name}"]`);
+          if (!optChk || !optChk.checked) { el.value = v; return; }
+        }
         if (isAlreadyDual(v)) {
           el.value = v;
         } else {
@@ -5658,6 +6289,25 @@
       }
       const fd = new FormData(e.target);
       const payload = Object.fromEntries(fd.entries());
+      // Lossless Remarks metadata tags (ensures backward compatibility if Sheet lacks new columns)
+      if (mod === 'Activities' && payload.EndDate && payload.EndDate !== payload.Date) {
+        if (payload.EndDate < payload.Date) {
+          return toast('End Date cannot be earlier than Start Date.', 'error');
+        }
+        const tag = `[DateRange: ${payload.Date} to ${payload.EndDate}]`;
+        payload.Remarks = String(payload.Remarks || '').replace(/\[DateRange:[^\]]*\]/gi, '').trim();
+        payload.Remarks = payload.Remarks ? `${payload.Remarks} ${tag}` : tag;
+      }
+      if (mod === 'Expenses' && payload.ExpenseType) {
+        const tag = `[ExpenseType: ${payload.ExpenseType}]`;
+        payload.Remarks = String(payload.Remarks || '').replace(/\[ExpenseType:[^\]]*\]/gi, '').trim();
+        payload.Remarks = payload.Remarks ? `${payload.Remarks} ${tag}` : tag;
+      }
+      if (payload.LinkedActivity) {
+        const tag = `[Activity: ${payload.LinkedActivity}]`;
+        payload.Remarks = String(payload.Remarks || '').replace(/\[Activity:[^\]]*\]/gi, '').trim();
+        payload.Remarks = payload.Remarks ? `${payload.Remarks} ${tag}` : tag;
+      }
       const submitBtn = $('#saveRecordSubmitBtn');
       isSubmittingRecord = true;
       if (submitBtn) submitBtn.disabled = true;
@@ -5675,6 +6325,41 @@
         if (res.data) {
           DatabaseSuggestions.mergeRecords(mod, [res.data]);
           if (!existing) State.records.unshift(res.data);
+          if (mod === 'Activities') ActivityBridge.load(true);
+        }
+        if (mod === 'Activities' && !existing) {
+          const actLabel = `${payload.ActivityName} (${formatActivityDateDisplay(payload)})`;
+          if ($('#actAutoPostExpense') && $('#actAutoPostExpense').checked && Number(payload.Amount) > 0) {
+            const expPayload = {
+              Date: payload.Date,
+              PayeeName: payload.Coordinator || payload.ActivityName,
+              ExpenseType: payload.Category || 'Social (সামাজিক)',
+              Category: 'Event Expense',
+              LinkedActivity: actLabel,
+              Amount: payload.Amount,
+              PaymentMethod: payload.PaymentMethod || 'Cash',
+              Description: payload.Description || payload.ActivityName,
+              Remarks: `[ExpenseType: ${payload.Category || 'Social (সামাজিক)'}] [Activity: ${actLabel}]`,
+              AttachmentURL: payload.AttachmentURL || ''
+            };
+            const expRes = await callBackendSilent('apiSaveRecord', 'Expenses', expPayload);
+            if (expRes && expRes.success) toast('Also posted to Expenses Register!', 'success');
+          }
+          const incAmt = Number(($('#actIncomeAmount') && $('#actIncomeAmount').value) || 0);
+          if ($('#actAutoPostIncome') && $('#actAutoPostIncome').checked && incAmt > 0) {
+            const incPayload = {
+              Date: payload.Date,
+              SourceName: payload.ActivityName,
+              Category: 'Tournament Entry',
+              LinkedActivity: actLabel,
+              Amount: incAmt,
+              PaymentMethod: payload.PaymentMethod || 'Cash',
+              Description: payload.Description || payload.ActivityName,
+              Remarks: `[Activity: ${actLabel}]`
+            };
+            const incRes = await callBackendSilent('apiSaveRecord', 'OtherIncome', incPayload);
+            if (incRes && incRes.success) toast('Also posted to Other Income Register!', 'success');
+          }
         }
         const continuousOn = !existing && $('#ucContinuousModeChk') && $('#ucContinuousModeChk').checked;
         if (continuousOn) {
@@ -5727,6 +6412,7 @@
         <button id="confirmAuditBtn" class="btn btn-danger">Confirm ${mode}</button>
       </div>
     `);
+    DatabaseSuggestions.attachToForm($('#modalBody'), null);
     $('#confirmAuditBtn').addEventListener('click', async () => {
       const reason = $('#auditReason').value.trim();
       if (reason.length < 3) return toast('Please enter a valid reason.', 'error');
@@ -6239,6 +6925,18 @@
                 ${getFinancialYearOptions(s.DefaultFinancialYear || '').replace(/<option value="ALL"[^>]*>.*?<\/option>/, '')}
               </select>
             </div>
+            <div class="form-group">
+              <label>Software &amp; PDF Font Style / ফন্ট স্টাইল</label>
+              <select name="FontStyle" class="form-control">
+                <option value="ShonarBangla" ${(s.FontStyle || 'ShonarBangla') === 'ShonarBangla' ? 'selected' : ''}>Shonar Bangla (GitHub Shonarb.ttf — Default)</option>
+                <option value="HindSiliguri" ${s.FontStyle === 'HindSiliguri' ? 'selected' : ''}>Hind Siliguri</option>
+                <option value="Inter" ${s.FontStyle === 'Inter' ? 'selected' : ''}>Inter</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>GitHub Shonarb.ttf Font URL (Optional Override)</label>
+              <input name="ShonarbFontUrl" class="form-control" value="${esc(s.ShonarbFontUrl || '')}" placeholder="https://cdn.jsdelivr.net/gh/mscport/msc@main/Shonarb.ttf" />
+            </div>
           </div>
           ${s.DriveRootFolderUrl ? `<p style="margin-top:12px;font-size:13px;"><b>Google Drive Folder:</b> <a href="${esc(s.DriveRootFolderUrl)}" target="_blank">Open Database Folder</a> | <b>Google Sheet:</b> <a href="${esc(s.SpreadsheetUrl)}" target="_blank">Open Sheet</a></p>` : ''}
           ${State.user.Role === 'Admin' ? '<div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;"><button type="submit" class="btn btn-primary">Save Settings</button><button type="button" id="ucSettingsClearAllBtn" class="btn btn-clear-all btn-sm">✕ CLEAR ALL / সব মুছুন</button></div>' : ''}
@@ -6276,6 +6974,15 @@
             </div>
             <div id="donationHeadList" class="head-chip-list"></div>
           </div>
+
+          <div class="head-mgr-box">
+            <h4><span>🏷 Expense Types (Social / Cultural / ব্যয়ের ধরন)</span></h4>
+            <div style="display:flex;gap:6px;">
+              <input type="text" id="newExpenseTypeInp" class="form-control" data-bilingual="true" placeholder="e.g. Social / সামাজিক, Cultural..." />
+              <button type="button" id="addExpenseTypeBtn" class="btn btn-purple btn-sm" style="white-space:nowrap;">+ Add</button>
+            </div>
+            <div id="expenseTypeList" class="head-chip-list"></div>
+          </div>
         </div>
       </div>
     `;
@@ -6285,6 +6992,7 @@
       if (!box) return;
       const defaults = type === 'income' ? CustomHeadsManager.DEFAULT_INCOME_HEADS
                      : type === 'expense' ? CustomHeadsManager.DEFAULT_EXPENSE_HEADS
+                     : type === 'expenseType' ? CustomHeadsManager.DEFAULT_EXPENSE_TYPES
                      : CustomHeadsManager.DEFAULT_DONATION_CATS;
       const custom = CustomHeadsManager.getCustomOnly(type);
       box.innerHTML = [
@@ -6325,9 +7033,10 @@
     bindHeadAdder('income', '#newIncomeHeadInp', '#addIncomeHeadBtn', '#incomeHeadList');
     bindHeadAdder('expense', '#newExpenseHeadInp', '#addExpenseHeadBtn', '#expenseHeadList');
     bindHeadAdder('donation', '#newDonationHeadInp', '#addDonationHeadBtn', '#donationHeadList');
+    bindHeadAdder('expenseType', '#newExpenseTypeInp', '#addExpenseTypeBtn', '#expenseTypeList');
     BilingualEngine.attachAll($('#mainContent'));
     UniversalClear.enhance($('#mainContent'));
-    DatabaseSuggestions.attachToForm($('#settingsForm'), null);
+    DatabaseSuggestions.attachToForm($('#mainContent'), null);
     if ($('#ucSettingsClearAllBtn')) {
       $('#ucSettingsClearAllBtn').addEventListener('click', () => UniversalClear.clearAllForm($('#settingsForm'), ''));
     }
@@ -6335,7 +7044,7 @@
       e.preventDefault();
       const payload = Object.fromEntries(new FormData(e.target).entries());
       const r = await callBackend('apiSaveSettings', payload);
-      if (r.success) { State.settings = Object.assign({}, State.settings, payload); toast(r.message, 'success'); }
+      if (r.success) { State.settings = Object.assign({}, State.settings, payload); VectorPDF.fontLoaded = false; applyAppFontFromSettings(); toast(r.message, 'success'); }
       else toast(r.error, 'error');
     });
   }
