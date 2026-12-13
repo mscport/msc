@@ -41,18 +41,20 @@
       font-display: swap;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; }
     body {
       font-family: var(--app-font, 'ShonarBanglaCustom', 'Inter', 'Hind Siliguri', system-ui, sans-serif);
+      font-size: 15px;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.5;
+      line-height: 1.55;
       min-height: 100vh;
     }
     .hidden { display: none !important; }
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      padding: 8px 14px; border-radius: 7px; border: 1px solid transparent;
-      font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
+      padding: 8px 15px; border-radius: 7px; border: 1px solid transparent;
+      font-size: 14.5px; font-weight: 600; cursor: pointer; font-family: inherit;
       transition: background 0.15s, border-color 0.15s;
     }
     .btn-primary { background: var(--primary); color: #fff; }
@@ -63,7 +65,7 @@
     .btn-purple { background: var(--purple); color: #fff; }
     .btn-outline { background: #fff; color: var(--text); border-color: var(--border); }
     .btn-outline:hover { background: #f8fafc; }
-    .btn-sm { padding: 4px 9px; font-size: 12px; }
+    .btn-sm { padding: 5px 10px; font-size: 13px; }
 
     /* Login Screen */
     #loginView {
@@ -105,7 +107,7 @@
     .nav-item {
       display: flex; align-items: center; gap: 10px; width: 100%;
       padding: 9px 16px; background: transparent; border: none; color: #cbd5e1;
-      font-size: 13.5px; text-align: left; cursor: pointer; font-family: inherit;
+      font-size: 14.5px; text-align: left; cursor: pointer; font-family: inherit;
     }
     .nav-item:hover { background: rgba(255,255,255,0.06); color: #fff; }
     .nav-item.active { background: var(--accent); color: #fff; font-weight: 600; }
@@ -127,7 +129,7 @@
       transition: background 0.15s, border-color 0.15s, color 0.15s;
     }
     .menu-toggle:hover { background: #e0f2fe; border-color: var(--accent); color: #0369a1; }
-    .topbar-title { font-size: 17px; font-weight: 700; color: var(--primary); }
+    .topbar-title { font-size: 19px; font-weight: 700; color: var(--primary); }
     .topbar-right { display: flex; align-items: center; gap: 10px; font-size: 13px; }
     .user-badge { background: #e0f2fe; color: #0369a1; padding: 4px 10px; border-radius: 99px; font-weight: 600; font-size: 12px; }
 
@@ -140,7 +142,7 @@
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
       gap: 10px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
     }
-    .card-title { font-size: 15.5px; font-weight: 700; color: var(--primary); }
+    .card-title { font-size: 17px; font-weight: 700; color: var(--primary); }
 
     /* KPI Grid */
     .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 18px; }
@@ -151,8 +153,8 @@
     .kpi-card.income { border-left-color: var(--success); }
     .kpi-card.expense { border-left-color: var(--danger); }
     .kpi-card.balance { border-left-color: var(--accent); }
-    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
-    .kpi-value { font-size: 22px; font-weight: 700; margin-top: 6px; color: var(--text); }
+    .kpi-label { font-size: 13px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .kpi-value { font-size: 24px; font-weight: 700; margin-top: 6px; color: var(--text); }
 
     /* Compliance PDF Action Grid */
     .doc-pack-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 10px; }
@@ -167,19 +169,19 @@
     .filter-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 14px; }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
     .form-group { display: flex; flex-direction: column; gap: 5px; position: relative; }
-    .form-group label { font-size: 12.5px; font-weight: 600; color: #334155; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .form-group label { font-size: 13.5px; font-weight: 600; color: #334155; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
     .form-control {
       width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px;
-      font-size: 13.5px; font-family: inherit; background: #fff; color: var(--text);
+      font-size: 15px; font-family: inherit; background: #fff; color: var(--text);
     }
     .form-control:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(14,165,233,0.15); }
     textarea.form-control { min-height: 76px; resize: vertical; }
 
     /* Tables */
     .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 14.5px; background: #fff; }
     th, td { padding: 9px 11px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
-    th { background: #f8fafc; color: #334155; font-weight: 700; font-size: 12px; text-transform: uppercase; }
+    th { background: #f8fafc; color: #334155; font-weight: 700; font-size: 13px; text-transform: uppercase; }
     tr:hover td { background: #f8fafc; }
     .badge { padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; }
     .badge-active { background: #dcfce7; color: #166534; }
@@ -207,7 +209,7 @@
     .bi-box small { display: block; font-size: 10px; color: var(--muted); font-weight: 700; margin-bottom: 3px; text-transform: uppercase; }
     .bi-edit-area {
       width: 100%; border: 1px solid #93c5fd; border-radius: 4px; padding: 5px 6px;
-      font-family: var(--app-font, 'ShonarBanglaCustom', 'Hind Siliguri', 'Inter', sans-serif); font-size: 13px; min-height: 44px; resize: vertical;
+      font-family: var(--app-font, 'ShonarBanglaCustom', 'Hind Siliguri', 'Inter', sans-serif); font-size: 14.5px; min-height: 44px; resize: vertical;
       background: #fffbeb; color: #0f172a;
     }
     .bi-suggestions-list { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
@@ -261,7 +263,7 @@
       display: flex; justify-content: space-between; align-items: center;
     }
     .db-sug-item {
-      padding: 7px 10px; font-size: 12.5px; color: #0f172a; cursor: pointer;
+      padding: 8px 11px; font-size: 14px; color: #0f172a; cursor: pointer;
       border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between;
       align-items: center; gap: 8px;
     }
@@ -754,6 +756,34 @@
       color: #92400e;
       box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.22);
     }
+    .pagination-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13.5px;
+    }
+    .pagination-info { color: #334155; font-weight: 600; }
+    .pagination-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+    .pg-btn {
+      min-width: 32px; height: 32px; padding: 0 9px; border-radius: 6px;
+      border: 1px solid #cbd5e1; background: #fff; color: #0f172a;
+      font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
+      transition: all 0.15s;
+    }
+    .pg-btn:hover:not(:disabled) { background: #e0f2fe; border-color: var(--accent); color: #0369a1; }
+    .pg-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .pg-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .pg-size-sel {
+      padding: 4px 8px; border-radius: 6px; border: 1px solid #cbd5e1;
+      background: #fff; font-size: 13px; font-weight: 600; color: #0f172a; font-family: inherit;
+    }
     .uc-confirm-backdrop {
       position: fixed;
       inset: 0;
@@ -1017,8 +1047,37 @@
     memberLog: [],
     memberLogLoaded: false,
     signatures: { PRESIDENT: null, TREASURER: null, SECRETARY: null, CA: null },
-    dbCache: {}
+    dbCache: {},
+    activeModuleFilters: {},
+    lastSavedByMod: {},
+    pageByMod: {},
+    pageSizeByMod: {}
   };
+
+  function sortRecordsNewestFirst(records, mod) {
+    const lastId = mod && State.lastSavedByMod ? State.lastSavedByMod[mod] : null;
+    const toTs = v => {
+      if (!v) return 0;
+      const t = Date.parse(String(v));
+      return isNaN(t) ? 0 : t;
+    };
+    return (records || []).map((rec, idx) => ({ rec, idx })).sort((a, b) => {
+      if (lastId) {
+        const aHit = a.rec && a.rec.TransactionID === lastId;
+        const bHit = b.rec && b.rec.TransactionID === lastId;
+        if (aHit && !bHit) return -1;
+        if (bHit && !aHit) return 1;
+      }
+      const ua = toTs(a.rec && (a.rec.UpdatedDate || a.rec.CreatedDate));
+      const ub = toTs(b.rec && (b.rec.UpdatedDate || b.rec.CreatedDate));
+      if (ub !== ua) return ub - ua;
+      const ra = Number(a.rec && a.rec._rowIndex) || 0;
+      const rb = Number(b.rec && b.rec._rowIndex) || 0;
+      if (rb !== ra) return rb - ra;
+      // If neither timestamp nor _rowIndex differs, higher original index = more recently appended
+      return b.idx - a.idx;
+    }).map(x => x.rec);
+  }
 
   /* ==========================================================================
    * 1B. MEMBER LOG CONNECTOR (Fetch Members, PAN, Mobile, Address & Signatures)
@@ -5729,10 +5788,11 @@
     const def = MODULE_DEFS[mod];
     $('#pageTitle').textContent = def.title;
     const activeFilters = FilterLock.resolve(filters);
+    State.activeModuleFilters[mod] = Object.assign({}, activeFilters);
     const selectedFY = activeFilters.financialYear || getActiveDefaultFY();
     const res = await callBackend('apiGetRecords', mod, activeFilters);
     if (!res.success) return toast(res.error, 'error');
-    State.records = res.data || [];
+    State.records = sortRecordsNewestFirst(res.data || [], mod);
     DatabaseSuggestions.mergeRecords(mod, State.records);
 
     const compliancePackHtml = mod === 'Compliance12AB80G' ? `
@@ -5795,6 +5855,7 @@
             <tfoot id="crudTableFoot"></tfoot>
           </table>
         </div>
+        <div id="crudPaginationBar" class="pagination-bar hidden"></div>
       </div>
     `;
 
@@ -5886,8 +5947,20 @@
         });
       });
 
+      // Pagination (Auto-activates when filtered records >= 50, 50 per page by default)
+      const pageSize = State.pageSizeByMod[mod] || 50;
+      const usePagination = pageSize > 0 && rows.length > pageSize;
+      const totalPages = usePagination ? Math.ceil(rows.length / pageSize) : 1;
+      let curPage = State.pageByMod[mod] || 1;
+      if (curPage > totalPages) curPage = totalPages;
+      if (curPage < 1) curPage = 1;
+      State.pageByMod[mod] = curPage;
+      const startIdx = usePagination ? (curPage - 1) * pageSize : 0;
+      const endIdx = usePagination ? Math.min(startIdx + pageSize, rows.length) : rows.length;
+      const pageRows = usePagination ? rows.slice(startIdx, endIdx) : rows;
+
       // Render <tbody>
-      $('#crudTableBody').innerHTML = rows.length ? rows.map(r => `
+      $('#crudTableBody').innerHTML = pageRows.length ? pageRows.map(r => `
         <tr>
           ${def.columns.map(c => {
             let v = r[c];
@@ -5930,6 +6003,63 @@
         footHtml += buildFootRow('xl-active-row', `ACTIVE ONLY (${activeCount} active)`, activeRows);
       }
       $('#crudTableFoot').innerHTML = footHtml;
+
+      // Render Pagination Controls when records reach 50+ (or user changed page size)
+      const pgBar = $('#crudPaginationBar');
+      if (pgBar) {
+        if (rows.length >= 50) {
+          pgBar.classList.remove('hidden');
+          const pageNums = [];
+          const maxBtns = 5;
+          let pStart = Math.max(1, curPage - 2);
+          let pEnd = Math.min(totalPages, pStart + maxBtns - 1);
+          if (pEnd - pStart + 1 < maxBtns) pStart = Math.max(1, pEnd - maxBtns + 1);
+          for (let p = pStart; p <= pEnd; p++) pageNums.push(p);
+
+          pgBar.innerHTML = `
+            <div class="pagination-info">
+              Showing <b>${rows.length ? startIdx + 1 : 0}–${endIdx}</b> of <b>${rows.length}</b> records
+              ${totalPages > 1 ? ` &nbsp;|&nbsp; Page <b>${curPage}</b> of <b>${totalPages}</b>` : ''}
+            </div>
+            <div class="pagination-controls">
+              <label style="font-size:12.5px;color:#475569;font-weight:600;margin-right:4px;">Per Page:
+                <select id="pgSizeSelect" class="pg-size-sel" data-uc-skip="true">
+                  <option value="50" ${pageSize === 50 ? 'selected' : ''}>50</option>
+                  <option value="100" ${pageSize === 100 ? 'selected' : ''}>100</option>
+                  <option value="200" ${pageSize === 200 ? 'selected' : ''}>200</option>
+                  <option value="0" ${pageSize === 0 ? 'selected' : ''}>All</option>
+                </select>
+              </label>
+              ${totalPages > 1 ? `
+                <button type="button" class="pg-btn" data-pg="1" ${curPage === 1 ? 'disabled' : ''}>« First</button>
+                <button type="button" class="pg-btn" data-pg="${curPage - 1}" ${curPage === 1 ? 'disabled' : ''}>‹ Prev</button>
+                ${pageNums.map(p => `<button type="button" class="pg-btn ${p === curPage ? 'active' : ''}" data-pg="${p}">${p}</button>`).join('')}
+                <button type="button" class="pg-btn" data-pg="${curPage + 1}" ${curPage === totalPages ? 'disabled' : ''}>Next ›</button>
+                <button type="button" class="pg-btn" data-pg="${totalPages}" ${curPage === totalPages ? 'disabled' : ''}>Last »</button>
+              ` : ''}
+            </div>
+          `;
+          pgBar.querySelectorAll('[data-pg]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              State.pageByMod[mod] = Number(btn.dataset.pg);
+              renderExcelTable();
+              const wrap = $('#mainContent .table-wrap');
+              if (wrap) wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+          });
+          const sizeSel = pgBar.querySelector('#pgSizeSelect');
+          if (sizeSel) {
+            sizeSel.addEventListener('change', () => {
+              State.pageSizeByMod[mod] = Number(sizeSel.value);
+              State.pageByMod[mod] = 1;
+              renderExcelTable();
+            });
+          }
+        } else {
+          pgBar.classList.add('hidden');
+          pgBar.innerHTML = '';
+        }
+      }
 
       // Re-bind row action buttons
       $('#crudTableBody').querySelectorAll('.act-pdf-rcpt').forEach(b => b.addEventListener('click', () => {
@@ -6184,7 +6314,11 @@
       </form>
     `);
 
-    $('#cancelFormBtn').addEventListener('click', closeModal);
+    let savedInContinuous = false;
+    $('#cancelFormBtn').addEventListener('click', () => {
+      closeModal();
+      if (savedInContinuous) renderCrudModule(mod, State.activeModuleFilters[mod] || null);
+    });
     $('#recordForm').querySelectorAll('[data-add-head-type]').forEach(btn => {
       btn.addEventListener('click', () => {
         const hType = btn.dataset.addHeadType;
@@ -6493,6 +6627,9 @@
       }
 
       if (res && res.success) {
+        const savedId = (res.data && res.data.TransactionID) || (existing && existing.TransactionID) || '';
+        if (savedId) State.lastSavedByMod[mod] = savedId;
+        State.pageByMod[mod] = 1;
         if (res.data) {
           DatabaseSuggestions.mergeRecords(mod, [res.data]);
           if (!existing) State.records.unshift(res.data);
@@ -6534,6 +6671,7 @@
         }
         const continuousOn = !existing && $('#ucContinuousModeChk') && $('#ucContinuousModeChk').checked;
         if (continuousOn) {
+          savedInContinuous = true;
           toast((res.message || 'Saved!') + ' — Ready for next entry / পরবর্তী এন্ট্রির জন্য প্রস্তুত', 'success');
           // Clear ONLY unlocked entry fields; preserve all Locked Sticky selections
           await UniversalClear.clearAllForm($('#recordForm'), mod, { skipConfirm: true, silent: true });
@@ -6560,7 +6698,7 @@
         } else {
           toast(res.message || 'Record saved successfully.', 'success');
           closeModal();
-          renderCrudModule(mod);
+          renderCrudModule(mod, State.activeModuleFilters[mod] || null);
         }
       } else {
         // Backend Save Failure Safety: preserve ALL user-entered values intact!
@@ -6588,7 +6726,7 @@
       const reason = $('#auditReason').value.trim();
       if (reason.length < 3) return toast('Please enter a valid reason.', 'error');
       const res = await callBackend('apiSoftDeleteOrReverse', mod, txnId, mode, reason);
-      if (res.success) { toast(res.message, 'success'); closeModal(); renderCrudModule(mod); }
+      if (res.success) { toast(res.message, 'success'); closeModal(); renderCrudModule(mod, State.activeModuleFilters[mod] || null); }
       else toast(res.error, 'error');
     });
   }
