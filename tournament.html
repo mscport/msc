@@ -9,6 +9,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js"></script>
+    <script src="https://mscport.github.io/msc/letterhead.js"></script>
     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     <!-- Firebase Compat SDKs -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -20,9 +22,40 @@
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
 
     <style>
+        @font-face {
+            font-family: 'ShonarbDigit';
+            src: url('https://mscport.github.io/msc/Shonarb.ttf') format('truetype'),
+                 url('https://raw.githubusercontent.com/mscport/msc/main/Shonarb.ttf') format('truetype'),
+                 url('https://cdn.jsdelivr.net/gh/mscport/msc@main/Shonarb.ttf') format('truetype');
+            font-weight: 100 900;
+            font-style: normal;
+            font-display: swap;
+            unicode-range: U+0030-0039, U+09E6-09EF;
+        }
+        @font-face {
+            font-family: 'ShonarbRun';
+            src: url('https://mscport.github.io/msc/Shonarb.ttf') format('truetype'),
+                 url('https://raw.githubusercontent.com/mscport/msc/main/Shonarb.ttf') format('truetype'),
+                 url('https://cdn.jsdelivr.net/gh/mscport/msc@main/Shonarb.ttf') format('truetype');
+            font-weight: 100 900;
+            font-style: normal;
+            font-display: swap;
+        }
         :root { --brand-color: #047857; --brand-dark: #064e3b; }
-        * { font-family: 'Hind Siliguri', 'Inter', sans-serif !important; }
-        body { font-family: 'Hind Siliguri', 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; -webkit-tap-highlight-color: transparent; }
+        * { font-family: 'ShonarbDigit', 'Hind Siliguri', 'Inter', sans-serif !important; }
+        body { font-family: 'ShonarbDigit', 'Hind Siliguri', 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; -webkit-tap-highlight-color: transparent; }
+        .score-digit { font-family: 'ShonarbDigit', 'ShonarbRun', 'Hind Siliguri', sans-serif !important; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+        @keyframes fsHintPop {
+            0% { opacity: 0; transform: translateY(-6px) scale(0.96); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .fs-hint-callout { animation: fsHintPop 0.25s ease-out forwards; }
+        .schedule-row-live { background-color: #fef2f2 !important; border-left: 5px solid #dc2626 !important; }
+        .schedule-row-live:hover { background-color: #fee2e2 !important; }
+        .schedule-row-upcoming { background-color: #ecfdf5 !important; border-left: 5px solid #059669 !important; }
+        .schedule-row-upcoming:hover { background-color: #d1fae5 !important; }
+        .schedule-row-completed { background-color: #f1f5f9 !important; border-left: 5px solid #64748b !important; }
+        .schedule-row-completed:hover { background-color: #e2e8f0 !important; }
         input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
         .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05); }
         .input-group label { display: flex; flex-direction: column; font-size: 0.875rem; font-weight: 600; color: #475569; margin-bottom: 0.5rem; }
@@ -172,20 +205,40 @@
 
     <!-- PUBLIC VIEW -->
     <main id="public-view" class="flex-1 max-w-4xl mx-auto w-full px-4 mt-6 pb-12 block">
+
+        <!-- FRONT LIVE SCORE CTA BAR (Visible whenever a match is Live & user is not on Live tab) -->
+        <div id="live-score-front-cta" class="hidden mb-5 bg-gradient-to-r from-red-600 via-rose-600 to-red-700 text-white rounded-2xl p-4 shadow-xl border-2 border-red-300 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3 text-center sm:text-left">
+                <span class="relative flex h-3.5 w-3.5 shrink-0">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-yellow-300 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-3.5 w-3.5 bg-yellow-400"></span>
+                </span>
+                <div>
+                    <div class="text-xs font-extrabold uppercase tracking-wider text-yellow-200">লাইভ ম্যাচ চলছে (Live Match Running)</div>
+                    <div id="live-front-match-label" class="text-sm sm:text-base font-black text-white">সরাসরি খেলার স্কোর আপডেট দেখতে ক্লিক করুন</div>
+                </div>
+            </div>
+            <button type="button" onclick="switchTab('public', 'live')" class="w-full sm:w-auto bg-white hover:bg-yellow-300 text-red-700 font-black px-5 py-2.5 rounded-xl shadow-lg inline-flex items-center justify-center gap-2 text-sm transition active:scale-95 shrink-0">
+                <i class="ph-fill ph-broadcast text-lg animate-pulse"></i> সরাসরি স্কোর দেখুন
+            </button>
+        </div>
         
         <!-- ENTRY TAB -->
         <section id="pub-tab-entry" class="pub-tab-content block">
-            <!-- COMING SOON / REGISTRATION CLOSED NOTICE (Shown when no active tournament/matches configured by Admin) -->
+            <!-- COMING SOON / REGISTRATION CLOSED NOTICE (Shown when match is Live or registration closed by Admin) -->
             <div id="entry-closed-coming-soon" class="hidden glass-card rounded-2xl p-8 md:p-12 text-center border-2 border-amber-300 shadow-lg">
-                <div class="w-20 h-20 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto mb-4 text-4xl shadow-inner">
+                <div id="entry-closed-icon-wrap" class="w-20 h-20 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto mb-4 text-4xl shadow-inner">
                     <i class="ph-fill ph-hourglass-high"></i>
                 </div>
-                <span class="inline-block bg-red-100 text-red-700 text-xs font-extrabold px-3 py-1 rounded-full uppercase tracking-widest mb-2">Entry Registration Closed</span>
-                <h2 class="text-3xl font-black text-gray-900 mt-1">Coming Soon...</h2>
+                <span id="entry-closed-badge" class="inline-block bg-red-100 text-red-700 text-xs font-extrabold px-3 py-1 rounded-full uppercase tracking-widest mb-2">Entry Registration Closed</span>
+                <h2 id="entry-closed-title" class="text-3xl font-black text-gray-900 mt-1">Coming Soon...</h2>
                 <p id="entry-closed-reason" class="text-gray-600 text-sm font-semibold mt-3 max-w-md mx-auto leading-relaxed">
                     বর্তমানে কোনো সক্রিয় টুর্নামেন্ট বা ম্যাচ সেট করা নেই। পরবর্তী টুর্নামেন্টের রেজিস্ট্রেশন শীঘ্রই শুরু হবে।
                 </p>
-                <div class="mt-6">
+                <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+                    <button type="button" id="btn-watch-live-score-entry" onclick="switchTab('public', 'live')" class="hidden bg-red-600 hover:bg-red-700 text-white font-black px-6 py-3 rounded-xl shadow-lg inline-flex items-center gap-2 text-sm transition animate-pulse">
+                        <i class="ph-fill ph-broadcast text-lg"></i> সরাসরি স্কোর দেখুন
+                    </button>
                     <button type="button" onclick="openCheckStatusModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-2.5 rounded-xl shadow inline-flex items-center gap-2 text-sm transition">
                         <i class="ph-fill ph-magnifying-glass"></i> পূর্বের দলের Check Status দেখুন
                     </button>
@@ -617,9 +670,14 @@
                     </div>
                 </div>
                 <button onclick="startScoringSession()" class="bg-emerald-600 text-white px-6 py-2.5 rounded-lg font-bold w-full hover:bg-emerald-700 shadow">Go Live to Cloud <i class="ph ph-broadcast"></i></button>
-                <button type="button" onclick="openAbandonedTossFromSetup()" class="mt-3 bg-amber-600 hover:bg-amber-700 text-white px-6 py-2.5 rounded-lg font-bold w-full shadow flex items-center justify-center gap-2 transition">
-                    <i class="ph-fill ph-coin"></i> খেলা না হয়ে ভেস্তে গেলে টসের মাধ্যমে ভাগ্য নির্ধারণ করুন
-                </button>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+                    <button type="button" onclick="openWalkoverFromSetup()" class="bg-purple-700 hover:bg-purple-800 text-white px-5 py-2.5 rounded-lg font-bold w-full shadow flex items-center justify-center gap-2 transition">
+                        <i class="ph-fill ph-flag-banner"></i> বিনা খেলায় Walkover জয়ী ঘোষণা করুন
+                    </button>
+                    <button type="button" onclick="openAbandonedTossFromSetup()" class="bg-amber-600 hover:bg-amber-700 text-white px-5 py-2.5 rounded-lg font-bold w-full shadow flex items-center justify-center gap-2 transition">
+                        <i class="ph-fill ph-coin"></i> খেলা ভেস্তে গেলে টসে ভাগ্য নির্ধারণ করুন
+                    </button>
+                </div>
             </div>
 
             <!-- SCORING CONSOLE -->
@@ -627,6 +685,9 @@
                 <div class="bg-gray-900 text-gray-300 flex flex-wrap justify-between items-center gap-2 px-4 py-2 text-xs font-bold w-full border-b border-gray-800">
                     <span class="tracking-widest flex items-center gap-1"><i class="ph-fill ph-broadcast text-red-500 animate-pulse"></i> LIVE SCORING CONSOLE</span>
                     <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="openWalkoverFromLive()" class="hover:text-white flex items-center gap-1 bg-purple-700 hover:bg-purple-600 text-white px-3 py-1 rounded transition border border-purple-400">
+                            <i class="ph-fill ph-flag-banner"></i> Walkover
+                        </button>
                         <button type="button" onclick="openAbandonedTossFromLive()" class="hover:text-white flex items-center gap-1 bg-amber-600 hover:bg-amber-500 text-white px-3 py-1 rounded transition border border-amber-400">
                             <i class="ph-fill ph-coin"></i> টস ভাগ্য নির্ধারণ
                         </button>
@@ -647,9 +708,9 @@
                             <h2 id="sc-batting-team" class="text-xl md:text-2xl font-bold mt-1 text-white">Team A</h2>
                         </div>
                         <div class="text-right flex flex-col items-end">
-                            <div class="text-3xl md:text-4xl font-black tracking-tighter" id="sc-total-score">0 - 0</div>
-                            <div class="text-sm font-medium opacity-80">Overs: <span id="sc-overs">0.0</span> / <span id="sc-total-overs-disp">10</span></div>
-                            <div class="text-xs font-bold text-yellow-300 mt-1 bg-black/20 px-2 py-0.5 rounded shadow-inner">Extras: <span id="sc-extras">0</span></div>
+                            <div class="text-3xl md:text-4xl font-black tracking-tighter score-digit" id="sc-total-score">0 - 0</div>
+                            <div class="text-sm font-medium opacity-80">Overs: <span id="sc-overs" class="score-digit">0.0</span> / <span id="sc-total-overs-disp" class="score-digit">10</span></div>
+                            <div class="text-xs font-bold text-yellow-300 mt-1 bg-black/20 px-2 py-0.5 rounded shadow-inner">Extras: <span id="sc-extras" class="score-digit">0</span></div>
                         </div>
                     </div>
                     
@@ -659,12 +720,12 @@
                         <div class="bg-white/10 rounded-lg p-3 relative border border-white/20">
                             <span class="absolute -top-2 left-3 bg-yellow-500 text-yellow-900 text-[10px] font-black px-2 py-0.5 rounded shadow">STRIKER *</span>
                             <select id="sc-striker-select" onchange="updateBatsmenUI()" class="w-full bg-transparent border-b border-white/30 text-white font-bold mb-1 focus:bg-purple-900 pb-1 text-sm"><option value="">Select...</option></select>
-                            <div class="text-2xl font-bold"><span id="sc-striker-run">0</span> <span class="text-xs font-normal opacity-70">(<span id="sc-striker-ball">0</span>)</span></div>
+                            <div class="text-2xl font-bold score-digit"><span id="sc-striker-run" class="score-digit">0</span> <span class="text-xs font-normal opacity-70">(<span id="sc-striker-ball" class="score-digit">0</span>)</span></div>
                         </div>
                         <div class="bg-white/5 rounded-lg p-3 relative border border-white/10">
                             <span class="absolute -top-2 left-3 bg-gray-500 text-white text-[10px] font-black px-2 py-0.5 rounded shadow">RUNNER</span>
                             <select id="sc-runner-select" onchange="updateBatsmenUI()" class="w-full bg-transparent border-b border-white/30 text-white font-bold mb-1 focus:bg-purple-900 pb-1 text-sm"><option value="">Select...</option></select>
-                            <div class="text-xl font-bold"><span id="sc-runner-run">0</span> <span class="text-xs font-normal opacity-70">(<span id="sc-runner-ball">0</span>)</span></div>
+                            <div class="text-xl font-bold score-digit"><span id="sc-runner-run" class="score-digit">0</span> <span class="text-xs font-normal opacity-70">(<span id="sc-runner-ball" class="score-digit">0</span>)</span></div>
                         </div>
                     </div>
                     <div class="mt-4 flex flex-wrap justify-between items-center gap-2">
@@ -1046,6 +1107,31 @@
         </div>
     </div>
 
+    <!-- WALKOVER WINNER DECLARATION MODAL (Win Without Playing) -->
+    <div id="walkoverModal" class="hidden fixed inset-0 bg-black/75 z-[99999] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden text-gray-800 border-2 border-purple-600">
+            <div class="p-4 border-b bg-purple-50 flex justify-between items-center">
+                <h3 class="font-extrabold text-purple-950 flex items-center gap-2"><i class="ph-fill ph-flag-banner text-purple-600 text-xl"></i> Walkover জয়ী ঘোষণা (বিনা খেলায়)</h3>
+                <button type="button" onclick="closeWalkoverModal()" class="text-gray-400 hover:text-red-600"><i class="ph-bold ph-x text-xl"></i></button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div id="walkover-teams-title" class="text-center text-lg font-black text-purple-900 bg-purple-50 py-2 px-3 rounded-lg border border-purple-200"></div>
+                <p class="text-xs text-gray-600 font-semibold text-center">খেলা না চালিয়ে কোন দলকে <b>Walkover (ওয়াকওভার)</b> জয়ী ঘোষণা করতে চান নির্বাচন করুন:</p>
+                <div id="walkover-team-btns" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">ওয়াকওভারের কারণ (ঐচ্ছিক)</label>
+                    <input type="text" id="walkover-reason-input" class="input-field !py-2 text-xs" value="প্রতিপক্ষ দল উপস্থিত না হওয়ায় (Walkover)" placeholder="কারণ লিখুন...">
+                </div>
+                <div id="walkover-confirm-box" class="hidden p-3.5 bg-emerald-50 border-2 border-emerald-500 rounded-xl space-y-2.5 text-center">
+                    <div id="walkover-winner-text" class="text-sm font-extrabold text-emerald-900"></div>
+                    <button type="button" onclick="confirmWalkoverWinner()" class="w-full bg-purple-700 hover:bg-purple-800 text-white font-bold py-2.5 rounded-lg shadow flex items-center justify-center gap-2 transition">
+                        <i class="ph-fill ph-check-circle text-lg"></i> Walkover জয়ী চূড়ান্ত করুন ও PDF তৈরি করুন
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- PDF GENERATION VIEW -->
     <div id="receipt-view" class="hidden min-h-screen bg-gray-200 py-8 px-4">
         <div class="print-action-bar max-w-[210mm] mx-auto mb-6 flex justify-between items-center bg-white p-4 rounded-xl shadow">
@@ -1409,16 +1495,100 @@
             const el = document.getElementById('public-live-scoreboard');
             if (!el) return;
             el.innerHTML = `
-                <div class="py-10 px-4 text-center">
+                <div class="py-10 px-4 text-center relative">
+                    <div class="flex justify-end mb-2">
+                        <div id="pub-live-fs-anchor" class="relative inline-block">
+                            <button id="pub-live-fs-btn" type="button" onclick="dismissLiveFullscreenHint(); toggleFullscreen();" class="text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 border border-gray-300 px-3 py-1 rounded text-[11px] flex items-center gap-1 transition font-bold"><i class="ph ph-corners-out"></i> Fullscreen</button>
+                        </div>
+                    </div>
                     <i class="ph ph-broadcast text-5xl text-gray-300 mb-3 inline-block"></i>
                     <h2 class="text-xl font-bold text-gray-800">বর্তমানে কোনো লাইভ ম্যাচ চলছে না</h2>
                     <p class="text-sm text-gray-500 mt-1 font-medium">ম্যাচ শুরু হলে এখানে সরাসরি লাইভ স্কোরবোর্ড দেখা যাবে।</p>
                 </div>`;
+            if (typeof window.updateFrontLiveScoreBanner === 'function') window.updateFrontLiveScoreBanner();
+            if (typeof window.maybeShowLiveFullscreenHint === 'function') window.maybeShowLiveFullscreenHint();
         };
         function getAuth(app) { return firebase.auth(app); }
         function signInAnonymously(authInst) { return authInst.signInAnonymously(); }
         function getDatabase(app) { return firebase.database(app); }
         const FB_QUICK_CACHE_KEY = 'msc_fb_quick_cache_v1';
+        const LIVE_FS_HINT_SEEN_KEY = 'msc_live_fs_hint_seen_v1';
+        let _isFreshDeviceCacheSession = false;
+        try { _isFreshDeviceCacheSession = !localStorage.getItem(FB_QUICK_CACHE_KEY) || !localStorage.getItem(LIVE_FS_HINT_SEEN_KEY); } catch (e) { _isFreshDeviceCacheSession = true; }
+        let _liveFsHintTimer = null;
+
+        // Fetch Shonarb.ttf from GitHub (mscport/msc) for all digits & Run/Score displays
+        window.loadShonarbDigitFont = async function() {
+            if (typeof FontFace === 'undefined' || !document.fonts) return;
+            const urls = [
+                'https://mscport.github.io/msc/Shonarb.ttf',
+                'https://raw.githubusercontent.com/mscport/msc/main/Shonarb.ttf',
+                'https://cdn.jsdelivr.net/gh/mscport/msc@main/Shonarb.ttf'
+            ];
+            for (const url of urls) {
+                try {
+                    const digitFace = new FontFace('ShonarbDigit', `url(${url}) format('truetype')`, {
+                        unicodeRange: 'U+0030-0039, U+09E6-09EF',
+                        display: 'swap'
+                    });
+                    const fullFace = new FontFace('ShonarbRun', `url(${url}) format('truetype')`, {
+                        display: 'swap'
+                    });
+                    const [loadedDigit, loadedFull] = await Promise.all([digitFace.load(), fullFace.load()]);
+                    document.fonts.add(loadedDigit);
+                    document.fonts.add(loadedFull);
+                    return true;
+                } catch (e) {}
+            }
+            return false;
+        };
+        window.loadShonarbDigitFont();
+
+        window.dismissLiveFullscreenHint = function() {
+            if (_liveFsHintTimer) { clearTimeout(_liveFsHintTimer); _liveFsHintTimer = null; }
+            const el = document.getElementById('live-fs-hint-callout');
+            if (el) el.remove();
+            window.safeSetStorage(LIVE_FS_HINT_SEEN_KEY, '1');
+            _isFreshDeviceCacheSession = false;
+        };
+
+        window.maybeShowLiveFullscreenHint = function() {
+            if (!_isFreshDeviceCacheSession) return;
+            if (window.safeGetStorage(LIVE_FS_HINT_SEEN_KEY, '') === '1') {
+                _isFreshDeviceCacheSession = false;
+                return;
+            }
+            const liveTab = document.getElementById('pub-tab-live');
+            if (!liveTab || liveTab.classList.contains('hidden')) return;
+            const fsAnchor = document.getElementById('pub-live-fs-anchor');
+            if (!fsAnchor) return;
+            if (document.getElementById('live-fs-hint-callout')) return;
+
+            // Mark seen immediately so it ONLY appears once when cache data freshly lands on a new device
+            window.safeSetStorage(LIVE_FS_HINT_SEEN_KEY, '1');
+            _isFreshDeviceCacheSession = false;
+
+            const hint = document.createElement('div');
+            hint.id = 'live-fs-hint-callout';
+            hint.className = 'fs-hint-callout absolute right-0 top-full mt-2.5 z-50 w-64 sm:w-72 bg-amber-400 text-slate-950 rounded-xl shadow-2xl border-2 border-amber-200 px-3.5 py-2.5 text-left';
+            hint.innerHTML = `
+                <div class="absolute -top-2 right-6 w-3.5 h-3.5 bg-amber-400 border-l-2 border-t-2 border-amber-200 rotate-45"></div>
+                <div class="flex items-start justify-between gap-2">
+                    <button type="button" onclick="dismissLiveFullscreenHint(); toggleFullscreen();" class="text-left flex items-center gap-2 text-xs font-black text-slate-950 hover:underline leading-snug">
+                        <i class="ph-fill ph-corners-out text-base shrink-0 text-slate-900"></i>
+                        <span>ভালোভাবে দেখতে ফুল স্ক্রীন করুন</span>
+                    </button>
+                    <button type="button" onclick="dismissLiveFullscreenHint()" aria-label="Close" class="text-slate-900 hover:text-red-700 bg-amber-300/80 hover:bg-amber-200 rounded-md p-0.5 shrink-0 transition">
+                        <i class="ph-bold ph-x text-sm"></i>
+                    </button>
+                </div>`;
+            fsAnchor.appendChild(hint);
+
+            if (_liveFsHintTimer) clearTimeout(_liveFsHintTimer);
+            _liveFsHintTimer = setTimeout(() => {
+                window.dismissLiveFullscreenHint();
+            }, 4800);
+        };
 
         window.saveFirebaseQuickCache = function() {
             try {
@@ -1885,26 +2055,66 @@
             showToast(isOpen ? "রেজিস্ট্রেশন চালু (Open) করা হয়েছে!" : "রেজিস্ট্রেশন বন্ধ (Closed) করা হয়েছে!");
         };
 
+        window.isMatchCurrentlyRunning = function() {
+            if (State.liveMatch && State.liveMatch.batTeam) return true;
+            return (State.matches || []).some(m => m && m.status === 'Live');
+        };
+
         window.isEntryRegistrationAvailable = function() {
+            if (window.isMatchCurrentlyRunning()) {
+                return {
+                    open: false,
+                    isLiveRunning: true,
+                    reason: 'বর্তমানে লাইভ খেলা চলছে, তাই নতুন দলের রেজিস্ট্রেশন বন্ধ রাখা হয়েছে। নিচের বাটনে ক্লিক করে সরাসরি লাইভ স্কোর দেখুন।'
+                };
+            }
             const s = State.settings || {};
             const isExplicitlyClosed = s.registrationOpen === false || s.registrationOpen === 'false';
-            if (isExplicitlyClosed) return { open: false, reason: 'অ্যাডমিন প্যানেল থেকে বর্তমানে নতুন দল রেজিস্ট্রেশন বন্ধ রাখা হয়েছে। পরবর্তী টুর্নামেন্টের ঘোষণা শীঘ্রই আসছে।' };
+            if (isExplicitlyClosed) return { open: false, isLiveRunning: false, reason: 'অ্যাডমিন প্যানেল থেকে বর্তমানে নতুন দল রেজিস্ট্রেশন বন্ধ রাখা হয়েছে। পরবর্তী টুর্নামেন্টের ঘোষণা শীঘ্রই আসছে।' };
             const teamLimit = parseInt(s.teamLimit);
             if (!isNaN(teamLimit) && teamLimit <= 0) {
-                return { open: false, reason: 'টিম লিমিট ০ (শূন্য) থাকায় রেজিস্ট্রেশন বন্ধ রয়েছে। Settings-এ Team Limit ১ বা তার বেশি দিন।' };
+                return { open: false, isLiveRunning: false, reason: 'টিম লিমিট ০ (শূন্য) থাকায় রেজিস্ট্রেশন বন্ধ রয়েছে। Settings-এ Team Limit ১ বা তার বেশি দিন।' };
             }
             const activeTeamCount = (State.teams || []).filter(t => !['Rejected', 'Reject', 'Revoked', 'Disqualified'].includes(String(t.status || ''))).length;
             if (!isNaN(teamLimit) && teamLimit > 0 && activeTeamCount >= teamLimit) {
-                return { open: false, reason: `নির্ধারিত ${toBengaliDigits(teamLimit)}টি দলের কোটা পূর্ণ হয়ে গেছে। পরবর্তী টুর্নামেন্ট শীঘ্রই আসছে।` };
+                return { open: false, isLiveRunning: false, reason: `নির্ধারিত ${toBengaliDigits(teamLimit)}টি দলের কোটা পূর্ণ হয়ে গেছে। পরবর্তী টুর্নামেন্ট শীঘ্রই আসছে।` };
             }
-            return { open: true, reason: '' };
+            return { open: true, isLiveRunning: false, reason: '' };
+        };
+
+        window.updateFrontLiveScoreBanner = function() {
+            const frontCta = document.getElementById('live-score-front-cta');
+            const labelEl = document.getElementById('live-front-match-label');
+            if (!frontCta) return;
+            const isLive = window.isMatchCurrentlyRunning();
+            const liveTab = document.getElementById('pub-tab-live');
+            const onLiveTab = liveTab && !liveTab.classList.contains('hidden');
+            if (isLive && !onLiveTab) {
+                frontCta.classList.remove('hidden');
+                if (labelEl) {
+                    if (State.liveMatch && State.liveMatch.batTeam && State.liveMatch.bowlTeam) {
+                        labelEl.innerHTML = `${window.escapeHTML(State.liveMatch.batTeam.name)} <span class="text-yellow-300 score-digit">(${State.liveMatch.score}/${State.liveMatch.wickets})</span> vs ${window.escapeHTML(State.liveMatch.bowlTeam.name)}`;
+                    } else {
+                        const liveM = (State.matches || []).find(m => m.status === 'Live');
+                        labelEl.textContent = liveM ? `${liveM.team1.name} vs ${liveM.team2.name} — সরাসরি চলছে` : 'সরাসরি খেলার স্কোর আপডেট দেখতে ক্লিক করুন';
+                    }
+                }
+            } else {
+                frontCta.classList.add('hidden');
+            }
         };
 
         window.updateEntryRegistrationAvailability = function() {
             const closedCard = document.getElementById('entry-closed-coming-soon');
             const formCard = document.getElementById('entry-active-form-card');
             const reasonEl = document.getElementById('entry-closed-reason');
+            const badgeEl = document.getElementById('entry-closed-badge');
+            const titleEl = document.getElementById('entry-closed-title');
+            const iconWrap = document.getElementById('entry-closed-icon-wrap');
+            const liveBtn = document.getElementById('btn-watch-live-score-entry');
             const status = window.isEntryRegistrationAvailable();
+
+            window.updateFrontLiveScoreBanner();
 
             const adminLiveEl = document.getElementById('admin-reg-live-status');
             if (adminLiveEl) {
@@ -1922,9 +2132,27 @@
                 closedCard.classList.remove('hidden');
                 formCard.classList.add('hidden');
                 if (reasonEl) reasonEl.textContent = status.reason;
+                if (status.isLiveRunning) {
+                    if (badgeEl) badgeEl.textContent = 'LIVE MATCH RUNNING • REGISTRATION CLOSED';
+                    if (titleEl) titleEl.textContent = 'খেলা চলছে — রেজিস্ট্রেশন বন্ধ';
+                    if (iconWrap) {
+                        iconWrap.className = 'w-20 h-20 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4 text-4xl shadow-inner animate-pulse';
+                        iconWrap.innerHTML = '<i class="ph-fill ph-broadcast"></i>';
+                    }
+                    if (liveBtn) liveBtn.classList.remove('hidden');
+                } else {
+                    if (badgeEl) badgeEl.textContent = 'Entry Registration Closed';
+                    if (titleEl) titleEl.textContent = 'Coming Soon...';
+                    if (iconWrap) {
+                        iconWrap.className = 'w-20 h-20 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto mb-4 text-4xl shadow-inner';
+                        iconWrap.innerHTML = '<i class="ph-fill ph-hourglass-high"></i>';
+                    }
+                    if (liveBtn) liveBtn.classList.add('hidden');
+                }
             } else {
                 closedCard.classList.add('hidden');
                 formCard.classList.remove('hidden');
+                if (liveBtn) liveBtn.classList.add('hidden');
             }
         };
 
@@ -3437,6 +3665,22 @@
             showToast("Matches generated automatically.");
         };
 
+        window._scheduleFilterPublic = 'ALL';
+        window._scheduleFilterAdmin = 'ALL';
+        window.setScheduleFilter = function(scope, status) {
+            if (scope === 'admin') { window._scheduleFilterAdmin = status; renderAdminSchedules(); }
+            else { window._scheduleFilterPublic = status; renderPublicFixtures(); }
+        };
+
+        window.getSortedMatchesDynamic = function(filterStatus = 'ALL') {
+            const priority = (st) => st === 'Live' ? 0 : (st === 'Completed' ? 2 : 1);
+            const list = [...(State.matches || [])].sort((a, b) => priority(a.status) - priority(b.status));
+            if (filterStatus === 'Live') return list.filter(m => m.status === 'Live');
+            if (filterStatus === 'Scheduled') return list.filter(m => m.status !== 'Live' && m.status !== 'Completed');
+            if (filterStatus === 'Completed') return list.filter(m => m.status === 'Completed');
+            return list;
+        };
+
         function renderAdminSchedules() {
             const list = document.getElementById('admin-matches-list');
             if (!list) return;
@@ -3445,41 +3689,87 @@
                 list.innerHTML = '<div class="text-center text-gray-400 text-sm font-semibold py-6 border border-dashed border-gray-200 rounded-lg">এখনো কোনো ম্যাচ তৈরি করা হয়নি। উপরে টিম সিলেক্ট করে Create Match ক্লিক করুন।</div>';
                 return;
             }
-            State.matches.forEach(m => {
-                const t1Name = (m.team1 && m.team1.name) ? m.team1.name : 'Team 1';
-                const t2Name = (m.team2 && m.team2.name) ? m.team2.name : 'Team 2';
-                const safeMidJs = window.escapeJsString(m.id);
-                list.innerHTML += `
-                <div class="flex flex-col md:flex-row justify-between md:items-center bg-gray-50 p-4 rounded-lg border gap-4">
-                    <div>
-                        <span class="text-xs font-bold bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded">${window.escapeHTML(m.stage || 'Match')}</span>
-                        <div class="font-bold text-lg mt-1">${window.escapeHTML(t1Name)} <span class="text-red-500 font-black text-sm mx-1">vs</span> ${window.escapeHTML(t2Name)}</div>
-                        ${m.status === 'Completed' ? `
-                            <div class="mt-2 text-sm font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded inline-block border border-emerald-100">${window.escapeHTML(m.resultStr || 'Completed')}</div>
-                            <div class="text-xs font-bold text-amber-600 mt-1"><i class="ph-fill ph-trophy"></i> MoM: ${window.escapeHTML(m.mom || 'N/A')}</div>
-                        ` : ''}
-                    </div>
-                    <div class="flex flex-col items-end gap-2">
-                        <span class="block text-sm font-bold ${m.status === 'Live' ? 'text-red-600 animate-pulse' : 'text-emerald-600'}">${window.escapeHTML(m.status)}</span>
-                        <div class="flex flex-wrap items-center gap-2">
-                            ${m.status === 'Scheduled' ? `
-                            <button onclick="openEditMatchModal('${safeMidJs}')" class="bg-blue-100 text-blue-700 px-3 py-1.5 rounded-lg text-sm font-bold shadow-sm hover:bg-blue-200 transition" title="Edit Teams"><i class="ph ph-pencil-simple"></i></button>
-                            <button onclick="openAbandonedTossModal('${safeMidJs}')" class="bg-amber-100 text-amber-800 border border-amber-300 px-3 py-1.5 rounded-lg text-sm font-bold shadow-sm hover:bg-amber-200 transition flex items-center gap-1" title="খেলা ভেস্তে গেলে টস ভাগ্য নির্ধারণ"><i class="ph-fill ph-coin"></i> টস সিদ্ধান্ত</button>
-                            <button onclick="jumpToScore('${safeMidJs}')" class="bg-purple-600 text-white px-4 py-1.5 rounded-lg text-sm font-bold shadow hover:bg-purple-700 transition flex items-center gap-1"><i class="ph ph-broadcast"></i> Go to Live</button>
-                            ` : ''}
-                            ${m.status === 'Live' ? `
-                            <button onclick="openAbandonedTossModal('${safeMidJs}')" class="bg-amber-500 text-amber-950 px-3 py-1.5 rounded-lg text-sm font-bold shadow hover:bg-amber-600 transition flex items-center gap-1"><i class="ph-fill ph-coin"></i> টস সিদ্ধান্ত</button>
-                            <button onclick="resumeScore('${safeMidJs}')" class="bg-red-600 text-white px-4 py-1.5 rounded-lg text-sm font-bold shadow hover:bg-red-700 transition animate-pulse">Resume Live Match</button>
-                            ` : ''}
-                            ${m.status === 'Completed' ? `
-                            <button onclick="openMatchSummary('${safeMidJs}')" class="bg-indigo-100 text-indigo-700 px-3 py-1.5 rounded-lg text-sm font-bold shadow-sm hover:bg-indigo-200 transition flex items-center gap-1"><i class="ph ph-eye"></i> Summary</button>
-                            <button onclick="downloadMatchSummaryDirect('${safeMidJs}')" class="bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-sm font-bold shadow-sm hover:bg-emerald-700 transition flex items-center gap-1"><i class="ph ph-file-pdf"></i> PDF</button>
-                            ` : ''}
-                            <button onclick="deleteMatch('${safeMidJs}')" class="bg-red-100 text-red-700 px-3 py-1.5 rounded-lg text-sm font-bold shadow-sm hover:bg-red-200 transition flex items-center gap-1"><i class="ph ph-trash"></i> Delete</button>
-                        </div>
+            const liveCnt = State.matches.filter(m => m.status === 'Live').length;
+            const upCnt = State.matches.filter(m => m.status !== 'Live' && m.status !== 'Completed').length;
+            const compCnt = State.matches.filter(m => m.status === 'Completed').length;
+            const activeF = window._scheduleFilterAdmin || 'ALL';
+            const filtered = window.getSortedMatchesDynamic(activeF);
+
+            const legendBar = `
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3 bg-gray-50 p-3 rounded-xl border border-gray-200">
+                    <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                        <button type="button" onclick="setScheduleFilter('admin','ALL')" class="px-3 py-1.5 rounded-lg border transition ${activeF==='ALL' ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-100'}">সব (${toBengaliDigits(State.matches.length)})</button>
+                        <button type="button" onclick="setScheduleFilter('admin','Live')" class="px-3 py-1.5 rounded-lg border transition inline-flex items-center gap-1.5 ${activeF==='Live' ? 'bg-red-600 text-white border-red-600' : 'bg-red-50 text-red-700 border-red-300 hover:bg-red-100'}"><span class="w-2.5 h-2.5 rounded-full bg-red-600 ${activeF==='Live' ? 'bg-white' : ''}"></span> চলতি খেলা (${toBengaliDigits(liveCnt)})</button>
+                        <button type="button" onclick="setScheduleFilter('admin','Scheduled')" class="px-3 py-1.5 rounded-lg border transition inline-flex items-center gap-1.5 ${activeF==='Scheduled' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100'}"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600 ${activeF==='Scheduled' ? 'bg-white' : ''}"></span> আগত খেলা (${toBengaliDigits(upCnt)})</button>
+                        <button type="button" onclick="setScheduleFilter('admin','Completed')" class="px-3 py-1.5 rounded-lg border transition inline-flex items-center gap-1.5 ${activeF==='Completed' ? 'bg-gray-600 text-white border-gray-600' : 'bg-gray-200 text-gray-700 border-gray-300 hover:bg-gray-300'}"><span class="w-2.5 h-2.5 rounded-full bg-gray-500 ${activeF==='Completed' ? 'bg-white' : ''}"></span> হয়ে যাওয়া খেলা (${toBengaliDigits(compCnt)})</button>
                     </div>
                 </div>`;
-            });
+
+            const rowsHtml = filtered.length === 0
+                ? `<tr><td colspan="5" class="p-6 text-center text-gray-500 font-bold text-sm">এই ক্যাটাগরিতে কোনো ম্যাচ নেই।</td></tr>`
+                : filtered.map((m, idx) => {
+                    const t1Name = (m.team1 && m.team1.name) ? m.team1.name : 'Team 1';
+                    const t2Name = (m.team2 && m.team2.name) ? m.team2.name : 'Team 2';
+                    const safeMidJs = window.escapeJsString(m.id);
+                    const isLive = m.status === 'Live';
+                    const isEnded = m.status === 'Completed';
+                    const rowCls = isLive ? 'schedule-row-live' : (isEnded ? 'schedule-row-completed' : 'schedule-row-upcoming');
+                    const statusPill = isLive
+                        ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-black bg-red-600 text-white animate-pulse"><span class="w-2 h-2 rounded-full bg-white"></span> চলতি খেলা (LIVE)</span>`
+                        : (isEnded
+                            ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-extrabold bg-gray-600 text-white"><i class="ph-fill ph-check-circle"></i> হয়ে যাওয়া খেলা</span>`
+                            : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-600 text-white"><i class="ph-fill ph-clock"></i> আগত খেলা</span>`);
+
+                    return `
+                    <tr class="border-b border-gray-200 transition ${rowCls}">
+                        <td class="p-3 font-black text-xs text-gray-600 score-digit">${toBengaliDigits(idx + 1)}</td>
+                        <td class="p-3"><span class="text-xs font-bold bg-white/80 text-indigo-800 border border-indigo-200 px-2 py-0.5 rounded">${window.escapeHTML(m.stage || 'Match')}</span></td>
+                        <td class="p-3">
+                            <div class="font-extrabold text-sm md:text-base text-gray-900">${window.escapeHTML(t1Name)} <span class="text-red-600 font-black text-xs mx-1">VS</span> ${window.escapeHTML(t2Name)}</div>
+                            ${isEnded ? `
+                                <div class="mt-1 text-xs font-bold text-gray-800">${window.escapeHTML(m.resultStr || 'Completed')}</div>
+                                <div class="text-[11px] font-bold text-amber-700"><i class="ph-fill ph-trophy"></i> MoM: ${window.escapeHTML(m.mom || 'N/A')}</div>
+                            ` : ''}
+                        </td>
+                        <td class="p-3 whitespace-nowrap">${statusPill}</td>
+                        <td class="p-3">
+                            <div class="flex flex-wrap items-center justify-end gap-1.5">
+                                ${(!isLive && !isEnded) ? `
+                                <button onclick="openEditMatchModal('${safeMidJs}')" class="bg-blue-100 text-blue-700 px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-sm hover:bg-blue-200 transition" title="Edit Teams"><i class="ph ph-pencil-simple"></i></button>
+                                <button onclick="openWalkoverModal('${safeMidJs}')" class="bg-purple-100 text-purple-800 border border-purple-300 px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-sm hover:bg-purple-200 transition inline-flex items-center gap-1" title="বিনা খেলায় Walkover জয়ী ঘোষণা"><i class="ph-fill ph-flag-banner"></i> Walkover</button>
+                                <button onclick="openAbandonedTossModal('${safeMidJs}')" class="bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-sm hover:bg-amber-200 transition inline-flex items-center gap-1" title="খেলা ভেস্তে গেলে টস ভাগ্য নির্ধারণ"><i class="ph-fill ph-coin"></i> টস সিদ্ধান্ত</button>
+                                <button onclick="jumpToScore('${safeMidJs}')" class="bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow hover:bg-emerald-700 transition inline-flex items-center gap-1"><i class="ph ph-broadcast"></i> Go to Live</button>
+                                ` : ''}
+                                ${isLive ? `
+                                <button onclick="openWalkoverModal('${safeMidJs}')" class="bg-purple-700 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shadow hover:bg-purple-800 transition inline-flex items-center gap-1"><i class="ph-fill ph-flag-banner"></i> Walkover</button>
+                                <button onclick="openAbandonedTossModal('${safeMidJs}')" class="bg-amber-500 text-amber-950 px-2.5 py-1.5 rounded-lg text-xs font-bold shadow hover:bg-amber-600 transition inline-flex items-center gap-1"><i class="ph-fill ph-coin"></i> টস সিদ্ধান্ত</button>
+                                <button onclick="resumeScore('${safeMidJs}')" class="bg-red-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow hover:bg-red-700 transition animate-pulse">Resume Live</button>
+                                ` : ''}
+                                ${isEnded ? `
+                                <button onclick="openMatchSummary('${safeMidJs}')" class="bg-indigo-100 text-indigo-700 px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-sm hover:bg-indigo-200 transition inline-flex items-center gap-1"><i class="ph ph-eye"></i> Summary</button>
+                                <button onclick="downloadMatchSummaryDirect('${safeMidJs}')" class="bg-emerald-600 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-sm hover:bg-emerald-700 transition inline-flex items-center gap-1"><i class="ph ph-file-pdf"></i> PDF</button>
+                                ` : ''}
+                                <button onclick="deleteMatch('${safeMidJs}')" class="bg-red-100 text-red-700 px-2.5 py-1.5 rounded-lg text-xs font-bold shadow-sm hover:bg-red-200 transition inline-flex items-center gap-1" title="Delete"><i class="ph ph-trash"></i></button>
+                            </div>
+                        </td>
+                    </tr>`;
+                }).join('');
+
+            list.innerHTML = legendBar + `
+                <div class="overflow-x-auto rounded-xl border border-gray-200 shadow-sm">
+                    <table class="w-full text-left border-collapse min-w-[760px]">
+                        <thead>
+                            <tr class="bg-gray-900 text-white text-xs uppercase tracking-wider">
+                                <th class="p-3 w-12">#</th>
+                                <th class="p-3">Stage</th>
+                                <th class="p-3">Match / Teams</th>
+                                <th class="p-3">Status</th>
+                                <th class="p-3 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-sm">${rowsHtml}</tbody>
+                    </table>
+                </div>`;
         }
 
         window.deleteMatch = function(matchId) {
@@ -3531,32 +3821,85 @@
         };
 
         function renderPublicFixtures() {
-            const list = document.getElementById('public-fixtures-list'); list.innerHTML = '';
-            if(State.matches.length === 0) list.innerHTML = `<p class="text-gray-500 text-center py-4">Schedules will be updated soon.</p>`;
-            State.matches.forEach(m => {
-                const isEnded = m.status === 'Completed';
-                const safeMidJs = window.escapeJsString(m.id);
-                list.innerHTML += `
-                <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 flex flex-col transition hover:shadow-md">
-                    <div class="flex justify-between items-center w-full">
-                        <div class="flex-1 text-right font-bold text-gray-800 cursor-pointer hover:text-emerald-700 transition" onclick="showPublicTeam('${safeMidJs}', 1)">${window.escapeHTML(m.team1.name)}</div>
-                        <div class="px-4 text-center">
-                            <span class="text-[10px] font-bold bg-gray-100 px-2 py-1 rounded block mb-1">${window.escapeHTML(m.stage)}</span>
-                            ${isEnded ? `
-                                <div class="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded">Ended</div>
-                                <button onclick="downloadMatchSummaryDirect('${safeMidJs}')" class="mt-2 bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-lg text-[11px] font-bold hover:bg-indigo-100 inline-flex items-center gap-1 mx-auto shadow-sm"><i class="ph ph-file-pdf text-sm"></i> Summary PDF</button>
-                            ` : `<span class="text-emerald-600 font-black">VS</span>`}
-                        </div>
-                        <div class="flex-1 text-left font-bold text-gray-800 cursor-pointer hover:text-emerald-700 transition" onclick="showPublicTeam('${safeMidJs}', 2)">${window.escapeHTML(m.team2.name)}</div>
+            const list = document.getElementById('public-fixtures-list');
+            if (!list) return;
+            list.innerHTML = '';
+            if (State.matches.length === 0) {
+                list.innerHTML = `<p class="text-gray-500 text-center py-6 font-semibold">খেলার সূচি (Schedules) শীঘ্রই প্রকাশ করা হবে।</p>`;
+                return;
+            }
+            const liveCnt = State.matches.filter(m => m.status === 'Live').length;
+            const upCnt = State.matches.filter(m => m.status !== 'Live' && m.status !== 'Completed').length;
+            const compCnt = State.matches.filter(m => m.status === 'Completed').length;
+            const activeF = window._scheduleFilterPublic || 'ALL';
+            const filtered = window.getSortedMatchesDynamic(activeF);
+
+            const legendBar = `
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4 bg-gray-50 p-3 rounded-xl border border-gray-200">
+                    <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                        <button type="button" onclick="setScheduleFilter('public','ALL')" class="px-3 py-1.5 rounded-lg border transition ${activeF==='ALL' ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-100'}">সব খেলা (${toBengaliDigits(State.matches.length)})</button>
+                        <button type="button" onclick="setScheduleFilter('public','Live')" class="px-3 py-1.5 rounded-lg border transition inline-flex items-center gap-1.5 ${activeF==='Live' ? 'bg-red-600 text-white border-red-600' : 'bg-red-50 text-red-700 border-red-300 hover:bg-red-100'}"><span class="w-2.5 h-2.5 rounded-full ${activeF==='Live' ? 'bg-white' : 'bg-red-600'}"></span> চলতি খেলা (${toBengaliDigits(liveCnt)})</button>
+                        <button type="button" onclick="setScheduleFilter('public','Scheduled')" class="px-3 py-1.5 rounded-lg border transition inline-flex items-center gap-1.5 ${activeF==='Scheduled' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100'}"><span class="w-2.5 h-2.5 rounded-full ${activeF==='Scheduled' ? 'bg-white' : 'bg-emerald-600'}"></span> আগত খেলা (${toBengaliDigits(upCnt)})</button>
+                        <button type="button" onclick="setScheduleFilter('public','Completed')" class="px-3 py-1.5 rounded-lg border transition inline-flex items-center gap-1.5 ${activeF==='Completed' ? 'bg-gray-600 text-white border-gray-600' : 'bg-gray-200 text-gray-700 border-gray-300 hover:bg-gray-300'}"><span class="w-2.5 h-2.5 rounded-full ${activeF==='Completed' ? 'bg-white' : 'bg-gray-500'}"></span> হয়ে যাওয়া খেলা (${toBengaliDigits(compCnt)})</button>
                     </div>
-                    ${isEnded ? `
-                        <div class="w-full text-center mt-3 pt-3 border-t border-gray-100">
-                            <span class="text-sm font-bold text-emerald-700 block">${window.escapeHTML(m.resultStr || '')}</span>
-                            <span class="text-[12px] font-bold text-amber-600 block mt-1"><i class="ph-fill ph-trophy"></i> Man of the Match: ${window.escapeHTML(m.mom || 'N/A')}</span>
-                        </div>
-                    ` : ''}
-                </div>`
-            });
+                </div>`;
+
+            const rowsHtml = filtered.length === 0
+                ? `<tr><td colspan="5" class="p-6 text-center text-gray-500 font-bold text-sm">এই তালিকায় কোনো খেলা নেই।</td></tr>`
+                : filtered.map((m, idx) => {
+                    const isLive = m.status === 'Live';
+                    const isEnded = m.status === 'Completed';
+                    const safeMidJs = window.escapeJsString(m.id);
+                    const rowCls = isLive ? 'schedule-row-live' : (isEnded ? 'schedule-row-completed' : 'schedule-row-upcoming');
+                    const statusBadge = isLive
+                        ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black bg-red-600 text-white animate-pulse"><span class="w-2 h-2 rounded-full bg-white"></span> চলতি খেলা</span>`
+                        : (isEnded
+                            ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-gray-600 text-white"><i class="ph-fill ph-check-circle"></i> হয়ে যাওয়া</span>`
+                            : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-600 text-white"><i class="ph-fill ph-clock"></i> আগত খেলা</span>`);
+
+                    return `
+                    <tr class="border-b border-gray-200 transition ${rowCls}">
+                        <td class="p-3 font-black text-xs text-gray-600 score-digit">${toBengaliDigits(idx + 1)}</td>
+                        <td class="p-3 whitespace-nowrap"><span class="text-[11px] font-bold bg-white/80 text-gray-800 border border-gray-200 px-2 py-0.5 rounded">${window.escapeHTML(m.stage || 'Match')}</span></td>
+                        <td class="p-3">
+                            <div class="flex flex-wrap items-center gap-1.5 font-extrabold text-sm md:text-base text-gray-900">
+                                <button type="button" onclick="showPublicTeam('${safeMidJs}', 1)" class="hover:text-emerald-700 hover:underline text-left">${window.escapeHTML(m.team1.name)}</button>
+                                <span class="text-xs font-black px-1.5 py-0.5 rounded ${isLive ? 'bg-red-200 text-red-800' : (isEnded ? 'bg-gray-200 text-gray-700' : 'bg-emerald-200 text-emerald-800')}">VS</span>
+                                <button type="button" onclick="showPublicTeam('${safeMidJs}', 2)" class="hover:text-emerald-700 hover:underline text-left">${window.escapeHTML(m.team2.name)}</button>
+                            </div>
+                            ${isEnded ? `
+                                <div class="mt-1 text-xs font-bold text-gray-800">${window.escapeHTML(m.resultStr || '')}</div>
+                                <div class="text-[11px] font-bold text-amber-700"><i class="ph-fill ph-trophy"></i> Man of the Match: ${window.escapeHTML(m.mom || 'N/A')}</div>
+                            ` : ''}
+                        </td>
+                        <td class="p-3 whitespace-nowrap">${statusBadge}</td>
+                        <td class="p-3 text-right whitespace-nowrap">
+                            ${isLive ? `
+                                <button type="button" onclick="switchTab('public', 'live')" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg text-xs font-black shadow inline-flex items-center gap-1 transition animate-pulse"><i class="ph-fill ph-broadcast"></i> সরাসরি স্কোর দেখুন</button>
+                            ` : (isEnded ? `
+                                <button type="button" onclick="downloadMatchSummaryDirect('${safeMidJs}')" class="bg-white text-indigo-700 border border-indigo-300 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-indigo-50 inline-flex items-center gap-1 shadow-sm transition"><i class="ph ph-file-pdf text-sm"></i> Summary PDF</button>
+                            ` : `
+                                <span class="text-xs font-bold text-emerald-800">শীঘ্রই শুরু হবে</span>
+                            `)}
+                        </td>
+                    </tr>`;
+                }).join('');
+
+            list.innerHTML = legendBar + `
+                <div class="overflow-x-auto rounded-xl border border-gray-200 shadow-sm">
+                    <table class="w-full text-left border-collapse min-w-[640px]">
+                        <thead>
+                            <tr class="bg-gray-900 text-white text-xs uppercase tracking-wider">
+                                <th class="p-3 w-10">#</th>
+                                <th class="p-3">পর্যায়</th>
+                                <th class="p-3">খেলা (দলের নামে ক্লিক করে স্কোয়াড দেখুন)</th>
+                                <th class="p-3">অবস্থা</th>
+                                <th class="p-3 text-right">অ্যাকশন</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-sm">${rowsHtml}</tbody>
+                    </table>
+                </div>`;
         }
 
         window.showPublicTeam = function(matchId, teamIndex) {
@@ -3742,6 +4085,127 @@
             await window.generateMatchSummaryPDF(completedMatchSnapshot);
         };
 
+        // =====================================================================
+        // WALKOVER WINNER DECLARATION (Win Without Playing the Match)
+        // =====================================================================
+        let activeWalkoverMatchId = null;
+        let selectedWalkoverWinnerId = null;
+
+        window.openWalkoverFromSetup = function() {
+            const mId = document.getElementById('score-match-select')?.value;
+            if (!mId) return showToast("প্রথমে উপরে 'Select Match to Score' থেকে একটি ম্যাচ নির্বাচন করুন!", true);
+            window.openWalkoverModal(mId);
+        };
+
+        window.openWalkoverFromLive = function() {
+            if (!State.liveMatch || !State.liveMatch.matchId) return showToast("কোনো সক্রিয় ম্যাচ পাওয়া যায়নি!", true);
+            window.openWalkoverModal(State.liveMatch.matchId);
+        };
+
+        window.openWalkoverModal = function(matchId) {
+            const match = State.matches.find(m => m.id === matchId);
+            if (!match) return showToast("ম্যাচের তথ্য পাওয়া যায়নি!", true);
+            if (match.status === 'Completed') return showToast("এই ম্যাচটি ইতিমধ্যেই সম্পন্ন হয়েছে!", true);
+
+            activeWalkoverMatchId = matchId;
+            selectedWalkoverWinnerId = null;
+
+            const t1 = window.resolveFreshTeam(match.team1);
+            const t2 = window.resolveFreshTeam(match.team2);
+
+            const titleEl = document.getElementById('walkover-teams-title');
+            if (titleEl) titleEl.textContent = `${t1.name} VS ${t2.name}`;
+            const confirmBox = document.getElementById('walkover-confirm-box');
+            if (confirmBox) confirmBox.classList.add('hidden');
+            const reasonInp = document.getElementById('walkover-reason-input');
+            if (reasonInp) reasonInp.value = 'প্রতিপক্ষ দল উপস্থিত না হওয়ায় (Walkover)';
+
+            const btnsWrap = document.getElementById('walkover-team-btns');
+            if (btnsWrap) {
+                btnsWrap.innerHTML = `
+                    <button type="button" id="wo-btn-${window.escapeHtmlAttr(t1.id)}" onclick="selectWalkoverWinner('${window.escapeJsString(t1.id)}')" class="p-3.5 bg-purple-50 hover:bg-purple-100 border-2 border-purple-300 rounded-xl font-extrabold text-xs text-purple-950 transition flex flex-col items-center gap-1">
+                        <i class="ph-fill ph-trophy text-amber-500 text-2xl"></i>
+                        <span>${window.escapeHTML(t1.name)}</span>
+                        <span class="text-[10px] font-bold text-purple-600">Walkover জয়ী</span>
+                    </button>
+                    <button type="button" id="wo-btn-${window.escapeHtmlAttr(t2.id)}" onclick="selectWalkoverWinner('${window.escapeJsString(t2.id)}')" class="p-3.5 bg-purple-50 hover:bg-purple-100 border-2 border-purple-300 rounded-xl font-extrabold text-xs text-purple-950 transition flex flex-col items-center gap-1">
+                        <i class="ph-fill ph-trophy text-amber-500 text-2xl"></i>
+                        <span>${window.escapeHTML(t2.name)}</span>
+                        <span class="text-[10px] font-bold text-purple-600">Walkover জয়ী</span>
+                    </button>`;
+            }
+            document.getElementById('walkoverModal').classList.remove('hidden');
+        };
+
+        window.closeWalkoverModal = function() {
+            document.getElementById('walkoverModal').classList.add('hidden');
+        };
+
+        window.selectWalkoverWinner = function(teamId) {
+            const match = State.matches.find(m => m.id === activeWalkoverMatchId);
+            if (!match) return;
+            selectedWalkoverWinnerId = teamId;
+            const winTeam = match.team1.id === teamId ? match.team1 : match.team2;
+            const textEl = document.getElementById('walkover-winner-text');
+            if (textEl) textEl.textContent = `Walkover (বিনা খেলায়) বিজয়ী: ${winTeam.name}`;
+            const confirmBox = document.getElementById('walkover-confirm-box');
+            if (confirmBox) confirmBox.classList.remove('hidden');
+        };
+
+        window.confirmWalkoverWinner = async function() {
+            const match = State.matches.find(m => m.id === activeWalkoverMatchId);
+            if (!match || !selectedWalkoverWinnerId) return showToast("প্রথমে Walkover বিজয়ী দল নির্বাচন করুন!", true);
+
+            const winnerTeam = match.team1.id === selectedWalkoverWinnerId ? match.team1 : match.team2;
+            const loserTeam = match.team1.id === selectedWalkoverWinnerId ? match.team2 : match.team1;
+            const reasonText = (document.getElementById('walkover-reason-input')?.value || '').trim() || 'প্রতিপক্ষ দল উপস্থিত না হওয়ায় (Walkover)';
+            const marginStr = `${winnerTeam.name} WON BY WALKOVER`;
+            const resultBn = `*${winnerTeam.name} : জয়ী (ওয়াকওভার / বিনা খেলায় — ${reasonText})`;
+
+            closeWalkoverModal();
+
+            await safeFirebaseCall(update(ref(db, `teams/${loserTeam.id}`), { status: 'Eliminated' }));
+            const loserInState = State.teams.find(t => t.id === loserTeam.id);
+            if (loserInState) loserInState.status = 'Eliminated';
+
+            const completedPatch = {
+                status: 'Completed',
+                winner: winnerTeam,
+                loser: loserTeam,
+                resultStr: marginStr,
+                resultBn: resultBn,
+                mom: 'N/A (Walkover)',
+                completedAt: Date.now(),
+                walkover: true,
+                walkoverReason: reasonText,
+                stats: { batterStats: {}, bowlerStats: {} },
+                finalScore: { score: 0, wickets: 0, overs: '0.0' }
+            };
+
+            Object.assign(match, completedPatch);
+            const completedMatchSnapshot = { ...match };
+
+            if (State.liveMatch && State.liveMatch.matchId === match.id) {
+                await safeFirebaseCall(remove(ref(db, 'system/live_match')));
+                State.liveMatch = null;
+                document.getElementById('active-scoring-panel').classList.add('hidden');
+                document.getElementById('score-setup-panel').classList.remove('hidden');
+                window.renderNoLiveMatchPublic();
+            }
+
+            renderAdminSchedules();
+            renderPublicFixtures();
+            populateScoreMatchSelect();
+            renderTeamsTable();
+            window.updateEntryRegistrationAvailability();
+            window.saveFirebaseQuickCache();
+
+            await safeFirebaseCall(update(ref(db, `matches/${match.id}`), completedPatch));
+            switchTab('admin', 'schedule');
+            showToast(`Walkover জয়ী: ${winnerTeam.name} — Summary PDF ডাউনলোড হচ্ছে...`);
+            await window.generateMatchSummaryPDF(completedMatchSnapshot);
+        };
+
         // SCORING SETUP & CORE
         window.jumpToScore = function(matchId) { switchTab('admin', 'score'); document.getElementById('score-match-select').value = matchId; setupMatchContext(); };
         window.resumeScore = function(matchId) {
@@ -3901,7 +4365,7 @@
             State.liveMatch = newState;
             document.getElementById('score-setup-panel').classList.add('hidden'); 
             document.getElementById('active-scoring-panel').classList.remove('hidden');
-            updateScoreUI(); renderAdminSchedules();
+            updateScoreUI(); renderAdminSchedules(); renderPublicFixtures(); window.updateEntryRegistrationAvailability();
 
             await safeFirebaseCall(update(ref(db, `matches/${match.id}`), { status: 'Live', team1: freshTeam1, team2: freshTeam2 }));
             await safeFirebaseCall(set(ref(db, 'system/live_match'), newState)); 
@@ -4023,7 +4487,7 @@
             if (loserTeam) { const loserInState = State.teams.find(t => t.id === loserTeam.id); if (loserInState) loserInState.status = 'Eliminated'; }
             const completedMatchSnapshot = { ...match };
 
-            renderAdminSchedules(); renderPublicFixtures(); populateScoreMatchSelect(); renderTeamsTable(); window.saveFirebaseQuickCache();
+            renderAdminSchedules(); renderPublicFixtures(); populateScoreMatchSelect(); renderTeamsTable(); window.updateEntryRegistrationAvailability(); window.saveFirebaseQuickCache();
             await safeFirebaseCall(update(ref(db, `matches/${match.id}`), completedPatch));
             if (document.fullscreenElement) document.exitFullscreen();
 
@@ -4576,41 +5040,45 @@
             const pubInnBadge = lm.isSuperOver ? `⚡ SUPER OVER (${lm.innings === 2 ? '2nd' : '1st'})` : (lm.innings === 2 ? '2nd Innings' : '1st Innings');
 
             document.getElementById('public-live-scoreboard').innerHTML = `
-                <div class="bg-gray-900 text-white rounded-xl p-6 shadow-2xl relative overflow-hidden flex flex-col h-full w-full">
-                    <div class="absolute top-0 left-0 w-full h-1 bg-red-500"></div>
+                <div class="bg-gray-900 text-white rounded-xl p-6 shadow-2xl relative flex flex-col h-full w-full">
+                    <div class="absolute top-0 left-0 w-full h-1 bg-red-500 rounded-t-xl"></div>
                     <div class="flex flex-wrap justify-between items-center border-b border-gray-700 pb-4 mb-4 gap-2">
                         <div><span class="flex items-center gap-2 text-red-400 text-xs font-bold uppercase tracking-widest"><span class="animate-pulse h-2 w-2 bg-red-500 rounded-full"></span> Live Sync Active</span>${tossInfoHtml}</div>
                         <div class="flex items-center gap-2">
                             <button onclick="openStream1440x780()" class="text-white hover:bg-indigo-600 bg-indigo-700 px-3 py-1 rounded text-[10px] flex items-center gap-1 transition uppercase tracking-widest font-bold"><i class="ph ph-television-simple"></i> 1440×780 Stream</button>
-                            <button onclick="toggleFullscreen()" class="text-gray-300 hover:text-white bg-gray-800 px-3 py-1 rounded text-[10px] flex items-center gap-1 transition uppercase tracking-widest font-bold"><i class="ph ph-corners-out"></i> Fullscreen</button>
+                            <div id="pub-live-fs-anchor" class="relative inline-block">
+                                <button id="pub-live-fs-btn" onclick="dismissLiveFullscreenHint(); toggleFullscreen();" class="text-gray-200 hover:text-white bg-gray-800 hover:bg-gray-700 border border-gray-600 px-3 py-1 rounded text-[10px] flex items-center gap-1 transition uppercase tracking-widest font-bold"><i class="ph ph-corners-out"></i> Fullscreen</button>
+                            </div>
                             <div class="text-[10px] ${lm.isSuperOver ? 'bg-amber-400 text-amber-950' : 'bg-gray-800 text-gray-200'} px-2.5 py-1 rounded uppercase tracking-widest font-black">${pubInnBadge}</div>
                         </div>
                     </div>
                     <div class="flex justify-between items-end mb-6">
                         <div class="text-left">
                             <h2 class="text-2xl font-black text-white live-team-name" style="color:#ffffff !important;">${window.escapeHTML(lm.batTeam.name)}</h2>
-                            <div class="text-5xl font-black mt-2 tracking-tighter text-yellow-400">${lm.score}<span class="text-2xl text-gray-300">/${lm.wickets}</span></div>
-                            <div class="text-sm text-gray-300 mt-1">Overs: <span class="font-bold text-white">${oversStr}</span> <span class="text-gray-400">/ ${lm.totalOvers}</span> &nbsp;&bull;&nbsp; <span class="text-yellow-400 font-bold">Extras: ${lm.extras || 0}</span></div>
+                            <div class="text-5xl font-black mt-2 tracking-tighter text-yellow-400 score-digit">${lm.score}<span class="text-2xl text-gray-300 score-digit">/${lm.wickets}</span></div>
+                            <div class="text-sm text-gray-300 mt-1">Overs: <span class="font-bold text-white score-digit">${oversStr}</span> <span class="text-gray-400 score-digit">/ ${lm.totalOvers}</span> &nbsp;&bull;&nbsp; <span class="text-yellow-400 font-bold">Extras: <span class="score-digit">${lm.extras || 0}</span></span></div>
                         </div>
                         <div class="text-right">
                             <h3 class="text-xs font-bold text-gray-300 uppercase tracking-widest mb-1" style="color:#cbd5e1 !important;">Bowling</h3>
                             <div class="font-black text-xl text-white live-team-name" style="color:#ffffff !important;">${window.escapeHTML(lm.bowlTeam.name)}</div>
-                            <div class="text-sm text-emerald-400 mt-1">${window.escapeHTML(getDisplayName(lm.bowler.name, lm.bowlTeam) || 'Next Bowler')} (${Math.floor(lm.bowler.balls/6)}.${lm.bowler.balls%6} Ov)</div>
+                            <div class="text-sm text-emerald-400 mt-1">${window.escapeHTML(getDisplayName(lm.bowler.name, lm.bowlTeam) || 'Next Bowler')} (<span class="score-digit">${Math.floor(lm.bowler.balls/6)}.${lm.bowler.balls%6}</span> Ov)</div>
                         </div>
                     </div>
                     ${targetHtmlPublic}
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-gray-700 pt-4 mt-4 flex-1">
                         <div class="bg-white/5 p-3 rounded">
                             <div class="text-xs text-gray-400 mb-2 uppercase font-bold tracking-widest">Batting</div>
-                            <div class="font-bold flex justify-between text-sm mb-1 ${lm.striker.name ? 'text-white' : 'text-gray-600'}"><span>${window.escapeHTML(getDisplayName(lm.striker.name, lm.batTeam) || 'Striker')} *</span> <span>${lm.striker.runs}(${lm.striker.balls})</span></div>
-                            <div class="font-bold flex justify-between text-sm ${lm.runner.name ? 'text-gray-300' : 'text-gray-600'}"><span>${window.escapeHTML(getDisplayName(lm.runner.name, lm.batTeam) || 'Runner')}</span> <span>${lm.runner.runs}(${lm.runner.balls})</span></div>
+                            <div class="font-bold flex justify-between text-sm mb-1 ${lm.striker.name ? 'text-white' : 'text-gray-600'}"><span>${window.escapeHTML(getDisplayName(lm.striker.name, lm.batTeam) || 'Striker')} *</span> <span class="score-digit">${lm.striker.runs}(${lm.striker.balls})</span></div>
+                            <div class="font-bold flex justify-between text-sm ${lm.runner.name ? 'text-gray-300' : 'text-gray-600'}"><span>${window.escapeHTML(getDisplayName(lm.runner.name, lm.batTeam) || 'Runner')}</span> <span class="score-digit">${lm.runner.runs}(${lm.runner.balls})</span></div>
                         </div>
                         <div class="bg-white/5 p-3 rounded flex flex-col justify-center">
                             <div class="text-xs text-gray-400 mb-2 uppercase font-bold tracking-widest">This Over</div>
-                            <div class="flex gap-1 flex-wrap text-sm">${lm.currentOver.length > 0 ? lm.currentOver.join('') : '<span class="text-gray-600">.</span>'}</div>
+                            <div class="flex gap-1 flex-wrap text-sm score-digit">${lm.currentOver.length > 0 ? lm.currentOver.join('') : '<span class="text-gray-600">.</span>'}</div>
                         </div>
                     </div>
                 </div>`;
+            window.updateFrontLiveScoreBanner();
+            window.maybeShowLiveFullscreenHint();
         }
 
         function populateManualMatchSelects() {
@@ -4665,7 +5133,13 @@
             const contentPane = document.getElementById(`${mode === 'public' ? 'pub' : 'adm'}-tab-${tabId}`);
             contentPane.classList.remove('hidden'); contentPane.classList.add('block');
             
-            if (mode === 'public' && tabId === 'entry') window.updateEntryRegistrationAvailability();
+            if (mode === 'public') {
+                window.updateFrontLiveScoreBanner();
+                if (tabId === 'entry') window.updateEntryRegistrationAvailability();
+                if (tabId === 'live') {
+                    setTimeout(() => window.maybeShowLiveFullscreenHint(), 120);
+                }
+            }
             if (mode === 'admin' && tabId === 'teams') { window.reconcilePendingTeamsWithGas(false); }
             if (mode === 'admin' && tabId === 'score') {
                 if (State.liveMatch) {
@@ -4982,8 +5456,8 @@
                                 <div style="font-size:20px;font-weight:700;color:#94a3b8;margin-top:8px;">VS ${window.escapeHTML(lm.bowlTeam.name)}</div>
                             </div>
                             <div style="text-align:center;background:rgba(0,0,0,0.35);padding:16px 36px;border-radius:18px;border:2px solid rgba(250,204,21,0.4);">
-                                <div style="font-size:88px;font-weight:900;line-height:1;color:#facc15;">${lm.score} - ${lm.wickets}</div>
-                                <div style="font-size:24px;font-weight:800;color:#ffffff;margin-top:8px;">OVERS: <span style="color:#38bdf8;">${oversStr}</span> / ${lm.totalOvers}</div>
+                                <div class="score-digit" style="font-size:88px;font-weight:900;line-height:1;color:#facc15;">${lm.score} - ${lm.wickets}</div>
+                                <div style="font-size:24px;font-weight:800;color:#ffffff;margin-top:8px;">OVERS: <span class="score-digit" style="color:#38bdf8;">${oversStr}</span> / <span class="score-digit">${lm.totalOvers}</span></div>
                             </div>
                             <div style="text-align:right;">
                                 <div style="font-size:15px;font-weight:800;color:#a5b4fc;">CURRENT RUN RATE</div>
@@ -5068,6 +5542,105 @@
             pdfInstance.save(filename);
         };
 
+        // =====================================================================
+        // LETTERHEAD.JS & SHONARB.TTF OCR (SELECTABLE TEXT) PDF ENGINE
+        // =====================================================================
+        const LETTERHEAD_CACHE_KEY = 'msc_letterhead_b64_cache_v1';
+        let _pdfMakeShonarbLoaded = false;
+
+        window.ensureLetterheadLoaded = async function() {
+            if (window.MSC_LETTERHEAD_B64 && String(window.MSC_LETTERHEAD_B64).startsWith('data:image/')) {
+                window.safeSetStorage(LETTERHEAD_CACHE_KEY, window.MSC_LETTERHEAD_B64);
+                return window.MSC_LETTERHEAD_B64;
+            }
+            const cached = window.safeGetStorage(LETTERHEAD_CACHE_KEY, '');
+            if (cached && cached.startsWith('data:image/')) {
+                window.MSC_LETTERHEAD_B64 = cached;
+                return cached;
+            }
+            const jsUrls = [
+                'https://mscport.github.io/msc/letterhead.js',
+                'https://raw.githubusercontent.com/mscport/msc/main/letterhead.js',
+                'https://cdn.jsdelivr.net/gh/mscport/msc@main/letterhead.js'
+            ];
+            for (const url of jsUrls) {
+                try {
+                    const res = await fetch(url, { cache: 'force-cache' });
+                    if (res.ok) {
+                        const txt = await res.text();
+                        const m = txt.match(/data:image\/(?:jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+/);
+                        if (m && m[0]) {
+                            window.MSC_LETTERHEAD_B64 = m[0];
+                            window.safeSetStorage(LETTERHEAD_CACHE_KEY, m[0]);
+                            return m[0];
+                        }
+                    }
+                } catch (e) {}
+            }
+            return '';
+        };
+
+        window.arrayBufferToBase64 = function(buffer) {
+            let binary = '';
+            const bytes = new Uint8Array(buffer);
+            const chunk = 0x8000;
+            for (let i = 0; i < bytes.length; i += chunk) {
+                binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+            }
+            return btoa(binary);
+        };
+
+        window.ensurePdfMakeShonarbFont = async function() {
+            if (typeof pdfMake === 'undefined') return false;
+            if (_pdfMakeShonarbLoaded && pdfMake.vfs && pdfMake.vfs['Shonarb.ttf']) return true;
+            const fontUrls = [
+                'https://mscport.github.io/msc/Shonarb.ttf',
+                'https://raw.githubusercontent.com/mscport/msc/main/Shonarb.ttf',
+                'https://cdn.jsdelivr.net/gh/mscport/msc@main/Shonarb.ttf'
+            ];
+            for (const url of fontUrls) {
+                try {
+                    const res = await fetch(url, { cache: 'force-cache' });
+                    if (res.ok) {
+                        const buf = await res.arrayBuffer();
+                        const b64 = window.arrayBufferToBase64(buf);
+                        pdfMake.vfs = pdfMake.vfs || {};
+                        pdfMake.vfs['Shonarb.ttf'] = b64;
+                        pdfMake.fonts = {
+                            Shonarb: {
+                                normal: 'Shonarb.ttf',
+                                bold: 'Shonarb.ttf',
+                                italics: 'Shonarb.ttf',
+                                bolditalics: 'Shonarb.ttf'
+                            }
+                        };
+                        _pdfMakeShonarbLoaded = true;
+                        return true;
+                    }
+                } catch (e) {}
+            }
+            return false;
+        };
+
+        window.downloadPdfMakeSafe = function(pdfDoc, filename) {
+            return new Promise((resolve) => {
+                const isAndroidWebView = /wv|Android.*Version\/[0-9.]+/i.test(navigator.userAgent) || typeof window.Android !== 'undefined';
+                if (isAndroidWebView) {
+                    pdfDoc.getDataUrl((dataUrl) => {
+                        const a = document.createElement('a');
+                        a.href = dataUrl;
+                        a.download = filename;
+                        document.body.appendChild(a);
+                        a.click();
+                        setTimeout(() => { if (a.parentNode) a.parentNode.removeChild(a); resolve(); }, 500);
+                    });
+                } else {
+                    pdfDoc.download(filename, () => resolve());
+                    setTimeout(resolve, 1200);
+                }
+            });
+        };
+
         window.generateCricketVectorPDF = async function(team) {
             if (!team) return showToast("টিম ডাটা পাওয়া যায়নি!", true);
             const isPaid = String(team.status || '').includes('Paid') || team.status === 'Approved' || (parseInt(State.settings.entryFee) || 0) === 0;
@@ -5078,12 +5651,17 @@
 
             let wrapper = null;
             try {
-                if (document.fonts && document.fonts.ready) await document.fonts.ready;
+                const [letterheadB64, fontReady] = await Promise.all([
+                    window.ensureLetterheadLoaded(),
+                    window.ensurePdfMakeShonarbFont()
+                ]);
+
                 const dtRaw = State.settings.date || '';
                 const dtParts = dtRaw.split('T');
                 const tDate = dtParts[0] ? dtParts[0].split('-').reverse().join('/') : '২৫/১২/২০২৬';
                 const tTime = dtParts[1] || 'সকাল ৯:০০ ঘটিকা';
-                const tVenue = window.escapeHTML(State.settings.venue || 'মডার্ণ স্পোর্টিং ক্লাব ময়দান, ধলতিথা, বসিরহাট');
+                const tVenueRaw = State.settings.venue || 'মডার্ণ স্পোর্টিং ক্লাব ময়দান, ধলতিথা, বসিরহাট';
+                const tVenue = window.escapeHTML(tVenueRaw);
 
                 const rulesList = (State.settings.rules && State.settings.rules.length > 0)
                     ? State.settings.rules
@@ -5092,11 +5670,202 @@
                         "নির্ধারিত সময়ের অন্তত ৩০ মিনিট পূর্বে সম্পূর্ণ দলসহ মাঠে উপস্থিত থাকতে হবে।",
                         "খেলা চলাকালীন কোনো প্রকার বিশৃঙ্খলা বা অশালীন আচরণ করলে দলকে তাৎক্ষণিক বাতিল করা হবে।"
                     ];
-                const rulesHtml = rulesList.map((r, i) => `<div style="margin-bottom:4px;padding-left:4px;font-weight:500;word-break:break-word;">${toBengaliDigits(i + 1)}। ${window.escapeHTML(r)}</div>`).join('');
 
                 const playersList = Array.isArray(team.players) ? team.players : [];
+                const amtVal = team.amount !== undefined ? team.amount : (parseInt(State.settings.entryFee) || 0);
+                const regDate = formatToDDMMYYYY(team.timestamp || Date.now());
+                const regNoPlain = String(team.regNo || team.id || '-');
+                const regNoStr = window.escapeHTML(regNoPlain);
+                const receiptDay = (team.timestamp ? new Date(team.timestamp) : new Date()).getDate().toString().padStart(2, '0');
+                const txnNoPlain = window.resolveTeamTransactionNo(team);
+                const safeTeamFile = String(team.name || 'Team').replace(/[^A-Za-z0-9ঀ-৿_-]/g, '_');
+                const outFilename = `MSC_Registration_${team.regNo || team.id || 'TEAM'}_${safeTeamFile}.pdf`;
+
+                // PRIMARY PATH: True OCR / Selectable Vector Text PDF on Official Letterhead via pdfMake
+                if (fontReady && typeof pdfMake !== 'undefined') {
+                    const isDense = rulesList.length > 6 || playersList.length > 12;
+                    const bodyFontSize = isDense ? 9.5 : 10.5;
+                    const ruleFontSize = isDense ? 9 : 10;
+
+                    const playerRows = [];
+                    const displayPlayers = playersList.map((p, i) => `${toBengaliDigits(i + 1)}. ${getDisplayName(p, team)}`);
+                    for (let i = 0; i < displayPlayers.length; i += 3) {
+                        playerRows.push([
+                            { text: displayPlayers[i] || '', fontSize: isDense ? 8.5 : 9.2, color: '#1e293b' },
+                            { text: displayPlayers[i + 1] || '', fontSize: isDense ? 8.5 : 9.2, color: '#1e293b' },
+                            { text: displayPlayers[i + 2] || '', fontSize: isDense ? 8.5 : 9.2, color: '#1e293b' }
+                        ]);
+                    }
+
+                    const contentBlocks = [];
+                    if (!letterheadB64) {
+                        contentBlocks.push(
+                            { text: 'মডার্ণ স্পোর্টিং ক্লাব', alignment: 'center', fontSize: 19, bold: true, color: '#064e3b', margin: [0, 0, 0, 2] },
+                            { text: 'ইটিন্ডা রোড, ধলতিথা, বসিরহাট, উত্তর ২৪ পরগণা, পশ্চিমবঙ্গ - ৭৪৩৪১২', alignment: 'center', fontSize: 10, color: '#1e293b', margin: [0, 0, 0, 6] },
+                            { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 527, y2: 0, lineWidth: 1.5, lineColor: '#0f172a' }], margin: [0, 0, 0, 8] }
+                        );
+                    }
+
+                    // 1. Registration No (left) & Date (right) right below letterhead purple bar
+                    contentBlocks.push({
+                        columns: [
+                            { text: [{ text: 'টিম রেজিস্ট্রেশন নং: ', bold: true }, { text: regNoPlain, bold: true, color: '#064e3b' }], fontSize: 11 },
+                            { text: `তারিখ: ${toBengaliDigits(regDate)}`, alignment: 'right', fontSize: 11, bold: true }
+                        ],
+                        margin: [0, 0, 0, 8]
+                    });
+
+                    // 2. Tournament Date / Time / Venue Banner Box
+                    contentBlocks.push({
+                        table: {
+                            widths: ['*'],
+                            body: [[{
+                                text: `ক্রিকেট টুর্ণামেন্টের তারিখ: ${toBengaliDigits(tDate)}   |   সময়: ${toBengaliDigits(tTime)}   |   স্থান: ${tVenueRaw}`,
+                                alignment: 'center', fontSize: 9.8, bold: true, color: '#064e3b',
+                                fillColor: '#f0fdf4', margin: [6, 5, 6, 5]
+                            }]]
+                        },
+                        layout: {
+                            hLineWidth: () => 1, vLineWidth: () => 1,
+                            hLineColor: () => '#166534', vLineColor: () => '#166534'
+                        },
+                        margin: [0, 0, 0, 10]
+                    });
+
+                    // 3. Declaration Opening
+                    contentBlocks.push({
+                        text: [
+                            { text: 'আমি ' },
+                            { text: String(team.head || '-'), bold: true, color: '#064e3b', decoration: 'underline' },
+                            { text: ', ' },
+                            { text: String(team.name || '-'), bold: true, color: '#064e3b', decoration: 'underline' },
+                            { text: ' এর পক্ষ থেকে ঘোষণা করছি :-' }
+                        ],
+                        fontSize: bodyFontSize + 0.5,
+                        bold: true,
+                        margin: [0, 0, 0, 6]
+                    });
+
+                    // 4. Rules List
+                    contentBlocks.push({
+                        stack: rulesList.map((r, i) => ({
+                            text: `${toBengaliDigits(i + 1)}। ${String(r)}`,
+                            fontSize: ruleFontSize,
+                            lineHeight: 1.35,
+                            margin: [4, 0, 0, 3]
+                        })),
+                        margin: [0, 0, 0, 8]
+                    });
+
+                    // 5. Registered Players 3-Column Grid
+                    if (playerRows.length > 0) {
+                        contentBlocks.push({
+                            table: {
+                                widths: ['*', '*', '*'],
+                                body: [
+                                    [{ text: `দলের নিবন্ধিত খেলোয়াড়গণ (${toBengaliDigits(playersList.length)} জন):`, colSpan: 3, bold: true, fontSize: 9.5, color: '#0f172a', margin: [0, 0, 0, 3] }, {}, {}],
+                                    ...playerRows
+                                ]
+                            },
+                            layout: {
+                                hLineWidth: (i, node) => (i === 0 || i === node.table.body.length) ? 0.8 : 0,
+                                vLineWidth: (i, node) => (i === 0 || i === node.table.widths.length) ? 0.8 : 0,
+                                hLineColor: () => '#cbd5e1',
+                                vLineColor: () => '#cbd5e1',
+                                paddingLeft: () => 6, paddingRight: () => 6,
+                                paddingTop: () => 2.5, paddingBottom: () => 2.5
+                            },
+                            margin: [0, 0, 0, 8]
+                        });
+                    }
+
+                    // 6. Closing Declaration
+                    contentBlocks.push({
+                        text: 'উক্ত নিয়মাবলী আমি ও আমার দলের সমর্থক সহ খেলোয়াড়গণ মানিয়ে চালিব ও সকল বিষয়াদি জেনে শুনেই আমরা অংশ গ্রহণ করছি ।',
+                        fontSize: bodyFontSize,
+                        bold: true,
+                        alignment: 'justify',
+                        lineHeight: 1.35,
+                        margin: [0, 2, 0, 12]
+                    });
+
+                    // 7. Right-Aligned Signature Block
+                    contentBlocks.push({
+                        columns: [
+                            { width: '*', text: '' },
+                            {
+                                width: 250,
+                                alignment: 'right',
+                                stack: [
+                                    { text: 'ইতি;', bold: true, fontSize: 10 },
+                                    { text: String(team.head || '-'), bold: true, fontSize: 11.5, color: '#064e3b' },
+                                    { text: String(team.address || '-'), fontSize: 9.5, color: '#1e293b' },
+                                    { text: `মোবাইল নং: ${toBengaliDigits(team.phone || '-')}`, bold: true, fontSize: 10, color: '#0f172a' }
+                                ]
+                            }
+                        ]
+                    });
+
+                    // 8. Bottom Payment Receipt Box (Pinned neatly at bottom of A4)
+                    const receiptFooterBlock = {
+                        margin: [34, 0, 34, 18],
+                        stack: [
+                            { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 527, y2: 0, lineWidth: 1.5, lineColor: '#0f172a' }], margin: [0, 0, 0, 6] },
+                            {
+                                table: {
+                                    widths: ['*', '*'],
+                                    body: [
+                                        [
+                                            { text: 'পেমেন্ট রসিদ / Payment Receipt (Payment Details)', bold: true, fontSize: 10, color: '#064e3b', border: [true, true, false, true] },
+                                            { text: `Receipt No: ${regNoPlain}/${receiptDay}`, alignment: 'right', bold: true, fontSize: 9.5, color: '#0f172a', border: [false, true, true, true] }
+                                        ],
+                                        [
+                                            { text: `টিম রেজিস্ট্রেশন নং: ${regNoPlain}`, bold: true, fontSize: 9.2, border: [true, false, false, false] },
+                                            { text: `প্রদত্ত ফি: ₹${toBengaliDigits(amtVal)}/- (${numberToWords(amtVal)})`, alignment: 'right', bold: true, fontSize: 9.2, border: [false, false, true, false] }
+                                        ],
+                                        [
+                                            { text: `পেমেন্ট আইডি / ট্রানজাকশন নং: ${txnNoPlain}`, bold: true, fontSize: 9.2, border: [true, false, false, true] },
+                                            { text: `পেমেন্ট মাধ্যম ও স্ট্যাটাস: ${String(team.paymentMethod || 'Online')} (${String(team.status || 'PAID')})`, alignment: 'right', bold: true, fontSize: 9.2, color: '#166534', border: [false, false, true, true] }
+                                        ]
+                                    ]
+                                },
+                                layout: {
+                                    hLineWidth: (i) => (i === 1 ? 0.5 : 1),
+                                    vLineWidth: () => 1,
+                                    hLineColor: (i) => (i === 1 ? '#94a3b8' : '#0f172a'),
+                                    vLineColor: () => '#0f172a',
+                                    paddingLeft: () => 8, paddingRight: () => 8,
+                                    paddingTop: () => 4, paddingBottom: () => 4
+                                }
+                            }
+                        ]
+                    };
+
+                    const docDefinition = {
+                        pageSize: 'A4',
+                        pageOrientation: 'portrait',
+                        // Top margin 112pt sits cleanly below the 97pt letterhead purple bar; bottom margin 112pt reserves space for Payment Receipt box
+                        pageMargins: letterheadB64 ? [34, 112, 34, 112] : [34, 32, 34, 112],
+                        defaultStyle: { font: 'Shonarb', color: '#0f172a' },
+                        info: {
+                            title: `Modern Sporting Club Registration - ${regNoPlain}`,
+                            author: 'Modern Sporting Club, Dhaltitha'
+                        },
+                        background: letterheadB64 ? [{ image: letterheadB64, width: 595.28, height: 841.89, absolutePosition: { x: 0, y: 0 } }] : undefined,
+                        content: contentBlocks,
+                        footer: () => receiptFooterBlock
+                    };
+
+                    const pdfDoc = pdfMake.createPdf(docDefinition);
+                    await window.downloadPdfMakeSafe(pdfDoc, outFilename);
+                    return;
+                }
+
+                // FALLBACK PATH (Offline / if pdfMake or Shonarb.ttf unavailable): High-res A4 on Official Letterhead
+                if (document.fonts && document.fonts.ready) await document.fonts.ready;
+                const rulesHtml = rulesList.map((r, i) => `<div style="margin-bottom:4px;padding-left:4px;font-weight:500;word-break:break-word;">${toBengaliDigits(i + 1)}। ${window.escapeHTML(r)}</div>`).join('');
                 const playersHtml = playersList.length > 0
-                    ? `<div style="margin:8px 0 6px 0;padding:7px 10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;">
+                    ? `<div style="margin:8px 0 6px 0;padding:7px 10px;background:rgba(248,250,252,0.88);border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;">
                         <div style="font-weight:700;color:#0f172a;margin-bottom:4px;font-size:12px;">দলের নিবন্ধিত খেলোয়াড়গণ (${toBengaliDigits(playersList.length)} জন):</div>
                         <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 8px;font-size:11.5px;color:#1e293b;font-weight:600;">
                             ${playersList.map((p, i) => `<div style="word-break:break-word;">${toBengaliDigits(i + 1)}. ${window.escapeHTML(getDisplayName(p, team))}</div>`).join('')}
@@ -5104,26 +5873,28 @@
                        </div>`
                     : '';
 
-                const amtVal = team.amount !== undefined ? team.amount : (parseInt(State.settings.entryFee) || 0);
-                const regDate = formatToDDMMYYYY(team.timestamp || Date.now());
-                const regNoStr = window.escapeHTML(team.regNo || team.id || '-');
+                const bgCss = letterheadB64
+                    ? `background-image:url('${letterheadB64}');background-size:794px 1123px;background-repeat:no-repeat;padding:146px 38px 28px 38px;`
+                    : `background:#ffffff;padding:28px 34px;`;
+                const headerFallbackHtml = letterheadB64 ? '' : `
+                    <div style="text-align:center;">
+                        <div style="font-size:26px;font-weight:700;color:#064e3b;line-height:1.25;">মডার্ণ স্পোর্টিং ক্লাব</div>
+                        <div style="font-size:13.5px;font-weight:600;color:#1e293b;margin-top:2px;">ইটিন্ডা রোড, ধলতিথা, বসিরহাট, উত্তর ২৪ পরগণা, পশ্চিমবঙ্গ - ৭৪৩৪১২</div>
+                    </div>
+                    <div style="border-top:2.5px solid #0f172a;border-bottom:1px solid #0f172a;height:3px;margin:8px 0 10px 0;"></div>`;
 
                 wrapper = document.createElement('div');
                 wrapper.style.position = 'fixed'; wrapper.style.left = '-99999px'; wrapper.style.top = '0';
                 wrapper.innerHTML = `
-                <div id="a4-pdf-page" style="width:794px;height:1123px;padding:28px 34px;background:#ffffff;color:#0f172a;font-family:'Hind Siliguri',sans-serif;box-sizing:border-box;overflow:hidden;">
-                    <div id="a4-pdf-border" style="width:100%;height:100%;border:2px solid #0f172a;padding:22px 26px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;">
+                <div id="a4-pdf-page" style="width:794px;height:1123px;${bgCss}color:#0f172a;font-family:'Hind Siliguri',sans-serif;box-sizing:border-box;overflow:hidden;">
+                    <div id="a4-pdf-border" style="width:100%;height:100%;${letterheadB64 ? '' : 'border:2px solid #0f172a;padding:22px 26px;'}box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;">
                         <div id="a4-pdf-top-body" style="overflow:visible;">
-                            <div style="text-align:center;">
-                                <div style="font-size:26px;font-weight:700;color:#064e3b;line-height:1.25;">মডার্ণ স্পোর্টিং ক্লাব</div>
-                                <div style="font-size:13.5px;font-weight:600;color:#1e293b;margin-top:2px;">ইটিন্ডা রোড, ধলতিথা, বসিরহাট, উত্তর ২৪ পরগণা, পশ্চিমবঙ্গ - ৭৪৩৪১২</div>
-                            </div>
-                            <div style="border-top:2.5px solid #0f172a;border-bottom:1px solid #0f172a;height:3px;margin:8px 0 10px 0;"></div>
+                            ${headerFallbackHtml}
                             <div style="display:flex;justify-content:space-between;align-items:center;font-size:13.5px;font-weight:700;color:#0f172a;margin-bottom:10px;">
                                 <div>টিম রেজিস্ট্রেশন নং: <span style="color:#064e3b;">${regNoStr}</span></div>
                                 <div>তারিখ: ${toBengaliDigits(regDate)}</div>
                             </div>
-                            <div style="background:#f0fdf4;border:1.5px solid #166534;border-radius:6px;padding:7px 10px;text-align:center;font-size:12.5px;font-weight:700;color:#064e3b;margin-bottom:12px;">
+                            <div style="background:rgba(240,253,244,0.92);border:1.5px solid #166534;border-radius:6px;padding:7px 10px;text-align:center;font-size:12.5px;font-weight:700;color:#064e3b;margin-bottom:12px;">
                                 ক্রিকেট টুর্ণামেন্টের তারিখ: ${toBengaliDigits(tDate)} &nbsp;|&nbsp; সময়: ${toBengaliDigits(tTime)} &nbsp;|&nbsp; স্থান: ${tVenue}
                             </div>
                             <div style="font-size:14.5px;font-weight:700;color:#0f172a;margin-bottom:8px;line-height:1.55;">
@@ -5146,15 +5917,15 @@
 
                         <div id="a4-pdf-footer" style="margin-top:10px;flex-shrink:0;">
                             <div style="border-top:2px solid #0f172a;margin-bottom:8px;"></div>
-                            <div style="background:#f8fafc;border:1.5px solid #0f172a;border-radius:6px;padding:9px 12px;font-size:12.5px;">
+                            <div style="background:rgba(248,250,252,0.92);border:1.5px solid #0f172a;border-radius:6px;padding:9px 12px;font-size:12.5px;">
                                 <div style="display:flex;justify-content:space-between;align-items:center;font-weight:700;color:#064e3b;font-size:13.5px;margin-bottom:5px;border-bottom:1px dashed #94a3b8;padding-bottom:3px;">
                                     <span>পেমেন্ট রসিদ / Payment Receipt (Payment Details)</span>
-                                    <span style="color:#0f172a;font-size:12.5px;">Receipt No: ${regNoStr}/${(team.timestamp ? new Date(team.timestamp) : new Date()).getDate().toString().padStart(2, '0')}</span>
+                                    <span style="color:#0f172a;font-size:12.5px;">Receipt No: ${regNoStr}/${receiptDay}</span>
                                 </div>
                                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px 12px;font-weight:700;color:#0f172a;">
                                     <div>টিম রেজিস্ট্রেশন নং: ${regNoStr}</div>
                                     <div style="text-align:right;">প্রদত্ত ফি: ₹${toBengaliDigits(amtVal)}/- (${numberToWords(amtVal)})</div>
-                                    <div>পেমেন্ট আইডি / ট্রানজাকশন নং: ${window.escapeHTML(window.resolveTeamTransactionNo(team))}</div>
+                                    <div>পেমেন্ট আইডি / ট্রানজাকশন নং: ${window.escapeHTML(txnNoPlain)}</div>
                                     <div style="text-align:right;color:#166534;">পেমেন্ট মাধ্যম ও স্ট্যাটাস: ${window.escapeHTML(team.paymentMethod || 'Online')} (${window.escapeHTML(team.status || 'PAID')})</div>
                                 </div>
                             </div>
@@ -5164,8 +5935,6 @@
                 document.body.appendChild(wrapper);
 
                 window.fitElementInsideA4(wrapper.querySelector('#a4-pdf-border'), wrapper.querySelector('#a4-pdf-top-body'), wrapper.querySelector('#a4-pdf-footer'));
-                const safeTeamFile = String(team.name || 'Team').replace(/[^A-Za-z0-9\u0980-\u09FF_-]/g, '_');
-                const outFilename = `MSC_Registration_${team.regNo || team.id || 'TEAM'}_${safeTeamFile}.pdf`;
 
                 const a4El = wrapper.firstElementChild;
                 let pdfObj = null;
@@ -5178,7 +5947,7 @@
                     const worker = html2pdf().set({ margin: 0, filename: outFilename, image: { type: 'png', quality: 1 }, html2canvas: { scale: 3, useCORS: true, letterRendering: false, scrollX: 0, scrollY: 0, x: 0, y: 0, width: 794, height: 1123, windowWidth: 794, windowHeight: 1123, backgroundColor: '#ffffff' }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', compress: true } }).from(a4El).toPdf();
                     pdfObj = await worker.get('pdf');
                 }
-                pdfObj.setProperties({ title: `Modern Sporting Club Registration - ${team.regNo || team.id || ''}`, author: 'Modern Sporting Club, Dhaltitha' });
+                pdfObj.setProperties({ title: `Modern Sporting Club Registration - ${regNoPlain}`, author: 'Modern Sporting Club, Dhaltitha' });
                 window.triggerSafePdfDownload(pdfObj, outFilename);
             } catch (err) {
                 showToast("PDF তৈরিতে সমস্যা হয়েছে: " + err.message, true);
