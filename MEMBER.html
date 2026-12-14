@@ -23,6 +23,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
 
+    <!-- Tesseract.js for Image-Based PDF / Image OCR Copy Text -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
     <style>
         /* মডালের জন্য কাস্টম স্ক্রলবার */
         .modal-scroll::-webkit-scrollbar { width: 8px; }
@@ -50,6 +53,33 @@
         }
         #cropperModal .cropper-container {
             touch-action: none;
+        }
+        /* সম্পূর্ণ অ্যাপে ইমেজ, ক্যানভাস ও পিডিএফ-এ চেপে ধরলে Image Copy / Copy Link / Save মেনু বন্ধ রাখা */
+        img, canvas, video, svg, .no-longpress-menu {
+            -webkit-touch-callout: none !important;
+            -webkit-user-select: none !important;
+            user-select: none !important;
+            -webkit-user-drag: none !important;
+            user-drag: none !important;
+        }
+        #pdfHighlighterModal *, #imagePreviewModal *, #docReadyModal *, #cropperModal *, #drDotCropModal *, #docViewerModal * {
+            -webkit-touch-callout: none !important;
+            -webkit-user-drag: none !important;
+        }
+        /* ইনপুট, টেক্সটএরিয়া এবং OCR কপি বক্সে টেক্সট সিলেক্ট ও কপি চালু রাখা */
+        input, textarea, select, .allow-text-select, #pdfTextModal textarea {
+            -webkit-user-select: text !important;
+            user-select: text !important;
+            -webkit-touch-callout: default !important;
+        }
+        .sr-only-camera-input {
+            position: fixed !important;
+            top: -9999px !important;
+            left: -9999px !important;
+            width: 1px !important;
+            height: 1px !important;
+            opacity: 0.001 !important;
+            pointer-events: none !important;
         }
     </style>
 </head>
@@ -259,9 +289,15 @@
                                     </div>
                                     <div>
                                         <label class="block text-sm font-medium text-gray-700 required-asterisk">Upload Image (Passport Size - Max 60MB)</label>
-                                        <div id="profileImagePreviewContainer" class="hidden mt-2 flex items-center space-x-4 bg-gray-50 p-2 rounded border">
-                                            <img id="profileImagePreview" src="" onclick="openImagePreview(this.src)" class="h-12 w-12 object-cover rounded border cursor-pointer hover:opacity-85" title="Click to zoom">
-                                            <button type="button" onclick="removeProfileImage()" class="text-xs text-red-600 hover:text-red-800 font-semibold"><i class="fas fa-trash"></i> Remove</button>
+                                        <div id="profileImagePreviewContainer" class="hidden mt-2 flex items-center justify-between gap-2 bg-gray-50 p-2 rounded border border-blue-200">
+                                            <div class="flex items-center space-x-3">
+                                                <img id="profileImagePreview" src="" draggable="false" onclick="openImagePreview(this.src)" class="h-14 w-12 object-cover rounded border border-gray-300 cursor-pointer hover:opacity-85 bg-white" title="Click to zoom">
+                                                <span id="profilePreviewStatusText" class="text-[11px] font-semibold text-green-700"><i class="fas fa-check-circle mr-1"></i>Preview Ready</span>
+                                            </div>
+                                            <div class="flex items-center space-x-2">
+                                                <button type="button" onclick="reopenCropperFor('profile')" class="text-xs text-blue-600 hover:text-blue-800 font-semibold px-2 py-1 bg-blue-50 rounded border border-blue-200"><i class="fas fa-crop-alt mr-1"></i>Crop</button>
+                                                <button type="button" onclick="removeProfileImage()" class="text-xs text-red-600 hover:text-red-800 font-semibold px-2 py-1 bg-red-50 rounded border border-red-200"><i class="fas fa-trash"></i> Remove</button>
+                                            </div>
                                         </div>
                                         <div id="profileUploadControls" class="mt-1 flex items-center gap-2">
                                             <input type="file" id="profileImage" accept="image/*" required class="flex-1 min-w-0 block w-full text-sm text-gray-500 file:mr-3 file:py-2 file:px-3 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
@@ -313,7 +349,18 @@
                                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                                     <div>
                                         <label class="block text-sm font-medium text-gray-700 required-asterisk">Mobile Number</label>
-                                        <input type="tel" id="mobile" required pattern="[0-9]{10}" placeholder="10 digit number" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                                        <div class="mt-1 flex items-center gap-1.5">
+                                            <input type="tel" id="mobile" required pattern="[0-9]{10}" maxlength="20" inputmode="tel" placeholder="10 digit number"
+                                                oninput="handleMobileInputSanitize(this)"
+                                                onpaste="handleMobilePasteSanitize(event, this)"
+                                                onchange="handleMobileBlurSanitize(this)"
+                                                onblur="handleMobileBlurSanitize(this)"
+                                                class="flex-1 min-w-0 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm font-mono">
+                                            <button type="button" id="selectContactBtn" onclick="openForceContactPicker()" class="shrink-0 inline-flex items-center px-2.5 py-2 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold rounded-md shadow-sm transition-all" title="Select Mobile Number From Contacts">
+                                                <i class="fas fa-address-book mr-1.5"></i><span>Contact</span>
+                                            </button>
+                                        </div>
+                                        <p class="text-[10px] text-gray-400 mt-0.5">+91 / 0 / স্পেস থাকলে নিজে থেকেই ১০ সংখ্যার সঠিক নম্বর হবে</p>
                                     </div>
                                     <div>
                                         <label class="block text-sm font-medium text-gray-700">Email ID</label>
@@ -431,9 +478,10 @@
 
                                 <div class="border-t pt-4">
                                     <label class="block text-sm font-medium text-gray-700">Upload Member's Signature (Max 30MB)</label>
-                                    <div id="signatureImagePreviewContainer" class="hidden mt-2 flex items-center space-x-4 bg-gray-50 p-2 rounded border w-fit">
-                                        <img id="signatureImagePreview" src="" onclick="openImagePreview(this.src)" class="h-10 object-contain bg-white px-2 border cursor-pointer hover:opacity-85" title="Click to zoom">
-                                        <button type="button" onclick="removeSignatureImage()" class="text-xs text-red-600 hover:text-red-800 font-semibold"><i class="fas fa-trash"></i> Remove</button>
+                                    <div id="signatureImagePreviewContainer" class="hidden mt-2 flex items-center space-x-3 bg-gray-50 p-2 rounded border border-gray-200 w-fit">
+                                        <img id="signatureImagePreview" src="" draggable="false" onclick="openImagePreview(this.src)" class="h-10 object-contain bg-white px-2 border cursor-pointer hover:opacity-85" title="Click to zoom">
+                                        <button type="button" onclick="reopenCropperFor('signature')" class="text-xs text-blue-600 hover:text-blue-800 font-semibold px-2 py-1 bg-blue-50 rounded border border-blue-200"><i class="fas fa-crop-alt mr-1"></i>Crop</button>
+                                        <button type="button" onclick="removeSignatureImage()" class="text-xs text-red-600 hover:text-red-800 font-semibold px-2 py-1 bg-red-50 rounded border border-red-200"><i class="fas fa-trash"></i> Remove</button>
                                     </div>
                                     <div id="signatureUploadControls" class="mt-1 flex items-center gap-2 w-full md:w-1/2">
                                         <input type="file" id="signatureImage" accept="image/*" class="flex-1 min-w-0 block w-full text-sm text-gray-500 file:mr-3 file:py-2 file:px-3 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200">
@@ -568,7 +616,10 @@
                 <button type="button" onclick="onNextPage()" class="p-1 text-indigo-700 hover:bg-gray-50"><i class="fas fa-chevron-right text-[10px]"></i></button>
             </div>
 
-            <div class="flex items-center space-x-2">
+            <div class="flex items-center space-x-1.5">
+                <button type="button" id="btnPdfCopyText" onclick="openPdfTextExtractor()" class="bg-teal-600 hover:bg-teal-700 text-white px-2.5 py-1.5 rounded font-bold text-xs flex items-center shadow-sm" title="Copy Text from PDF (Supports Image-Based PDF OCR)">
+                    <i class="fas fa-copy mr-1"></i> Copy Text
+                </button>
                 <button type="button" id="btnProceedCrop" onclick="initiateCropping()" class="bg-indigo-600 text-white px-3 py-1.5 rounded font-bold text-xs flex items-center hover:bg-indigo-700 shadow-sm">
                     Crop <i class="fas fa-arrow-right ml-1"></i>
                 </button>
@@ -598,6 +649,7 @@
                 <span id="previewZoomLabel" class="font-mono font-bold min-w-[46px] text-center">100%</span>
                 <button type="button" onclick="adjustPreviewZoom(0.5)" class="px-2.5 py-1.5 bg-gray-800 hover:bg-gray-700 rounded font-bold border border-gray-600" title="Zoom In"><i class="fas fa-search-plus"></i></button>
                 <button type="button" onclick="resetPreviewZoom()" class="px-2.5 py-1.5 bg-gray-800 hover:bg-gray-700 rounded font-bold border border-gray-600">Reset</button>
+                <button type="button" onclick="openImageOcrExtractor()" class="px-2.5 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded font-bold border border-teal-500" title="Extract & Copy Text from Image"><i class="fas fa-copy mr-1"></i>Copy Text</button>
             </div>
             <button type="button" onclick="closeImagePreview()" class="text-white hover:text-red-500 text-3xl px-2 leading-none" title="Close">
                 <i class="fas fa-times"></i>
@@ -747,18 +799,29 @@
         </div>
     </div>
 
-    <!-- CAMERA CAPTURE MODAL FOR DOCUMENT READY -->
-    <div id="drCameraModal" class="fixed inset-0 z-[155] bg-black bg-opacity-95 hidden flex flex-col items-center justify-between p-4">
+    <!-- CAMERA CAPTURE MODAL FOR PROFILE, SIGNATURE, ID & DOCUMENT READY -->
+    <div id="drCameraModal" class="fixed inset-0 z-[165] bg-black bg-opacity-95 hidden flex flex-col items-center justify-between p-4">
         <div class="w-full flex justify-between items-center text-white px-2">
-            <span class="text-sm font-bold"><i class="fas fa-camera mr-1"></i> Capture Document Photo</span>
-            <button type="button" onclick="docReadyCloseCamera()" class="w-9 h-9 rounded-full bg-gray-800 hover:bg-red-600 text-white flex items-center justify-center text-xl font-bold">&times;</button>
+            <span id="drCameraModalTitle" class="text-sm font-bold"><i class="fas fa-camera mr-1"></i> Capture Photo</span>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="docReadySwitchCamera()" class="px-3 py-1.5 rounded-full bg-gray-800 hover:bg-blue-600 text-white text-xs font-bold border border-gray-600" title="Switch Front / Back Camera">
+                    <i class="fas fa-sync-alt mr-1"></i> Flip
+                </button>
+                <button type="button" onclick="docReadyCloseCamera()" class="w-9 h-9 rounded-full bg-gray-800 hover:bg-red-600 text-white flex items-center justify-center text-xl font-bold">&times;</button>
+            </div>
         </div>
         <div class="flex-1 w-full max-w-2xl flex items-center justify-center overflow-hidden my-2 bg-gray-900 rounded-lg border border-gray-700 relative">
-            <video id="drCameraVideo" autoplay playsinline class="max-w-full max-h-full object-contain"></video>
+            <video id="drCameraVideo" autoplay playsinline muted class="w-full h-full object-contain"></video>
+            <div id="drCameraStatusOverlay" class="hidden absolute inset-0 bg-gray-900 bg-opacity-90 flex flex-col items-center justify-center text-white p-6 text-center z-10">
+                <i id="drCameraStatusIcon" class="fas fa-spinner fa-spin text-3xl text-sky-400 mb-3"></i>
+                <p id="drCameraStatusMsg" class="text-sm font-semibold mb-4">Starting Camera...</p>
+                <button type="button" id="drCameraDirectNativeBtn" onclick="triggerNativeCameraFallback()" class="hidden px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-bold shadow-lg flex items-center gap-2">
+                    <i class="fas fa-camera"></i> <span>Open Phone Camera App</span>
+                </button>
+            </div>
         </div>
         <div class="w-full flex items-center justify-center gap-6 pb-4">
-            <input type="file" id="formNativeCameraInput" accept="image/*" capture="environment" class="hidden" onchange="handleFormNativeCamera(event)">
-            <button type="button" onclick="triggerNativeCameraFallback()" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-full text-xs font-bold">
+            <button type="button" onclick="triggerNativeCameraFallback()" class="px-4 py-2.5 bg-gray-700 hover:bg-gray-600 text-white rounded-full text-xs font-bold">
                 <i class="fas fa-mobile-alt mr-1"></i> Phone Camera App
             </button>
             <button type="button" onclick="docReadyCaptureFrame()" class="w-16 h-16 rounded-full bg-white border-4 border-gray-400 hover:border-blue-500 shadow-xl flex items-center justify-center active:scale-95 transition-transform" title="Capture"></button>
@@ -788,6 +851,108 @@
             <button type="button" onclick="docReadyApplyDotCrop()" class="px-6 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded font-bold text-xs shadow-lg flex items-center gap-1">
                 <i class="fas fa-check"></i> Apply Dot Crop
             </button>
+        </div>
+    </div>
+
+    <!-- ALWAYS-MOUNTED NATIVE CAMERA INPUTS (Never inside display:none modals so Android WebView/iOS always opens camera) -->
+    <input type="file" id="formNativeCameraInput" accept="image/*" capture="environment" class="sr-only-camera-input" onchange="handleFormNativeCamera(event)">
+    <input type="file" id="formNativeFrontCameraInput" accept="image/*" capture="user" class="sr-only-camera-input" onchange="handleFormNativeCamera(event)">
+    <input type="file" id="contactVcfFileInput" accept=".vcf,text/vcard,text/x-vcard" class="sr-only-camera-input" onchange="handleVcfImport(event)">
+
+    <!-- FORCE CONTACT PICKER MODAL (Universal Fallback + .vcf Importer + Club Directory + Smart Paste) -->
+    <div id="contactPickerModal" class="fixed inset-0 z-[185] bg-gray-900 bg-opacity-85 hidden flex items-center justify-center p-3 backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="flex justify-between items-center px-4 py-3 bg-emerald-700 text-white">
+                <h3 class="text-base font-bold flex items-center gap-2"><i class="fas fa-address-book"></i> Select From Contacts</h3>
+                <button type="button" onclick="closeContactPickerModal()" class="text-white hover:text-red-200 text-2xl leading-none">&times;</button>
+            </div>
+
+            <div class="p-3 bg-emerald-50 border-b border-emerald-200 space-y-2">
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" id="btnTryNativeContacts" onclick="triggerNativeContactApiFromModal()" class="flex-1 min-w-[140px] px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-xs font-bold shadow-sm flex items-center justify-center gap-1.5">
+                        <i class="fas fa-mobile-alt"></i> Phone Contacts
+                    </button>
+                    <button type="button" onclick="document.getElementById('contactVcfFileInput').click()" class="flex-1 min-w-[140px] px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-xs font-bold shadow-sm flex items-center justify-center gap-1.5">
+                        <i class="fas fa-file-import"></i> Import .VCF Contacts
+                    </button>
+                </div>
+
+                <!-- Smart Paste / Extract Box -->
+                <div class="bg-white p-2 rounded-md border border-emerald-200">
+                    <label class="block text-[11px] font-bold text-gray-700 mb-1"><i class="fas fa-paste text-emerald-600 mr-1"></i> Paste Number or Contact Text (+91 / 0 / Space Auto-Clean):</label>
+                    <div class="flex items-center gap-1.5">
+                        <input type="text" id="quickContactPasteInput" oninput="previewQuickContactPaste(this.value)" placeholder="e.g. +91 097322 99336 বা কপি করা কনট্যাক্ট" class="flex-1 min-w-0 px-2.5 py-1.5 border border-gray-300 rounded text-xs focus:ring-emerald-500 focus:border-emerald-500">
+                        <button type="button" onclick="applyQuickContactPaste()" class="px-3 py-1.5 bg-gray-800 hover:bg-black text-white rounded text-xs font-bold shrink-0">Use</button>
+                    </div>
+                    <div id="quickContactPastePreview" class="hidden mt-1 text-[11px] font-mono font-bold text-emerald-700"></div>
+                </div>
+
+                <div class="relative">
+                    <i class="fas fa-search absolute left-3 top-2.5 text-gray-400 text-xs"></i>
+                    <input type="text" id="contactSearchInput" oninput="renderContactPickerList()" placeholder="নাম বা মোবাইল নম্বর দিয়ে খুঁজুন..." class="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-md text-xs bg-white focus:ring-emerald-500 focus:border-emerald-500">
+                </div>
+            </div>
+
+            <div id="contactPickerList" class="flex-1 overflow-y-auto divide-y divide-gray-100 p-2 bg-white min-h-[180px]">
+                <!-- Dynamic contact rows -->
+            </div>
+
+            <div class="px-4 py-2 bg-gray-50 border-t text-[11px] text-gray-500 flex justify-between items-center">
+                <span id="contactPickerCountLabel">0 Contacts</span>
+                <button type="button" onclick="closeContactPickerModal()" class="px-3 py-1 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded font-bold text-xs">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PDF / IMAGE TEXT EXTRACTOR & OCR COPY MODAL (Works even for Image-Based PDFs) -->
+    <div id="pdfTextModal" class="fixed inset-0 z-[195] bg-gray-900 bg-opacity-90 hidden flex items-center justify-center p-3 backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="flex justify-between items-center px-4 py-3 bg-teal-700 text-white">
+                <h3 id="pdfTextModalTitle" class="text-base font-bold flex items-center gap-2"><i class="fas fa-font"></i> Copy Text (PDF / Image OCR)</h3>
+                <button type="button" onclick="closePdfTextModal()" class="text-white hover:text-red-200 text-2xl leading-none">&times;</button>
+            </div>
+
+            <div class="px-4 py-2.5 bg-teal-50 border-b border-teal-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2">
+                    <label for="ocrLangSelect" class="font-bold text-teal-900">OCR Lang:</label>
+                    <select id="ocrLangSelect" class="border border-teal-300 rounded px-2 py-1 text-xs font-semibold bg-white text-gray-800">
+                        <option value="eng">English (Fast)</option>
+                        <option value="eng+ben">English + বাংলা</option>
+                    </select>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" id="btnRunOcrScan" onclick="runCurrentSourceOcr()" class="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded font-bold shadow-sm flex items-center gap-1">
+                        <i class="fas fa-magic"></i> <span>Scan Image Text (OCR)</span>
+                    </button>
+                    <button type="button" onclick="copyExtractedText()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded font-bold shadow-sm flex items-center gap-1">
+                        <i class="fas fa-copy"></i> <span>Copy All</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="ocrProgressContainer" class="hidden px-4 py-2 bg-amber-50 border-b border-amber-200">
+                <div class="flex justify-between items-center text-[11px] font-bold text-amber-900 mb-1">
+                    <span id="ocrProgressText"><i class="fas fa-spinner fa-spin mr-1"></i> Scanning Image PDF...</span>
+                    <span id="ocrProgressPercent">0%</span>
+                </div>
+                <div class="w-full bg-amber-200 rounded-full h-2 overflow-hidden">
+                    <div id="ocrProgressBar" class="bg-teal-600 h-2 transition-all duration-150" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <div id="ocrQuickChipsContainer" class="hidden px-4 py-2 bg-gray-50 border-b flex flex-wrap items-center gap-1.5 text-[11px]"></div>
+
+            <div class="flex-1 p-3 flex flex-col overflow-hidden">
+                <textarea id="pdfExtractedText" rows="12" class="allow-text-select w-full flex-1 p-3 border border-gray-300 rounded-lg text-sm font-mono text-gray-800 focus:ring-teal-500 focus:border-teal-500 resize-none leading-relaxed" placeholder="Extracted text will appear here. You can select any part or click Copy All..."></textarea>
+            </div>
+
+            <div class="px-4 py-2.5 bg-gray-50 border-t flex justify-between items-center text-xs">
+                <span id="pdfTextSourceBadge" class="text-gray-500 font-semibold">Ready</span>
+                <div class="flex gap-2">
+                    <button type="button" onclick="copyExtractedText()" class="px-4 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded font-bold"><i class="fas fa-copy mr-1"></i> Copy Text</button>
+                    <button type="button" onclick="closePdfTextModal()" class="px-4 py-1.5 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded font-bold">Close</button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -1208,7 +1373,7 @@
                                 idProofsHTML += `
                                     <div class="text-[10px] font-semibold text-gray-700 bg-gray-100 p-1.5 rounded mb-1 inline-block text-left w-full">
                                         ${proof.type}: <span class="font-mono text-gray-900">${proof.number}</span>
-                                        ${docUrlStr ? `<a href="#" onclick="viewDoc('${docUrlStr}'); return false;" class="text-blue-600 hover:text-blue-900 ml-2" title="View Document"><i class="fas fa-paperclip"></i> View</a>` : ''}
+                                        ${docUrlStr ? `<button type="button" onclick="viewDoc('${docUrlStr}'); return false;" class="no-longpress-menu text-blue-600 hover:text-blue-900 ml-2 underline cursor-pointer bg-transparent border-0 p-0 text-[10px] font-semibold" title="View Document"><i class="fas fa-paperclip"></i> View</button>` : ''}
                                     </div>
                                 `;
                             });
@@ -1219,7 +1384,7 @@
                                 <div class="text-[10px] font-semibold text-yellow-900 bg-yellow-50 p-1.5 rounded mb-1 inline-block text-left w-full border border-yellow-300">
                                     Last SIR: <span class="font-mono text-gray-900">${member.sirDetails.voterId || 'N/A'}</span>
                                     <div class="text-[9px] text-gray-600 font-normal mt-0.5">AC: ${member.sirDetails.acName || '-'} | Part: ${member.sirDetails.partNo || '-'} | Sl: ${member.sirDetails.serialNo || '-'}</div>
-                                    ${sirDocUrl ? `<a href="#" onclick="viewDoc('${sirDocUrl}'); return false;" class="text-blue-700 hover:text-blue-900 mt-1 inline-block font-bold" title="View Document"><i class="fas fa-eye"></i> View SIR Doc</a>` : ''}
+                                    ${sirDocUrl ? `<button type="button" onclick="viewDoc('${sirDocUrl}'); return false;" class="no-longpress-menu text-blue-700 hover:text-blue-900 mt-1 inline-block font-bold underline cursor-pointer bg-transparent border-0 p-0 text-[10px]" title="View Document"><i class="fas fa-eye"></i> View SIR Doc</button>` : ''}
                                 </div>
                             `;
                         }
@@ -1261,6 +1426,8 @@
 
         let cropper = null;
         let cropTarget = '';
+        let lastSelectedProfileSrc = null;
+        let lastSelectedSignatureSrc = null;
 
         const profileImageInput = document.getElementById('profileImage');
         if (profileImageInput) {
@@ -1282,37 +1449,60 @@
             }
         }
 
-        function handleImageSelection(e, target) {
-            const file = e.target.files && e.target.files[0];
-            if (!file) return;
-            if (file.type && !file.type.startsWith('image/')) {
-                showToast("Please select a valid image file (JPG/PNG).", true);
-                e.target.value = '';
-                return;
+        function showImmediateFormPreview(target, dataSrc) {
+            if (!dataSrc) return;
+            if (target === 'profile') {
+                lastSelectedProfileSrc = dataSrc;
+                croppedProfileData = dataSrc;
+                const prevImg = document.getElementById('profileImagePreview');
+                const prevBox = document.getElementById('profileImagePreviewContainer');
+                const fileInput = document.getElementById('profileImage');
+                const pCamBtn = document.getElementById('profileCameraBtn');
+                if (prevImg) prevImg.src = dataSrc;
+                if (prevBox) prevBox.classList.remove('hidden');
+                if (fileInput) { fileInput.classList.add('hidden'); fileInput.removeAttribute('required'); }
+                if (pCamBtn) pCamBtn.classList.add('hidden');
+            } else if (target === 'signature') {
+                lastSelectedSignatureSrc = dataSrc;
+                processedSignatureData = dataSrc;
+                const sigImg = document.getElementById('signatureImagePreview');
+                const sigBox = document.getElementById('signatureImagePreviewContainer');
+                const fileInput = document.getElementById('signatureImage');
+                const sCamBtn = document.getElementById('signatureCameraBtn');
+                if (sigImg) sigImg.src = dataSrc;
+                if (sigBox) sigBox.classList.remove('hidden');
+                if (fileInput) fileInput.classList.add('hidden');
+                if (sCamBtn) sCamBtn.classList.add('hidden');
             }
+        }
 
+        function openCropperModalWithSrc(target, dataSrc) {
+            if (!dataSrc) return;
             cropTarget = target;
             const cropperModal = document.getElementById('cropperModal');
             const loadingOverlay = document.getElementById('cropperLoadingOverlay');
-            if (cropperModal) cropperModal.classList.remove('hidden');
-            if (loadingOverlay) loadingOverlay.classList.remove('hidden');
+            const image = document.getElementById('imageToCrop');
+            if (!cropperModal || !image) return;
 
+            cropperModal.classList.remove('hidden');
+            if (loadingOverlay) loadingOverlay.classList.remove('hidden');
             document.getElementById('cropperModalTitle').innerText = target === 'profile' ? 'Crop Passport Size Photo (3.5 : 4.5)' : 'Crop Signature';
             document.getElementById('cropperApplyBtnText').innerHTML = target === 'profile' ? '<i class="fas fa-crop mr-2"></i> Apply Passport Crop' : '<i class="fas fa-crop mr-2"></i> Crop & Clean Background';
 
-            const initCropperWithSrc = (dataSrc) => {
-                const image = document.getElementById('imageToCrop');
-                if (!image) return;
-                if (cropper) { cropper.destroy(); cropper = null; }
-                image.className = 'block max-w-full';
-                image.style.display = 'block';
-                image.style.maxWidth = '100%';
+            if (cropper) { cropper.destroy(); cropper = null; }
+            image.className = 'block max-w-full';
+            image.style.display = 'block';
+            image.style.maxWidth = '100%';
 
-                const mountCropper = () => {
-                    if (loadingOverlay) loadingOverlay.classList.add('hidden');
-                    requestAnimationFrame(() => {
-                        setTimeout(() => {
-                            if (cropper) cropper.destroy();
+            let mounted = false;
+            const mountCropper = () => {
+                if (mounted) return;
+                mounted = true;
+                if (loadingOverlay) loadingOverlay.classList.add('hidden');
+                requestAnimationFrame(() => {
+                    setTimeout(() => {
+                        if (cropper) { cropper.destroy(); cropper = null; }
+                        if (typeof Cropper === 'function') {
                             const ratio = target === 'profile' ? (3.5 / 4.5) : NaN;
                             cropper = new Cropper(image, {
                                 aspectRatio: ratio,
@@ -1326,27 +1516,63 @@
                                 cropBoxMovable: true,
                                 cropBoxResizable: true
                             });
-                        }, 60);
-                    });
-                };
+                        }
+                    }, 80);
+                });
+            };
 
-                image.onload = mountCropper;
-                image.onerror = () => {
-                    if (loadingOverlay) loadingOverlay.classList.add('hidden');
-                    showToast("Unable to load selected image for cropping.", true);
-                };
-                image.removeAttribute('src');
-                image.src = dataSrc;
-                if (image.complete && image.naturalWidth > 0) {
-                    mountCropper();
+            image.onload = mountCropper;
+            image.onerror = () => {
+                if (loadingOverlay) loadingOverlay.classList.add('hidden');
+                showToast("Unable to load selected image for cropping.", true);
+            };
+            image.src = dataSrc;
+            if (image.complete && image.naturalWidth > 0) {
+                mountCropper();
+            }
+        }
+
+        function reopenCropperFor(target) {
+            const src = target === 'profile'
+                ? (lastSelectedProfileSrc || croppedProfileData || getValidImageUrl(existingProfilePic))
+                : (lastSelectedSignatureSrc || processedSignatureData || getValidImageUrl(existingSignature));
+            if (!src) {
+                showToast("No image available to crop.", true);
+                return;
+            }
+            openCropperModalWithSrc(target, src);
+        }
+
+        function handleImageSelection(e, target) {
+            const file = e && e.target && e.target.files && e.target.files[0];
+            if (!file) return;
+            const fileName = (file.name || '').toLowerCase();
+            const looksLikeImage = !file.type || file.type.startsWith('image/') || /\.(jpg|jpeg|png|webp|gif|bmp|heic|heif)$/i.test(fileName);
+            if (!looksLikeImage) {
+                showToast("Please select a valid image file (JPG/PNG).", true);
+                if (e.target && 'value' in e.target) e.target.value = '';
+                return;
+            }
+
+            const onDataReady = (safeDataUrl) => {
+                // Show immediate preview in the form right away AND open Cropper modal
+                showImmediateFormPreview(target, safeDataUrl);
+                openCropperModalWithSrc(target, safeDataUrl);
+                if (e.target && 'value' in e.target) {
+                    try { e.target.value = ''; } catch (err) {}
                 }
             };
 
             const processViaFileReader = () => {
                 const reader = new FileReader();
-                reader.onload = (ev) => initCropperWithSrc(ev.target.result);
+                reader.onload = (ev) => {
+                    if (ev && ev.target && ev.target.result) {
+                        onDataReady(ev.target.result);
+                    } else {
+                        showToast("Failed to read image file.", true);
+                    }
+                };
                 reader.onerror = () => {
-                    if (loadingOverlay) loadingOverlay.classList.add('hidden');
                     showToast("Failed to read image file.", true);
                 };
                 reader.readAsDataURL(file);
@@ -1359,7 +1585,7 @@
                 const tempImg = new Image();
                 tempImg.onload = function() {
                     try {
-                        const MAX_DIM = 2200;
+                        const MAX_DIM = 1800;
                         let w = tempImg.naturalWidth || tempImg.width;
                         let h = tempImg.naturalHeight || tempImg.height;
                         if (w > MAX_DIM || h > MAX_DIM) {
@@ -1376,7 +1602,7 @@
                         ctx.drawImage(tempImg, 0, 0, w, h);
                         const safeUrl = c.toDataURL('image/jpeg', 0.92);
                         urlApi.revokeObjectURL(objUrl);
-                        initCropperWithSrc(safeUrl);
+                        onDataReady(safeUrl);
                     } catch (err) {
                         urlApi.revokeObjectURL(objUrl);
                         processViaFileReader();
@@ -1497,7 +1723,7 @@
             }
             existingContainer.innerHTML = `
                 <input type="hidden" class="existingBase64" value="">
-                <span class="text-[10px] text-green-600 font-semibold block truncate w-3/4"><i class="fas fa-check-circle"></i> Saved - <a href="#" onclick="viewDocFromRow(this); return false;" class="text-blue-600 underline hover:text-blue-800 font-bold">View</a></span>
+                <span class="text-[10px] text-green-600 font-semibold block truncate w-3/4"><i class="fas fa-check-circle"></i> Saved - <button type="button" onclick="viewDocFromRow(this); return false;" class="no-longpress-menu text-blue-600 underline hover:text-blue-800 font-bold bg-transparent border-0 p-0 cursor-pointer">View</button></span>
                 <button type="button" onclick="removeIdProofDoc(this)" class="text-xs text-red-600 hover:text-red-800 font-semibold" title="Remove Attachment"><i class="fas fa-trash"></i></button>
             `;
             const hiddenInp = existingContainer.querySelector('.existingBase64');
@@ -1666,7 +1892,7 @@
         }
 
         function removeProfileImage() {
-            existingProfilePic = null; croppedProfileData = null;
+            existingProfilePic = null; croppedProfileData = null; lastSelectedProfileSrc = null;
             const profileImagePreviewContainer = document.getElementById('profileImagePreviewContainer');
             const fileInput = document.getElementById('profileImage');
             if(profileImagePreviewContainer) profileImagePreviewContainer.classList.add('hidden');
@@ -1674,7 +1900,7 @@
         }
 
         function removeSignatureImage() {
-            existingSignature = null; processedSignatureData = null;
+            existingSignature = null; processedSignatureData = null; lastSelectedSignatureSrc = null;
             const signatureImagePreviewContainer = document.getElementById('signatureImagePreviewContainer');
             const fileInput = document.getElementById('signatureImage');
             if(signatureImagePreviewContainer) signatureImagePreviewContainer.classList.add('hidden');
@@ -1828,7 +2054,7 @@
                     dob: document.getElementById('dob') ? document.getElementById('dob').value : (existingMember.dob || ''),
                     guardianName: document.getElementById('guardianName') ? document.getElementById('guardianName').value : (existingMember.guardianName || ''),
                     profession: document.getElementById('profession') ? document.getElementById('profession').value.toUpperCase() : (existingMember.profession || ''),
-                    mobile: document.getElementById('mobile') ? document.getElementById('mobile').value : (existingMember.mobile || ''),
+                    mobile: document.getElementById('mobile') ? sanitizeIndianMobileNumber(document.getElementById('mobile').value) : (existingMember.mobile || ''),
                     email: document.getElementById('email') ? document.getElementById('email').value : (existingMember.email || ''),
                     address: fullAddress, 
                     addressObj: addrObj, 
@@ -2601,7 +2827,7 @@ function setHighlightMode(enable) {
         if(canvas) { canvas.classList.remove('touch-none'); canvas.classList.add('touch-auto'); }
         if(btnPen) btnPen.className = "px-2 py-1.5 bg-yellow-100 text-yellow-800 rounded font-bold border border-yellow-300 text-xs shadow-sm";
         if(btnMove) btnMove.className = "px-2 py-1.5 bg-blue-600 text-white rounded font-bold border border-blue-700 shadow-inner text-xs";
-        document.getElementById('pdfInstructions').innerText = "Move Mode: Pinch to zoom, drag to scroll.";
+        document.getElementById('pdfInstructions').innerText = "Move Mode: ডানদিকে ঠেললে আগের পেজ, বামদিকে ঠেললে পরের পেজ | Pinch to zoom.";
     }
 }
 
@@ -2638,18 +2864,29 @@ function setupCanvasDrawing(canvas) {
     newCanvas.addEventListener('mousemove', draw);
     newCanvas.addEventListener('mouseleave', endPosition);
     
+    let swipeStartX = 0, swipeStartY = 0, swipeStartTime = 0, isSwipeCandidate = false;
+    const pdfContainer = document.getElementById('pdfCanvasContainer');
+
     newCanvas.addEventListener('touchstart', (e) => {
         if (e.touches.length === 2) {
             isPinching = true;
+            isSwipeCandidate = false;
             tpStartDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
         } else if (e.touches.length === 1 && highlightMode) {
+            isSwipeCandidate = false;
             e.preventDefault(); 
             startPosition(e);
+        } else if (e.touches.length === 1 && !highlightMode && !isPinching) {
+            swipeStartX = e.touches[0].clientX;
+            swipeStartY = e.touches[0].clientY;
+            swipeStartTime = Date.now();
+            isSwipeCandidate = true;
         }
     }, {passive: false});
 
     newCanvas.addEventListener('touchmove', (e) => {
         if (e.touches.length === 2 && isPinching) {
+            isSwipeCandidate = false;
             e.preventDefault(); 
             const currentDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
             const factor = currentDist / tpStartDist;
@@ -2663,7 +2900,40 @@ function setupCanvasDrawing(canvas) {
 
     newCanvas.addEventListener('touchend', (e) => {
         if (e.touches.length < 2) isPinching = false;
-        if (highlightMode && isPdfDrawing) endPosition(e);
+        if (highlightMode && isPdfDrawing) {
+            endPosition(e);
+            return;
+        }
+        if (isSwipeCandidate && !highlightMode && !isPinching && e.changedTouches && e.changedTouches.length > 0) {
+            isSwipeCandidate = false;
+            const endX = e.changedTouches[0].clientX;
+            const endY = e.changedTouches[0].clientY;
+            const dx = endX - swipeStartX;
+            const dy = endY - swipeStartY;
+            const dt = Date.now() - swipeStartTime;
+
+            // ডানদিকে ঠেললে (dx > 55) আগের পেজ, বামদিকে ঠেললে (dx < -55) পরের পেজ
+            if (Math.abs(dx) >= 55 && Math.abs(dx) > Math.abs(dy) * 1.4 && dt < 800) {
+                const atLeftEdge = !pdfContainer || currentZoomPercent <= 105 || pdfContainer.scrollLeft <= 12;
+                const atRightEdge = !pdfContainer || currentZoomPercent <= 105 || (pdfContainer.scrollLeft + pdfContainer.clientWidth >= pdfContainer.scrollWidth - 12);
+
+                if (dx > 0 && atLeftEdge) {
+                    if (pageNum > 1) {
+                        onPrevPage();
+                        showToast(`আগের পেজ: ${pageNum} / ${pdfDoc ? pdfDoc.numPages : '?'}`);
+                    } else {
+                        showToast("এটাই প্রথম পেজ (Page 1)", false);
+                    }
+                } else if (dx < 0 && atRightEdge) {
+                    if (pdfDoc && pageNum < pdfDoc.numPages) {
+                        onNextPage();
+                        showToast(`পরের পেজ: ${pageNum} / ${pdfDoc.numPages}`);
+                    } else {
+                        showToast("এটাই শেষ পেজ", false);
+                    }
+                }
+            }
+        }
     });
 }
 
@@ -3470,10 +3740,17 @@ function closeImagePreview() {
 
         let formCameraMode = null; // null = docReady, 'profile', 'signature', 'idRow'
         let formCameraIdRow = null;
+        let currentCameraFacing = 'environment';
 
         function openFormCamera(mode) {
             formCameraMode = mode;
             formCameraIdRow = null;
+            const titleEl = document.getElementById('drCameraModalTitle');
+            if (titleEl) {
+                titleEl.innerHTML = mode === 'profile'
+                    ? '<i class="fas fa-camera mr-1"></i> Capture Profile Photo'
+                    : '<i class="fas fa-camera mr-1"></i> Capture Signature';
+            }
             launchCameraModal(mode === 'profile' ? 'user' : 'environment');
         }
 
@@ -3482,18 +3759,27 @@ function closeImagePreview() {
             if (!row) return;
             formCameraMode = 'idRow';
             formCameraIdRow = row;
+            const titleEl = document.getElementById('drCameraModalTitle');
+            if (titleEl) titleEl.innerHTML = '<i class="fas fa-camera mr-1"></i> Capture ID Proof Photo';
             launchCameraModal('environment');
         }
 
         function triggerNativeCameraFallback() {
-            const isForm = Boolean(formCameraMode);
+            const mode = formCameraMode;
             docReadyCloseCamera(true);
-            if (isForm) {
-                const inp = document.getElementById('formNativeCameraInput');
-                if (inp) inp.click();
+            let inp = null;
+            if (mode === 'profile') {
+                inp = document.getElementById('formNativeFrontCameraInput') || document.getElementById('formNativeCameraInput');
+            } else if (mode) {
+                inp = document.getElementById('formNativeCameraInput');
             } else {
-                const inp = document.getElementById('drNativeCameraInput');
-                if (inp) inp.click();
+                inp = document.getElementById('drNativeCameraInput');
+            }
+            if (inp) {
+                inp.value = '';
+                inp.click();
+            } else {
+                showToast("Native camera input unavailable.", true);
             }
         }
 
@@ -3518,29 +3804,104 @@ function closeImagePreview() {
             e.target.value = '';
         }
 
+        function setCameraStatusUI(visible, message, showNativeBtn) {
+            const overlay = document.getElementById('drCameraStatusOverlay');
+            const msgEl = document.getElementById('drCameraStatusMsg');
+            const iconEl = document.getElementById('drCameraStatusIcon');
+            const nativeBtn = document.getElementById('drCameraDirectNativeBtn');
+            if (!overlay) return;
+            if (visible) {
+                overlay.classList.remove('hidden');
+                if (msgEl) msgEl.innerText = message || 'Starting Camera...';
+                if (iconEl) {
+                    iconEl.className = showNativeBtn
+                        ? 'fas fa-camera text-4xl text-amber-400 mb-3'
+                        : 'fas fa-spinner fa-spin text-3xl text-sky-400 mb-3';
+                }
+                if (nativeBtn) nativeBtn.classList.toggle('hidden', !showNativeBtn);
+            } else {
+                overlay.classList.add('hidden');
+            }
+        }
+
         async function launchCameraModal(facing = 'environment') {
+            currentCameraFacing = facing || 'environment';
             const modal = document.getElementById('drCameraModal');
             const video = document.getElementById('drCameraVideo');
             if (!modal || !video) return;
+
+            if (drCameraStream) {
+                drCameraStream.getTracks().forEach(t => t.stop());
+                drCameraStream = null;
+            }
+            video.srcObject = null;
+            video.muted = true;
+            video.setAttribute('playsinline', '');
+            video.setAttribute('autoplay', '');
             modal.classList.remove('hidden');
+            setCameraStatusUI(true, 'Camera চালু হচ্ছে... অনুগ্রহ করে অপেক্ষা করুন', false);
+
             try {
                 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                    throw new Error("getUserMedia not supported");
+                    throw new Error("Live browser camera unavailable (use Phone Camera App below)");
                 }
-                drCameraStream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } },
-                    audio: false
-                });
+
+                const constraintCandidates = [
+                    { video: { facingMode: { ideal: currentCameraFacing }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+                    { video: { facingMode: currentCameraFacing }, audio: false },
+                    { video: true, audio: false }
+                ];
+
+                let stream = null;
+                let lastErr = null;
+                for (let i = 0; i < constraintCandidates.length; i++) {
+                    try {
+                        stream = await navigator.mediaDevices.getUserMedia(constraintCandidates[i]);
+                        if (stream) break;
+                    } catch (err) {
+                        lastErr = err;
+                        if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+                            throw err;
+                        }
+                    }
+                }
+                if (!stream) throw (lastErr || new Error("Unable to access camera stream"));
+
+                drCameraStream = stream;
                 video.srcObject = drCameraStream;
+
+                await new Promise((resolve) => {
+                    let done = false;
+                    const finish = () => { if (!done) { done = true; resolve(); } };
+                    video.onloadedmetadata = finish;
+                    setTimeout(finish, 1500);
+                });
+
+                try {
+                    await video.play();
+                } catch (playErr) {
+                    console.warn("video.play() warning:", playErr);
+                }
+                setCameraStatusUI(false);
             } catch (err) {
-                console.warn("WebRTC Camera unavailable, falling back to native camera input:", err);
-                triggerNativeCameraFallback();
+                console.warn("WebRTC Camera unavailable, showing direct native camera button:", err);
+                const reason = (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError'))
+                    ? 'Camera Permission দেওয়া নেই। নিচের বাটনে ট্যাপ করে সরাসরি Phone Camera চালু করুন।'
+                    : 'এই ব্রাউজারে লাইভ ক্যামেরা সাপোর্ট করেনি। নিচের বাটনে ট্যাপ করে Phone Camera চালু করুন।';
+                setCameraStatusUI(true, reason, true);
             }
+        }
+
+        function docReadySwitchCamera() {
+            const nextFacing = currentCameraFacing === 'user' ? 'environment' : 'user';
+            launchCameraModal(nextFacing);
         }
 
         async function docReadyOpenCamera() {
             formCameraMode = null;
             formCameraIdRow = null;
+            const titleEl = document.getElementById('drCameraModalTitle');
+            if (titleEl) titleEl.innerHTML = '<i class="fas fa-camera mr-1"></i> Capture Document Photo';
             launchCameraModal('environment');
         }
 
@@ -3552,6 +3913,7 @@ function closeImagePreview() {
                 drCameraStream = null;
             }
             if (video) video.srcObject = null;
+            setCameraStatusUI(false);
             if (modal) modal.classList.add('hidden');
             if (!preserveFormMode) {
                 formCameraMode = null;
@@ -3561,8 +3923,8 @@ function closeImagePreview() {
 
         function docReadyCaptureFrame() {
             const video = document.getElementById('drCameraVideo');
-            if (!video || !video.videoWidth) {
-                showToast("Camera not ready yet.", true);
+            if (!video || !video.videoWidth || !video.videoHeight) {
+                showToast("Camera not ready yet. Use 'Phone Camera App' button if needed.", true);
                 return;
             }
             const c = document.createElement('canvas');
@@ -3576,12 +3938,9 @@ function closeImagePreview() {
             docReadyCloseCamera();
 
             if (mode === 'profile' || mode === 'signature') {
-                // Convert captured frame to Blob/File-like or pass directly to Cropper
-                c.toBlob((blob) => {
-                    if (blob) {
-                        handleImageSelection({ target: { files: [blob], value: '' } }, mode);
-                    }
-                }, 'image/jpeg', 0.92);
+                // Immediately show preview in form AND open Cropper directly with DataURL
+                showImmediateFormPreview(mode, dataUrl);
+                openCropperModalWithSrc(mode, dataUrl);
             } else if (mode === 'idRow' && row) {
                 setIdProofRowAttachment(row, dataUrl);
                 showToast("ID Photo captured and attached!");
@@ -4406,6 +4765,576 @@ function closeImagePreview() {
                 }
             }
         }
+
+
+        // ============================================================================
+        // ✨ 1. ACCURATE INDIAN MOBILE NUMBER SANITIZER (+91 / 0 / Spaces / Dividers)
+        // ============================================================================
+        function sanitizeIndianMobileNumber(rawInput) {
+            if (rawInput === null || rawInput === undefined) return '';
+            let str = String(rawInput);
+
+            // Convert Bengali (০-৯) and Devanagari (०-९) digits to ASCII (0-9)
+            const bnMap = {'০':'0','১':'1','২':'2','৩':'3','৪':'4','৫':'5','৬':'6','৭':'7','৮':'8','৯':'9'};
+            const hiMap = {'०':'0','१':'1','२':'2','३':'3','४':'4','५':'5','६':'6','७':'7','८':'8','९':'9'};
+            str = str.replace(/[০-৯]/g, d => bnMap[d]).replace(/[०-९]/g, d => hiMap[d]);
+
+            // Remove all non-digit characters (+, spaces, hyphens, brackets, dots, invisible LTR/RTL marks)
+            let digits = str.replace(/\D/g, '');
+
+            // Strip leading 0091, 91, or 0 whenever length exceeds 10
+            while (digits.length > 10) {
+                if (digits.startsWith('0091') && digits.length >= 14) {
+                    digits = digits.slice(4);
+                } else if (digits.startsWith('91') && digits.length >= 12) {
+                    digits = digits.slice(2);
+                } else if (digits.startsWith('0')) {
+                    digits = digits.slice(1);
+                } else {
+                    break;
+                }
+            }
+
+            // If still > 10 digits, extract the last 10 digits (standard mobile number tail)
+            if (digits.length > 10) {
+                digits = digits.slice(-10);
+            }
+            return digits;
+        }
+
+        function handleMobileInputSanitize(inputEl) {
+            if (!inputEl) return;
+            const raw = inputEl.value;
+            // Clean immediately if non-digits exist or length > 10 (e.g. autofill/paste/prefix)
+            if (/[^0-9]/.test(raw) || raw.length > 10) {
+                const cleaned = sanitizeIndianMobileNumber(raw);
+                if (cleaned !== raw) {
+                    inputEl.value = cleaned;
+                }
+            }
+        }
+
+        function handleMobilePasteSanitize(e, inputEl) {
+            if (!inputEl) return;
+            const clip = (e.clipboardData || window.clipboardData);
+            if (clip && typeof clip.getData === 'function') {
+                e.preventDefault();
+                const pasted = clip.getData('text') || '';
+                const cleaned = sanitizeIndianMobileNumber(pasted);
+                inputEl.value = cleaned;
+                if (cleaned.length === 10) {
+                    showToast(`Accurate Mobile No: ${cleaned}`);
+                }
+            } else {
+                setTimeout(() => {
+                    inputEl.value = sanitizeIndianMobileNumber(inputEl.value);
+                }, 10);
+            }
+        }
+
+        function handleMobileBlurSanitize(inputEl) {
+            if (!inputEl) return;
+            inputEl.value = sanitizeIndianMobileNumber(inputEl.value);
+        }
+
+        // ============================================================================
+        // ✨ 2. STRONG / FORCEFUL CONTACT PICKER (Native API + .VCF + Club Book + Paste)
+        // ============================================================================
+        function loadSavedLocalContacts() {
+            try {
+                const raw = safeGetItem('mscSavedContacts');
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveLocalContactEntry(name, mobile) {
+            const cleanNum = sanitizeIndianMobileNumber(mobile);
+            if (cleanNum.length < 10) return;
+            const list = loadSavedLocalContacts();
+            const exists = list.find(c => c.mobile === cleanNum);
+            if (!exists) {
+                list.unshift({ name: (name || 'Saved Contact').trim(), mobile: cleanNum });
+                if (list.length > 500) list.length = 500;
+                safeSetItem('mscSavedContacts', JSON.stringify(list));
+            }
+        }
+
+        function getAllAvailableContacts() {
+            const map = new Map();
+            // 1. Saved / Imported Phone Contacts
+            loadSavedLocalContacts().forEach(c => {
+                const num = sanitizeIndianMobileNumber(c.mobile);
+                if (num.length === 10 && !map.has(num)) {
+                    map.set(num, { name: c.name || 'Saved Contact', mobile: num, source: 'Phone / Saved' });
+                }
+            });
+            // 2. Existing Club Members
+            if (Array.isArray(membersData)) {
+                membersData.forEach(m => {
+                    const num = sanitizeIndianMobileNumber(m.mobile);
+                    if (num.length === 10 && !map.has(num)) {
+                        map.set(num, { name: m.fullName || 'Club Member', mobile: num, source: m.fullId || 'Club Member' });
+                    }
+                });
+            }
+            return Array.from(map.values());
+        }
+
+        async function tryNativeContactPicker() {
+            if (!('contacts' in navigator) || typeof navigator.contacts.select !== 'function') {
+                return { supported: false };
+            }
+            try {
+                const contacts = await navigator.contacts.select(['name', 'tel'], { multiple: false });
+                if (!contacts || contacts.length === 0) {
+                    return { supported: true, cancelled: true };
+                }
+                const picked = contacts[0];
+                const contactName = (picked.name && picked.name[0]) ? picked.name[0] : '';
+                const tels = Array.isArray(picked.tel) ? picked.tel : [];
+                if (tels.length === 0) {
+                    showToast("Selected contact has no phone number!", true);
+                    return { supported: true, cancelled: false };
+                }
+                // Pick the first number that cleans to 10 digits, or fallback to first tel
+                let bestNum = sanitizeIndianMobileNumber(tels[0]);
+                for (let t of tels) {
+                    const c = sanitizeIndianMobileNumber(t);
+                    if (c.length === 10) { bestNum = c; break; }
+                }
+                applySelectedContactNumber(bestNum, contactName);
+                return { supported: true, selected: true };
+            } catch (err) {
+                // If user cancelled or API blocked in WebView/iframe, return fallback signal
+                if (err && err.name === 'AbortError') {
+                    return { supported: true, cancelled: true };
+                }
+                console.warn("Contact Picker API unavailable/blocked:", err);
+                return { supported: false, error: err };
+            }
+        }
+
+        async function openForceContactPicker() {
+            // Layer 1: Try native Android Chrome Contact Picker API directly on user click
+            const nativeRes = await tryNativeContactPicker();
+            if (nativeRes.selected || nativeRes.cancelled) {
+                return;
+            }
+            // Layer 2: Forceful Universal Contact Picker Modal (VCF Import + Directory + Smart Paste)
+            openFallbackContactModal();
+        }
+
+        async function triggerNativeContactApiFromModal() {
+            const res = await tryNativeContactPicker();
+            if (res.selected) {
+                closeContactPickerModal();
+            } else if (!res.supported) {
+                showToast("এই ব্রাউজারে Direct Phonebook সাপোর্ট নেই — Import .VCF বা নিচের তালিকা ব্যবহার করুন।", true);
+            }
+        }
+
+        function openFallbackContactModal() {
+            const modal = document.getElementById('contactPickerModal');
+            if (!modal) return;
+            const searchEl = document.getElementById('contactSearchInput');
+            const pasteEl = document.getElementById('quickContactPasteInput');
+            const prevEl = document.getElementById('quickContactPastePreview');
+            if (searchEl) searchEl.value = '';
+            if (pasteEl) pasteEl.value = '';
+            if (prevEl) { prevEl.innerText = ''; prevEl.classList.add('hidden'); }
+            renderContactPickerList();
+            modal.classList.remove('hidden');
+        }
+
+        function closeContactPickerModal() {
+            const modal = document.getElementById('contactPickerModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function applySelectedContactNumber(number, contactName) {
+            const cleanNum = sanitizeIndianMobileNumber(number);
+            const mobileEl = document.getElementById('mobile');
+            if (mobileEl) {
+                mobileEl.value = cleanNum;
+                mobileEl.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            if (cleanNum.length === 10) {
+                saveLocalContactEntry(contactName, cleanNum);
+                showToast(`Contact Selected: ${contactName ? contactName + ' - ' : ''}${cleanNum}`);
+            } else {
+                showToast(`Number set: ${cleanNum} (10 digit check করুন)`, true);
+            }
+            closeContactPickerModal();
+        }
+
+        function previewQuickContactPaste(val) {
+            const prevEl = document.getElementById('quickContactPastePreview');
+            if (!prevEl) return;
+            const clean = sanitizeIndianMobileNumber(val);
+            if (clean) {
+                prevEl.innerText = `Accurate Number: ${clean}` + (clean.length === 10 ? ' ✓' : ` (${clean.length} digits)`);
+                prevEl.classList.remove('hidden');
+            } else {
+                prevEl.classList.add('hidden');
+            }
+        }
+
+        function applyQuickContactPaste() {
+            const pasteEl = document.getElementById('quickContactPasteInput');
+            if (!pasteEl || !pasteEl.value.trim()) {
+                showToast("কোনো নম্বর পেস্ট করুন!", true);
+                return;
+            }
+            const clean = sanitizeIndianMobileNumber(pasteEl.value);
+            if (!clean) {
+                showToast("কোনো বৈধ মোবাইল নম্বর পাওয়া যায়নি!", true);
+                return;
+            }
+            applySelectedContactNumber(clean, '');
+        }
+
+        function renderContactPickerList() {
+            const listEl = document.getElementById('contactPickerList');
+            const countEl = document.getElementById('contactPickerCountLabel');
+            const q = (document.getElementById('contactSearchInput')?.value || '').trim().toLowerCase();
+            if (!listEl) return;
+
+            const all = getAllAvailableContacts();
+            const filtered = q
+                ? all.filter(c => (c.name || '').toLowerCase().includes(q) || (c.mobile || '').includes(q))
+                : all;
+
+            if (countEl) countEl.innerText = `${filtered.length} Contact(s)`;
+            listEl.innerHTML = '';
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-8 text-xs text-gray-400">
+                    <i class="fas fa-address-book text-2xl mb-2 block"></i>
+                    কোনো কনট্যাক্ট পাওয়া যায়নি।<br>উপরের <strong>Import .VCF Contacts</strong> বা <strong>Paste</strong> ব্যবহার করুন।
+                </div>`;
+                return;
+            }
+
+            filtered.slice(0, 150).forEach(c => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'w-full text-left px-3 py-2.5 hover:bg-emerald-50 flex items-center justify-between gap-2 transition-colors rounded';
+                btn.onclick = () => applySelectedContactNumber(c.mobile, c.name);
+
+                const leftDiv = document.createElement('div');
+                leftDiv.className = 'min-w-0';
+                const nameDiv = document.createElement('div');
+                nameDiv.className = 'text-xs font-bold text-gray-800 truncate uppercase';
+                nameDiv.textContent = c.name || 'Unnamed Contact';
+                const subDiv = document.createElement('div');
+                subDiv.className = 'text-[10px] text-gray-400';
+                subDiv.textContent = c.source || '';
+                leftDiv.appendChild(nameDiv);
+                leftDiv.appendChild(subDiv);
+
+                const rightSpan = document.createElement('span');
+                rightSpan.className = 'shrink-0 px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded font-mono text-xs font-bold';
+                rightSpan.textContent = c.mobile;
+
+                btn.appendChild(leftDiv);
+                btn.appendChild(rightSpan);
+                listEl.appendChild(btn);
+            });
+        }
+
+        function parseVcfText(vcfText) {
+            const results = [];
+            const cards = String(vcfText || '').split(/BEGIN:VCARD/i);
+            cards.forEach(card => {
+                if (!card.trim()) return;
+                const fnMatch = card.match(/^FN(?:;[^:]*)?:(.*)$/im);
+                const nMatch = card.match(/^N(?:;[^:]*)?:(.*)$/im);
+                let name = fnMatch ? fnMatch[1].trim() : (nMatch ? nMatch[1].replace(/;/g, ' ').trim() : 'Phone Contact');
+                const telMatches = card.match(/^TEL(?:;[^:]*)?:(.*)$/gim) || [];
+                telMatches.forEach(line => {
+                    const idx = line.indexOf(':');
+                    if (idx > -1) {
+                        const rawTel = line.slice(idx + 1).trim();
+                        const clean = sanitizeIndianMobileNumber(rawTel);
+                        if (clean.length === 10) {
+                            results.push({ name: name || 'Phone Contact', mobile: clean });
+                        }
+                    }
+                });
+            });
+            return results;
+        }
+
+        function handleVcfImport(e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                const parsed = parseVcfText(ev.target.result);
+                if (parsed.length === 0) {
+                    showToast("এই .VCF ফাইলে কোনো ১০ সংখ্যার মোবাইল নম্বর পাওয়া যায়নি!", true);
+                    return;
+                }
+                const existing = loadSavedLocalContacts();
+                const map = new Map();
+                existing.forEach(c => map.set(c.mobile, c));
+                parsed.forEach(c => map.set(c.mobile, c));
+                const merged = Array.from(map.values()).slice(0, 1000);
+                safeSetItem('mscSavedContacts', JSON.stringify(merged));
+                renderContactPickerList();
+                showToast(`${parsed.length} টি কনট্যাক্ট ইমপোর্ট হয়েছে!`);
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        }
+
+        // ============================================================================
+        // ✨ 3. IMAGE-BASED PDF & IMAGE COPY TEXT (Native PDF.js + Tesseract.js OCR)
+        // ============================================================================
+        let ocrTargetSource = 'pdf'; // 'pdf' or 'imagePreview'
+
+        function closePdfTextModal() {
+            const modal = document.getElementById('pdfTextModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function setOcrProgress(visible, text, percent) {
+            const box = document.getElementById('ocrProgressContainer');
+            const txt = document.getElementById('ocrProgressText');
+            const pct = document.getElementById('ocrProgressPercent');
+            const bar = document.getElementById('ocrProgressBar');
+            if (!box) return;
+            box.classList.toggle('hidden', !visible);
+            if (visible) {
+                if (txt) txt.innerHTML = `<i class="fas fa-spinner fa-spin mr-1"></i> ${text}`;
+                const p = Math.max(0, Math.min(100, Math.round(percent || 0)));
+                if (pct) pct.innerText = p + '%';
+                if (bar) bar.style.width = p + '%';
+            }
+        }
+
+        function renderOcrQuickChips(extractedText) {
+            const container = document.getElementById('ocrQuickChipsContainer');
+            if (!container) return;
+            container.innerHTML = '';
+            const epicMatches = (extractedText || '').match(/\b[A-Z]{3}[0-9]{7}\b/g) || [];
+            const uniqueEpics = Array.from(new Set(epicMatches)).slice(0, 6);
+            if (uniqueEpics.length === 0) {
+                container.classList.add('hidden');
+                return;
+            }
+            container.classList.remove('hidden');
+            const label = document.createElement('span');
+            label.className = 'font-bold text-gray-600 mr-1';
+            label.textContent = 'Detected Voter ID:';
+            container.appendChild(label);
+
+            uniqueEpics.forEach(epic => {
+                const chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'px-2 py-0.5 bg-yellow-100 hover:bg-yellow-200 text-yellow-900 border border-yellow-300 rounded font-mono font-bold';
+                chip.textContent = epic;
+                chip.title = 'Click to copy & fill Voter ID';
+                chip.onclick = () => {
+                    copyTextToClipboardSafe(epic);
+                    const sirVoter = document.getElementById('sirVoterId');
+                    if (sirVoter && !sirVoter.value) sirVoter.value = epic;
+                    showToast(`Voter ID Copied: ${epic}`);
+                };
+                container.appendChild(chip);
+            });
+        }
+
+        async function openPdfTextExtractor() {
+            ocrTargetSource = 'pdf';
+            const modal = document.getElementById('pdfTextModal');
+            const textarea = document.getElementById('pdfExtractedText');
+            const badge = document.getElementById('pdfTextSourceBadge');
+            const title = document.getElementById('pdfTextModalTitle');
+            if (!modal || !textarea) return;
+
+            if (title) title.innerHTML = `<i class="fas fa-font"></i> Copy Text — PDF Page ${pageNum}`;
+            textarea.value = '';
+            renderOcrQuickChips('');
+            setOcrProgress(false);
+            modal.classList.remove('hidden');
+
+            // Step 1: Try instant native PDF text extraction first
+            if (pdfDoc) {
+                try {
+                    const page = await pdfDoc.getPage(pageNum);
+                    const textContent = await page.getTextContent();
+                    const nativeText = (textContent.items || []).map(it => it.str).join(' ').replace(/\s+/g, ' ').trim();
+                    if (nativeText.length >= 20) {
+                        textarea.value = nativeText;
+                        renderOcrQuickChips(nativeText);
+                        if (badge) badge.innerText = 'Native PDF Text Extracted (You can also run OCR if needed)';
+                        return;
+                    }
+                } catch (err) {
+                    console.warn("Native PDF text extraction skipped:", err);
+                }
+            }
+
+            // Step 2: Image-Based PDF detected -> Automatically run Tesseract.js OCR on rendered canvas!
+            if (badge) badge.innerText = 'Image-Based PDF detected — Running OCR...';
+            await runCurrentSourceOcr();
+        }
+
+        async function openImageOcrExtractor() {
+            const img = document.getElementById('fullImagePreview');
+            if (!img || !img.src) {
+                showToast("No image loaded to scan!", true);
+                return;
+            }
+            ocrTargetSource = 'imagePreview';
+            const modal = document.getElementById('pdfTextModal');
+            const textarea = document.getElementById('pdfExtractedText');
+            const badge = document.getElementById('pdfTextSourceBadge');
+            const title = document.getElementById('pdfTextModalTitle');
+            if (!modal || !textarea) return;
+
+            if (title) title.innerHTML = '<i class="fas fa-font"></i> Copy Text — Image OCR';
+            textarea.value = '';
+            renderOcrQuickChips('');
+            if (badge) badge.innerText = 'Scanning image text via OCR...';
+            modal.classList.remove('hidden');
+            await runCurrentSourceOcr();
+        }
+
+        async function runCurrentSourceOcr() {
+            const textarea = document.getElementById('pdfExtractedText');
+            const badge = document.getElementById('pdfTextSourceBadge');
+            const scanBtn = document.getElementById('btnRunOcrScan');
+            const lang = document.getElementById('ocrLangSelect')?.value || 'eng';
+
+            if (typeof Tesseract === 'undefined' || typeof Tesseract.recognize !== 'function') {
+                setOcrProgress(false);
+                if (badge) badge.innerText = 'OCR Engine offline';
+                showToast("OCR Engine লোড হয়নি — ইন্টারনেট কানেকশন চেক করুন।", true);
+                return;
+            }
+
+            let sourceImage = null;
+            if (ocrTargetSource === 'pdf') {
+                const canvas = document.getElementById('pdfCanvas');
+                if (!canvas || !canvas.width) {
+                    showToast("PDF page canvas not ready!", true);
+                    return;
+                }
+                sourceImage = canvas.toDataURL('image/png');
+            } else {
+                const img = document.getElementById('fullImagePreview');
+                if (!img || !img.src) {
+                    showToast("No image available!", true);
+                    return;
+                }
+                sourceImage = img.src;
+            }
+
+            if (scanBtn) scanBtn.disabled = true;
+            setOcrProgress(true, 'Image PDF থেকে টেক্সট পড়া হচ্ছে (OCR)...', 5);
+
+            try {
+                const result = await Tesseract.recognize(sourceImage, lang, {
+                    logger: (m) => {
+                        if (m && m.status) {
+                            const pct = typeof m.progress === 'number' ? Math.round(m.progress * 100) : 10;
+                            setOcrProgress(true, m.status, pct);
+                        }
+                    }
+                });
+                const text = (result && result.data && result.data.text) ? result.data.text.trim() : '';
+                if (textarea) textarea.value = text || 'কোনো স্পষ্ট টেক্সট পাওয়া যায়নি। ভাষা পরিবর্তন করে আবার চেষ্টা করুন।';
+                renderOcrQuickChips(text);
+                if (badge) badge.innerText = `OCR Completed (${lang.toUpperCase()})`;
+                showToast("Text Extracted! এখন কপি করতে পারবেন।");
+            } catch (err) {
+                console.error("OCR Error:", err);
+                if (badge) badge.innerText = 'OCR Failed';
+                showToast("OCR স্ক্যান ব্যর্থ হয়েছে। আবার চেষ্টা করুন।", true);
+            } finally {
+                setOcrProgress(false);
+                if (scanBtn) scanBtn.disabled = false;
+            }
+        }
+
+        function copyTextToClipboardSafe(text) {
+            if (!text) return false;
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                navigator.clipboard.writeText(text).catch(() => fallbackExecCopy(text));
+                return true;
+            }
+            return fallbackExecCopy(text);
+        }
+
+        function fallbackExecCopy(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            let ok = false;
+            try { ok = document.execCommand('copy'); } catch (e) {}
+            document.body.removeChild(ta);
+            return ok;
+        }
+
+        function copyExtractedText() {
+            const textarea = document.getElementById('pdfExtractedText');
+            const text = textarea ? textarea.value.trim() : '';
+            if (!text) {
+                showToast("কপি করার মতো কোনো টেক্সট নেই!", true);
+                return;
+            }
+            copyTextToClipboardSafe(text);
+            showToast("Text Copied to Clipboard!");
+        }
+
+        // ============================================================================
+        // ✨ 4. GLOBAL LONG-PRESS / CONTEXT-MENU BLOCKER & KEYBOARD PDF NAVIGATION
+        // ============================================================================
+        (function initGlobalMediaProtectionAndPdfKeys() {
+            document.addEventListener('contextmenu', function(e) {
+                const target = e.target;
+                if (!target) return;
+                // Allow normal copy/paste context menu inside inputs, textareas, selects, and OCR copy box
+                if (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || (target.closest && target.closest('.allow-text-select'))) {
+                    return;
+                }
+                // Block Save Image / Copy Image / Copy Link on all images, canvases, videos, PDF/Doc modals, and no-longpress buttons
+                if (
+                    ['IMG', 'CANVAS', 'VIDEO', 'SVG'].includes(target.tagName) ||
+                    (target.closest && target.closest('#pdfHighlighterModal, #imagePreviewModal, #docReadyModal, #cropperModal, #drDotCropModal, #docViewerModal, .no-longpress-menu'))
+                ) {
+                    e.preventDefault();
+                }
+            }, { capture: true });
+
+            document.addEventListener('dragstart', function(e) {
+                if (e.target && ['IMG', 'CANVAS'].includes(e.target.tagName)) {
+                    e.preventDefault();
+                }
+            }, { capture: true });
+
+            // Keyboard arrow support when SIR PDF modal is open
+            document.addEventListener('keydown', function(e) {
+                const pdfModal = document.getElementById('pdfHighlighterModal');
+                const ocrModal = document.getElementById('pdfTextModal');
+                if (!pdfModal || pdfModal.classList.contains('hidden')) return;
+                if (ocrModal && !ocrModal.classList.contains('hidden')) return;
+                if (e.key === 'ArrowLeft') {
+                    onPrevPage();
+                } else if (e.key === 'ArrowRight') {
+                    onNextPage();
+                }
+            });
+        })();
 
     </script>
 </body>
