@@ -4883,12 +4883,49 @@ function closeImagePreview() {
             return Array.from(map.values());
         }
 
-        async function tryNativeContactPicker() {
-            if (!('contacts' in navigator) || typeof navigator.contacts.select !== 'function') {
-                return { supported: false };
+        function tryAndroidBridgeContactPicker() {
+            const bridge = window.AndroidDownloader || window.Android;
+            if (!bridge || typeof bridge.pickContact !== 'function') {
+                return null;
             }
+            return new Promise((resolve) => {
+                const prevHandler = window.__onNativeContactPicked;
+                window.__onNativeContactPicked = function(name, tel) {
+                    window.__onNativeContactPicked = prevHandler;
+                    if (!name && !tel) {
+                        resolve([]);
+                    } else {
+                        resolve([{
+                            name: name ? [String(name)] : [],
+                            tel: tel ? [String(tel)] : []
+                        }]);
+                    }
+                };
+                try {
+                    bridge.pickContact();
+                } catch (err) {
+                    window.__onNativeContactPicked = prevHandler;
+                    resolve(null);
+                }
+            });
+        }
+
+        async function tryNativeContactPicker() {
             try {
-                const contacts = await navigator.contacts.select(['name', 'tel'], { multiple: false });
+                let contacts = null;
+                const bridge = window.AndroidDownloader || window.Android;
+                if (typeof window.__mscNativeContactSelect === 'function') {
+                    contacts = await window.__mscNativeContactSelect(['name', 'tel'], { multiple: false });
+                } else if (bridge && typeof bridge.pickContact === 'function') {
+                    contacts = await tryAndroidBridgeContactPicker();
+                } else if ('contacts' in navigator && navigator.contacts && typeof navigator.contacts.select === 'function') {
+                    contacts = await navigator.contacts.select(['name', 'tel'], { multiple: false });
+                } else {
+                    return { supported: false };
+                }
+                if (contacts === null) {
+                    return { supported: false };
+                }
                 if (!contacts || contacts.length === 0) {
                     return { supported: true, cancelled: true };
                 }
