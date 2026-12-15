@@ -499,58 +499,70 @@ class MainActivity : AppCompatActivity() {
         view?.evaluateJavascript(js, null)
     }
 
-    // Native Android Phonebook polyfill for navigator.contacts.select(['name', 'tel'])
+    // Force-override navigator.contacts & ContactsManager.prototype.select inside Android WebView
     private fun injectNativeContactPickerPolyfill(view: WebView?) {
         val js = """
             (function() {
-                if (window.__mscContactsPatched) return;
-                window.__mscContactsPatched = true;
-                if (!('contacts' in navigator) || !navigator.contacts || typeof navigator.contacts.select !== 'function') {
-                    var pendingResolve = null;
-                    window.__onNativeContactPicked = function(name, tel) {
-                        var res = pendingResolve;
-                        pendingResolve = null;
-                        if (!res) return;
-                        if (!name && !tel) {
-                            res([]);
-                        } else {
-                            res([{
-                                name: name ? [String(name)] : [],
-                                tel: tel ? [String(tel)] : []
-                            }]);
-                        }
-                    };
-                    var contactsApi = {
-                        getProperties: function() {
-                            return Promise.resolve(['name', 'tel']);
-                        },
-                        select: function(props, opts) {
-                            return new Promise(function(resolve) {
-                                pendingResolve = resolve;
-                                try {
-                                    if (window.AndroidDownloader && typeof window.AndroidDownloader.pickContact === 'function') {
-                                        window.AndroidDownloader.pickContact();
-                                    } else {
-                                        pendingResolve = null;
-                                        resolve([]);
-                                    }
-                                } catch (e) {
-                                    pendingResolve = null;
-                                    resolve([]);
-                                }
-                            });
-                        }
-                    };
-                    try {
-                        Object.defineProperty(navigator, 'contacts', {
-                            value: contactsApi,
-                            configurable: true,
-                            enumerable: true
-                        });
-                    } catch (e) {
-                        navigator.contacts = contactsApi;
+                var pendingResolve = null;
+                window.__onNativeContactPicked = function(name, tel) {
+                    var res = pendingResolve;
+                    pendingResolve = null;
+                    if (!res) return;
+                    if (!name && !tel) {
+                        res([]);
+                    } else {
+                        res([{
+                            name: name ? [String(name)] : [],
+                            tel: tel ? [String(tel)] : []
+                        }]);
                     }
-                }
+                };
+                var nativeSelect = function(props, opts) {
+                    return new Promise(function(resolve) {
+                        pendingResolve = resolve;
+                        try {
+                            var bridge = window.AndroidDownloader || window.Android;
+                            if (bridge && typeof bridge.pickContact === 'function') {
+                                bridge.pickContact();
+                            } else {
+                                pendingResolve = null;
+                                resolve([]);
+                            }
+                        } catch (e) {
+                            pendingResolve = null;
+                            resolve([]);
+                        }
+                    });
+                };
+                var contactsApi = {
+                    getProperties: function() {
+                        return Promise.resolve(['name', 'tel']);
+                    },
+                    select: nativeSelect
+                };
+                try {
+                    Object.defineProperty(navigator, 'contacts', {
+                        value: contactsApi,
+                        configurable: true,
+                        enumerable: true,
+                        writable: true
+                    });
+                } catch (e) {}
+                try {
+                    if (navigator.contacts) {
+                        Object.defineProperty(navigator.contacts, 'select', {
+                            value: nativeSelect,
+                            configurable: true,
+                            writable: true
+                        });
+                    }
+                } catch (e) {}
+                try {
+                    if (window.ContactsManager && window.ContactsManager.prototype) {
+                        window.ContactsManager.prototype.select = nativeSelect;
+                    }
+                } catch (e) {}
+                window.__mscNativeContactSelect = nativeSelect;
             })();
         """.trimIndent()
         view?.evaluateJavascript(js, null)
