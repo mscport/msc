@@ -15,6 +15,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.provider.ContactsContract
 import android.provider.MediaStore
 import android.util.Base64
 import android.webkit.CookieManager
@@ -36,6 +37,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 
@@ -47,6 +49,7 @@ class MainActivity : AppCompatActivity() {
         private const val REQ_CODE_PERMISSIONS = 1001
         private const val REQ_CODE_GEO = 1002
         private const val REQ_CODE_WEB_CAMERA = 1003
+        private const val REQ_CODE_CONTACTS = 1004
     }
 
     private lateinit var webView: WebView
@@ -79,6 +82,35 @@ class MainActivity : AppCompatActivity() {
             }
         }
         callback.onReceiveValue(results)
+    }
+
+    private val contactPickerLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        var pickedName = ""
+        var pickedPhone = ""
+        if (result.resultCode == Activity.RESULT_OK) {
+            val contactUri = result.data?.data
+            if (contactUri != null) {
+                try {
+                    val projection = arrayOf(
+                        ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                        ContactsContract.CommonDataKinds.Phone.NUMBER
+                    )
+                    contentResolver.query(contactUri, projection, null, null, null)?.use { cursor ->
+                        if (cursor.moveToFirst()) {
+                            val nameIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
+                            val numIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
+                            if (nameIdx >= 0) pickedName = cursor.getString(nameIdx) ?: ""
+                            if (numIdx >= 0) pickedPhone = cursor.getString(numIdx) ?: ""
+                        }
+                    }
+                } catch (e: Exception) {
+                    Toast.makeText(this, "Contact পড়তে সমস্যা হয়েছে: ${e.message}", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        deliverPickedContactToWeb(pickedName, pickedPhone)
     }
 
     private val downloadCompleteReceiver = object : BroadcastReceiver() {
@@ -136,7 +168,8 @@ class MainActivity : AppCompatActivity() {
         val basePerms = mutableListOf(
             Manifest.permission.CAMERA,
             Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.ACCESS_COARSE_LOCATION
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+            Manifest.permission.READ_CONTACTS
         )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             basePerms.add(Manifest.permission.READ_MEDIA_IMAGES)
@@ -178,6 +211,53 @@ class MainActivity : AppCompatActivity() {
                     if (granted) req.grant(req.resources) else req.deny()
                 }
             }
+            REQ_CODE_CONTACTS -> {
+                val granted = grantResults.any { it == PackageManager.PERMISSION_GRANTED }
+                if (granted) {
+                    openSystemPhonebookPicker()
+                } else {
+                    Toast.makeText(this, "Contact পারমিশন Allow করুন", Toast.LENGTH_SHORT).show()
+                    deliverPickedContactToWeb("", "")
+                }
+            }
+        }
+    }
+
+    private fun launchNativeContactPicker() {
+        runOnUiThread {
+            if (ContextCompat.checkSelfPermission(
+                    this, Manifest.permission.READ_CONTACTS
+                ) == PackageManager.PERMISSION_GRANTED
+            ) {
+                openSystemPhonebookPicker()
+            } else {
+                ActivityCompat.requestPermissions(
+                    this,
+                    arrayOf(Manifest.permission.READ_CONTACTS),
+                    REQ_CODE_CONTACTS
+                )
+            }
+        }
+    }
+
+    private fun openSystemPhonebookPicker() {
+        try {
+            val pickIntent = Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI)
+            contactPickerLauncher.launch(pickIntent)
+        } catch (e: Exception) {
+            Toast.makeText(this, "Phonebook ওপেন করা যায়নি: ${e.message}", Toast.LENGTH_SHORT).show()
+            deliverPickedContactToWeb("", "")
+        }
+    }
+
+    private fun deliverPickedContactToWeb(name: String, phone: String) {
+        val safeName = JSONObject.quote(name)
+        val safePhone = JSONObject.quote(phone)
+        runOnUiThread {
+            webView.evaluateJavascript(
+                "window.__onNativeContactPicked && window.__onNativeContactPicked($safeName, $safePhone);",
+                null
+            )
         }
     }
 
@@ -227,6 +307,7 @@ class MainActivity : AppCompatActivity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 injectBlobDownloadInterceptor(view)
+                injectNativeContactPickerPolyfill(view)
             }
         }
 
@@ -418,6 +499,63 @@ class MainActivity : AppCompatActivity() {
         view?.evaluateJavascript(js, null)
     }
 
+    // Native Android Phonebook polyfill for navigator.contacts.select(['name', 'tel'])
+    private fun injectNativeContactPickerPolyfill(view: WebView?) {
+        val js = """
+            (function() {
+                if (window.__mscContactsPatched) return;
+                window.__mscContactsPatched = true;
+                if (!('contacts' in navigator) || !navigator.contacts || typeof navigator.contacts.select !== 'function') {
+                    var pendingResolve = null;
+                    window.__onNativeContactPicked = function(name, tel) {
+                        var res = pendingResolve;
+                        pendingResolve = null;
+                        if (!res) return;
+                        if (!name && !tel) {
+                            res([]);
+                        } else {
+                            res([{
+                                name: name ? [String(name)] : [],
+                                tel: tel ? [String(tel)] : []
+                            }]);
+                        }
+                    };
+                    var contactsApi = {
+                        getProperties: function() {
+                            return Promise.resolve(['name', 'tel']);
+                        },
+                        select: function(props, opts) {
+                            return new Promise(function(resolve) {
+                                pendingResolve = resolve;
+                                try {
+                                    if (window.AndroidDownloader && typeof window.AndroidDownloader.pickContact === 'function') {
+                                        window.AndroidDownloader.pickContact();
+                                    } else {
+                                        pendingResolve = null;
+                                        resolve([]);
+                                    }
+                                } catch (e) {
+                                    pendingResolve = null;
+                                    resolve([]);
+                                }
+                            });
+                        }
+                    };
+                    try {
+                        Object.defineProperty(navigator, 'contacts', {
+                            value: contactsApi,
+                            configurable: true,
+                            enumerable: true
+                        });
+                    } catch (e) {
+                        navigator.contacts = contactsApi;
+                    }
+                }
+            })();
+        """.trimIndent()
+        view?.evaluateJavascript(js, null)
+    }
+
     private fun setupBackNavigation() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -554,6 +692,11 @@ class MainActivity : AppCompatActivity() {
             val defaultName = "MSC_File_${System.currentTimeMillis()}"
             saveDataUriToDownloads(base64Data, nextSuggestedFilename ?: defaultName, mimeType)
             nextSuggestedFilename = null
+        }
+
+        @JavascriptInterface
+        fun pickContact() {
+            launchNativeContactPicker()
         }
 
         @JavascriptInterface
