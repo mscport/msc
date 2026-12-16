@@ -11,12 +11,15 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.ContactsContract
 import android.provider.MediaStore
+import android.provider.Settings
 import android.util.Base64
 import android.webkit.CookieManager
 import android.webkit.GeolocationPermissions
@@ -26,6 +29,7 @@ import android.webkit.PermissionRequest
 import android.webkit.URLUtil
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -60,6 +64,8 @@ class MainActivity : AppCompatActivity() {
     private var pendingWebPermissionRequest: PermissionRequest? = null
     private var nextSuggestedFilename: String? = null
     private var lastDownloadManagerId: Long = -1L
+    private var lastFailedUrl: String = APP_URL
+    private var isShowingOfflinePage: Boolean = false
 
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -142,7 +148,13 @@ class MainActivity : AppCompatActivity() {
         setupBackNavigation()
 
         val targetUrl = if (APP_URL.isNotBlank()) APP_URL else LOCAL_FALLBACK_URL
-        webView.loadUrl(targetUrl)
+        lastFailedUrl = targetUrl
+        if (targetUrl.startsWith("http") && !isNetworkAvailable()) {
+            showOfflineErrorPage(webView)
+        } else {
+            isShowingOfflinePage = false
+            webView.loadUrl(targetUrl)
+        }
     }
 
     override fun onDestroy() {
@@ -306,8 +318,41 @@ class MainActivity : AppCompatActivity() {
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
-                injectBlobDownloadInterceptor(view)
-                injectNativeContactPickerPolyfill(view)
+                if (!isShowingOfflinePage) {
+                    injectBlobDownloadInterceptor(view)
+                    injectNativeContactPickerPolyfill(view)
+                }
+            }
+
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: WebResourceError?
+            ) {
+                if (request?.isForMainFrame == true) {
+                    val failed = request.url?.toString()
+                    if (!failed.isNullOrBlank() && failed.startsWith("http")) {
+                        lastFailedUrl = failed
+                    }
+                    view?.stopLoading()
+                    showOfflineErrorPage(view)
+                }
+            }
+
+            @Suppress("DEPRECATION")
+            override fun onReceivedError(
+                view: WebView?,
+                errorCode: Int,
+                description: String?,
+                failingUrl: String?
+            ) {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+                    if (!failingUrl.isNullOrBlank() && failingUrl.startsWith("http")) {
+                        lastFailedUrl = failingUrl
+                    }
+                    view?.stopLoading()
+                    showOfflineErrorPage(view)
+                }
             }
         }
 
@@ -568,10 +613,205 @@ class MainActivity : AppCompatActivity() {
         view?.evaluateJavascript(js, null)
     }
 
+
+    private fun isNetworkAvailable(): Boolean {
+        return try {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                val net = cm.activeNetwork ?: return false
+                val caps = cm.getNetworkCapabilities(net) ?: return false
+                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            } else {
+                @Suppress("DEPRECATION")
+                cm.activeNetworkInfo?.isConnected == true
+            }
+        } catch (_: Exception) {
+            true
+        }
+    }
+
+    private fun showOfflineErrorPage(view: WebView?) {
+        isShowingOfflinePage = true
+        val offlineHtml = """
+            <!DOCTYPE html>
+            <html lang="bn">
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+                <title>ইন্টারনেট সংযোগ নেই</title>
+                <style>
+                    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+                    body {
+                        min-height: 100vh;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        background: linear-gradient(160deg, #0f172a 0%, #1e3a8a 55%, #0f172a 100%);
+                        color: #f8fafc;
+                        padding: 24px;
+                    }
+                    .card {
+                        width: 100%;
+                        max-width: 360px;
+                        background: rgba(255, 255, 255, 0.97);
+                        color: #0f172a;
+                        border-radius: 24px;
+                        padding: 32px 24px;
+                        text-align: center;
+                        box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35);
+                    }
+                    .logo-wrap {
+                        width: 82px;
+                        height: 82px;
+                        margin: 0 auto 14px;
+                        border-radius: 50%;
+                        background: #eff6ff;
+                        border: 3px solid #2563eb;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        overflow: hidden;
+                    }
+                    .logo-wrap img {
+                        width: 100%;
+                        height: 100%;
+                        object-fit: cover;
+                    }
+                    .club-name {
+                        font-size: 13px;
+                        font-weight: 800;
+                        color: #1e40af;
+                        letter-spacing: 0.4px;
+                        margin-bottom: 18px;
+                    }
+                    .icon-badge {
+                        width: 64px;
+                        height: 64px;
+                        margin: 0 auto 14px;
+                        border-radius: 50%;
+                        background: #fef2f2;
+                        color: #dc2626;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                    }
+                    h1 {
+                        font-size: 20px;
+                        font-weight: 800;
+                        color: #111827;
+                        margin-bottom: 8px;
+                    }
+                    p {
+                        font-size: 14px;
+                        line-height: 1.55;
+                        color: #475569;
+                        margin-bottom: 24px;
+                    }
+                    .btn {
+                        width: 100%;
+                        border: none;
+                        border-radius: 14px;
+                        padding: 14px 18px;
+                        font-size: 15px;
+                        font-weight: 700;
+                        cursor: pointer;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        gap: 8px;
+                        transition: transform 0.12s ease;
+                    }
+                    .btn:active { transform: scale(0.97); }
+                    .btn-primary {
+                        background: linear-gradient(135deg, #2563eb, #1d4ed8);
+                        color: #ffffff;
+                        box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+                        margin-bottom: 12px;
+                    }
+                    .btn-secondary {
+                        background: #f1f5f9;
+                        color: #1e293b;
+                        border: 1px solid #cbd5e1;
+                    }
+                </style>
+            </head>
+            <body>
+                <div class="card">
+                    <div class="logo-wrap">
+                        <img src="msc_logo.png" alt="MSC" onerror="this.style.display='none'">
+                    </div>
+                    <div class="club-name">মডার্ণ স্পোর্টিং ক্লাব (MSC)</div>
+                    <div class="icon-badge">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="1" y1="1" x2="23" y2="23"></line>
+                            <path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"></path>
+                            <path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"></path>
+                            <path d="M10.71 5.05A16 16 0 0 1 22.58 9"></path>
+                            <path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"></path>
+                            <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                            <line x1="12" y1="20" x2="12.01" y2="20"></line>
+                        </svg>
+                    </div>
+                    <h1>ইন্টারনেট সংযোগ নেই</h1>
+                    <p>অ্যাপটি ব্যবহার করতে অনুগ্রহ করে আপনার ফোনের Mobile Data অথবা Wi-Fi চালু করে আবার চেষ্টা করুন।</p>
+                    <button class="btn btn-primary" onclick="window.AndroidDownloader && window.AndroidDownloader.retryLastUrl()">
+                        আবার চেষ্টা করুন
+                    </button>
+                    <button class="btn btn-secondary" onclick="window.AndroidDownloader && window.AndroidDownloader.openNetworkSettings()">
+                        ইন্টারনেট সেটিংস খুলুন
+                    </button>
+                </div>
+                <script>
+                    window.addEventListener('online', function() {
+                        if (window.AndroidDownloader && window.AndroidDownloader.retryLastUrl) {
+                            window.AndroidDownloader.retryLastUrl();
+                        }
+                    });
+                </script>
+            </body>
+            </html>
+        """.trimIndent()
+        runOnUiThread {
+            view?.loadDataWithBaseURL("file:///android_asset/", offlineHtml, "text/html", "UTF-8", null)
+        }
+    }
+
+    private fun retryLastFailedUrl() {
+        runOnUiThread {
+            if (!isNetworkAvailable()) {
+                Toast.makeText(this, "এখনো ইন্টারনেট সংযোগ পাওয়া যায়নি", Toast.LENGTH_SHORT).show()
+                return@runOnUiThread
+            }
+            isShowingOfflinePage = false
+            val target = lastFailedUrl.takeIf { it.startsWith("http") }
+                ?: APP_URL.takeIf { it.isNotBlank() }
+                ?: LOCAL_FALLBACK_URL
+            webView.loadUrl(target)
+        }
+    }
+
+    private fun openDeviceNetworkSettings() {
+        runOnUiThread {
+            try {
+                val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)
+                } else {
+                    Intent(Settings.ACTION_WIRELESS_SETTINGS)
+                }
+                startActivity(intent)
+            } catch (_: Exception) {
+                try {
+                    startActivity(Intent(Settings.ACTION_SETTINGS))
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
+
     private fun setupBackNavigation() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (webView.canGoBack()) {
+                if (!isShowingOfflinePage && webView.canGoBack()) {
                     webView.goBack()
                 } else {
                     isEnabled = false
@@ -709,6 +949,16 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun pickContact() {
             launchNativeContactPicker()
+        }
+
+        @JavascriptInterface
+        fun retryLastUrl() {
+            retryLastFailedUrl()
+        }
+
+        @JavascriptInterface
+        fun openNetworkSettings() {
+            openDeviceNetworkSettings()
         }
 
         @JavascriptInterface
