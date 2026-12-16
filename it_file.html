@@ -248,6 +248,13 @@
     .member-picker-box {
       background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; padding: 10px; margin-bottom: 14px;
     }
+    .details-cell {
+      white-space: pre-line !important; min-width: 195px; font-size: 13px; line-height: 1.4;
+    }
+    .dup-alert-box {
+      background: #fef2f2; border: 1.5px solid #ef4444; color: #991b1b; border-radius: 8px;
+      padding: 10px 12px; margin-bottom: 12px; font-size: 13px; font-weight: 600; line-height: 1.45;
+    }
     .member-picker-box label { font-size: 12px; font-weight: 700; color: #166534; display: block; margin-bottom: 5px; }
 
     /* Database Historical Suggestion Dropdown */
@@ -1092,10 +1099,17 @@
           State.memberLog = json.data.map(m => {
             let proofs = m.idProofs;
             if (typeof proofs === 'string') { try { proofs = JSON.parse(proofs); } catch { proofs = []; } }
-            const panObj = Array.isArray(proofs) ? proofs.find(p => String(p.type || '').toUpperCase().includes('PAN')) : null;
+            const proofsArr = Array.isArray(proofs) ? proofs : [];
+            const panObj = proofsArr.find(p => String(p.type || '').toUpperCase().includes('PAN'));
+            const idProofStrings = proofsArr
+              .filter(p => p && (p.number || p.idNumber || p.value))
+              .map(p => `${String(p.type || p.name || 'ID').trim()}: ${String(p.number || p.idNumber || p.value || '').trim()}`);
+            const gasIdSummary = [m.fullId ? String(m.fullId).trim() : '', ...idProofStrings].filter(Boolean).join(' | ');
             return {
               id: m.id,
               fullId: m.fullId || '',
+              idProofs: proofsArr,
+              idSummary: gasIdSummary,
               fullName: String(m.fullName || '').trim(),
               designation: String(m.designation || 'MEMBER').trim().toUpperCase(),
               mobile: String(m.mobile || '').replace(/\D/g, '').slice(0, 10),
@@ -1636,30 +1650,121 @@
     'RecordStatus', 'IsAutoSynced', 'SourceModule', '_rowIndex'
   ]);
 
+  function isDetailsFormatted(str) {
+    const s = String(str || '').trim();
+    return /^Address\s*:/im.test(s) && /^ID\s*:/im.test(s) && /^Mobile\s*:/im.test(s);
+  }
+
+  function formatDetailsBlock(addr, idVal, mobileVal) {
+    const a = String(addr || '').trim();
+    if (isDetailsFormatted(a)) return a;
+    const id = String(idVal || '').trim();
+    const m = String(mobileVal || '').trim();
+    return `Address: ${a || '-'}\nID: ${id || '-'}\nMobile: ${m || '-'}`;
+  }
+
+  function getGasIdForRecord(rec) {
+    if (!rec) return '';
+    const memId = String(rec.MemberID || '').trim();
+    const pan = String(rec.DonorPAN || '').trim();
+    const rawName = rec.MemberName || rec.DonorName || '';
+    const normName = (typeof extractBaseForTranslation === 'function' ? extractBaseForTranslation(rawName) : rawName).trim().toLowerCase();
+    const matched = (State.memberLog || []).find(m =>
+      (memId && String(m.fullId || '').trim().toUpperCase() === memId.toUpperCase()) ||
+      (normName && String(m.fullName || '').trim().toLowerCase() === normName)
+    );
+    if (matched && matched.idSummary) return matched.idSummary;
+    const parts = [];
+    if (memId) parts.push(memId);
+    if (pan) parts.push(`PAN: ${pan}`);
+    if (!parts.length && rec.DirectionLetterRef) parts.push(String(rec.DirectionLetterRef).trim());
+    return parts.join(' | ');
+  }
+
+  function buildRecordDetails(rec) {
+    if (!rec) return '-';
+    const rawAddr = String(rec.MemberAddress || rec.DonorAddress || '').trim();
+    if (isDetailsFormatted(rawAddr)) return rawAddr;
+    const idVal = getGasIdForRecord(rec) || '-';
+    const mobVal = String(rec.MemberPhone || rec.DonorPhone || '').trim() || '-';
+    if (!rawAddr && idVal === '-' && mobVal === '-') return '-';
+    return formatDetailsBlock(rawAddr || '-', idVal, mobVal);
+  }
+
+  function normalizeMembershipKey(str) {
+    const base = typeof extractBaseForTranslation === 'function' ? extractBaseForTranslation(String(str || '')) : String(str || '');
+    return base.trim().toLowerCase().replace(/\s+/g, ' ');
+  }
+
+  function isOneTimeLifetimeMembershipType(typeStr) {
+    const norm = normalizeMembershipKey(typeStr);
+    return norm.includes('life') || norm.includes('আজীবন') || norm.includes('admission') || norm.includes('ভর্তি');
+  }
+
+  function findDuplicateMembershipRecord(candidate, excludeTxnId = '') {
+    const candType = normalizeMembershipKey(candidate.MembershipType);
+    const candId = String(candidate.MemberID || '').trim().toUpperCase();
+    const candName = normalizeMembershipKey(candidate.MemberName);
+    if (!candType || (!candId && !candName)) return null;
+
+    const candFY = getFYFromDate(candidate.Date);
+    const oneTimeGlobal = isOneTimeLifetimeMembershipType(candidate.MembershipType);
+
+    const poolMap = new Map();
+    [...(State.dbCache.Membership || []), ...(State.currentModule === 'Membership' ? (State.records || []) : [])].forEach(r => {
+      if (!r) return;
+      const k = r.TransactionID || JSON.stringify(r);
+      poolMap.set(k, r);
+    });
+
+    for (const r of poolMap.values()) {
+      if (excludeTxnId && r.TransactionID === excludeTxnId) continue;
+      if (r.RecordStatus && String(r.RecordStatus).toLowerCase() !== 'active') continue;
+
+      const rType = normalizeMembershipKey(r.MembershipType);
+      const rTypeFull = String(r.MembershipType || '').trim().toLowerCase();
+      const candTypeFull = String(candidate.MembershipType || '').trim().toLowerCase();
+      if (rType !== candType && rTypeFull !== candTypeFull) continue;
+
+      const rId = String(r.MemberID || '').trim().toUpperCase();
+      const rName = normalizeMembershipKey(r.MemberName);
+      let sameMember = false;
+      if (candId && rId) {
+        sameMember = (candId === rId);
+      } else if (candName && rName) {
+        sameMember = (candName === rName);
+      }
+      if (!sameMember) continue;
+
+      if (oneTimeGlobal) return r;
+      const rFY = r.FinancialYear || getFYFromDate(r.Date);
+      if (rFY === candFY) return r;
+    }
+    return null;
+  }
+
   const REPORT_COLUMN_SCHEMAS = {
     Membership: [
-      { key: 'Date', label: 'Date', width: 54, isDate: true },
-      { key: 'ReferenceNumber', label: 'Receipt No', width: 68 },
-      { key: 'MemberID', label: 'Member ID', width: 64 },
-      { key: 'MemberName', label: 'Member Name', width: '*' },
-      { key: 'MemberPhone', label: 'Mobile', width: 60 },
-      { key: 'MembershipType', label: 'Type', width: 52 },
-      { key: 'PeriodCovered', label: 'Period', width: 58 },
-      { key: 'Description', label: 'Description', width: '*' },
-      { key: 'PaymentMethod', label: 'Mode', width: 46 },
-      { key: 'Amount', label: 'Amount (INR)', width: 64, isAmount: true }
-    ],
-    Donation: [
       { key: 'Date', label: 'Date', width: 52, isDate: true },
-      { key: 'ReceiptNo', label: 'Receipt No', width: 64 },
-      { key: 'DonorName', label: 'Donor Name', width: '*' },
-      { key: 'DonorPhone', label: 'Mobile', width: 58 },
-      { key: 'DonorPAN', label: 'PAN', width: 60 },
-      { key: 'DonationType', label: 'Type', width: 54 },
+      { key: 'ReferenceNumber', label: 'Receipt No', width: 62 },
+      { key: 'MemberName', label: 'Member Name', width: 92 },
+      { key: 'Details', label: 'Details', width: '*', isDetails: true },
+      { key: 'MembershipType', label: 'Type', width: 58 },
+      { key: 'PeriodCovered', label: 'Period', width: 54 },
       { key: 'Description', label: 'Description', width: '*' },
-      { key: 'Remarks', label: 'Remarks', width: 70 },
       { key: 'PaymentMethod', label: 'Mode', width: 46 },
       { key: 'Amount', label: 'Amount (INR)', width: 62, isAmount: true }
+    ],
+    Donation: [
+      { key: 'Date', label: 'Date', width: 50, isDate: true },
+      { key: 'ReceiptNo', label: 'Receipt No', width: 58 },
+      { key: 'DonorName', label: 'Donor Name', width: 92 },
+      { key: 'Details', label: 'Details', width: '*', isDetails: true },
+      { key: 'DonationType', label: 'Type', width: 52 },
+      { key: 'Description', label: 'Description', width: '*' },
+      { key: 'Remarks', label: 'Remarks', width: 64 },
+      { key: 'PaymentMethod', label: 'Mode', width: 46 },
+      { key: 'Amount', label: 'Amount (INR)', width: 60, isAmount: true }
     ],
     DailyIncome: [
       { key: 'Date', label: 'Date', width: 56, isDate: true },
@@ -1738,7 +1843,10 @@
     }));
   }
 
-  function formatReportCellValue(col, rawVal) {
+  function formatReportCellValue(col, rawVal, row = null) {
+    if (col && (col.isDetails || col.key === 'Details')) {
+      return row ? buildRecordDetails(row) : (rawVal || '-');
+    }
     if (rawVal === null || rawVal === undefined || String(rawVal).trim() === '') return '-';
     if (col.isDate || /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(String(rawVal))) {
       return formatDisplayDate(rawVal);
@@ -3240,6 +3348,11 @@
             input.dataset.dualLocked = '';
             return;
           }
+          if (isDetailsFormatted(val)) {
+            dualBar.classList.add('hidden');
+            input.dataset.dualPartner = '';
+            return;
+          }
           if (isAlreadyDual(val)) {
             const cleaned = cleanDuplicateDual(val);
             dualBar.classList.remove('hidden');
@@ -3596,9 +3709,7 @@
       ]);
       const club = sRes.success ? sRes.data : {};
       const party = rec.DonorName || rec.MemberName || rec.SourceName || '-';
-      const addr = rec.DonorAddress || rec.MemberAddress || '-';
-      const phone = rec.DonorPhone || rec.MemberPhone || '-';
-      const pan = rec.DonorPAN || '-';
+      const detailsText = buildRecordDetails(rec);
       const rcptNo = rec.ReceiptNo || (modName === 'Membership' ? rec.ReferenceNumber : '') || rec.TransactionID;
       const amt = Number(rec.Amount || 0);
       const is80G = String(rec.DonationType || '').includes('80G') || modName === 'Donations';
@@ -3643,8 +3754,7 @@
               widths: [130, '*'],
               body: [
                 [{ text: 'Received from / দাতার নাম', bold: true, fillColor: '#f1f5f9' }, { text: party, bold: true }],
-                [{ text: 'Address / ঠিকানা', bold: true, fillColor: '#f1f5f9' }, { text: addr }],
-                [{ text: 'Mobile & PAN (10BD / 80G)', bold: true, fillColor: '#f1f5f9' }, { text: `Mobile: ${phone}   |   PAN: ${pan}` }],
+                [{ text: 'Details / বিস্তারিত', bold: true, fillColor: '#f1f5f9' }, { text: detailsText, fontSize: 8 }],
                 [{ text: 'Category / Type & Mode', bold: true, fillColor: '#f1f5f9' }, { text: `${rec.DonationType || rec.MembershipType || modName} | ${rec.PaymentMethod || 'Cash'} | Ref: ${rec.ReferenceNumber || '-'}` }],
                 [{ text: 'Amount (Figures)', bold: true, fillColor: '#dcfce7' }, { text: fmtPlainMoney(amt), bold: true, fontSize: 10.5, color: '#166534', fillColor: '#dcfce7' }],
                 [{ text: 'In Words (EN / বাংলা)', bold: true, fillColor: '#f1f5f9' }, { text: `${numberToEnglishWords(amt)}  |  ${numberToBengaliWords(amt)}`, fontSize: 8 }],
@@ -3745,20 +3855,19 @@
           { text: 'Date', bold: true, fillColor: '#1e3a5f', color: '#fff' },
           { text: 'Receipt No', bold: true, fillColor: '#1e3a5f', color: '#fff' },
           { text: 'Donor Name', bold: true, fillColor: '#1e3a5f', color: '#fff' },
-          { text: 'Address', bold: true, fillColor: '#1e3a5f', color: '#fff' },
-          { text: 'PAN / ID', bold: true, fillColor: '#1e3a5f', color: '#fff' },
+          { text: 'Details', bold: true, fillColor: '#1e3a5f', color: '#fff' },
           { text: 'Type', bold: true, fillColor: '#1e3a5f', color: '#fff' },
           { text: 'Mode', bold: true, fillColor: '#1e3a5f', color: '#fff' },
           { text: 'Amount (INR)', bold: true, fillColor: '#1e3a5f', color: '#fff', alignment: 'right' }
         ],
         ...rows.map((r, i) => [
-          String(i + 1), r.Date || '-', r.ReceiptNo || r.TransactionID,
-          r.DonorName || '-', r.DonorAddress || '-', r.DonorPAN || '-',
+          String(i + 1), formatDisplayDate(r.Date), r.ReceiptNo || r.TransactionID,
+          r.DonorName || '-', buildRecordDetails(r),
           r.DonationType || 'General', r.PaymentMethod || 'Cash',
           { text: Number(r.Amount || 0).toFixed(2), alignment: 'right' }
         ]),
         [
-          { text: 'TOTAL DONATIONS', colSpan: 8, bold: true, alignment: 'right', fillColor: '#f1f5f9' }, {}, {}, {}, {}, {}, {}, {},
+          { text: 'TOTAL DONATIONS', colSpan: 7, bold: true, alignment: 'right', fillColor: '#f1f5f9' }, {}, {}, {}, {}, {}, {},
           { text: total.toFixed(2), bold: true, alignment: 'right', fillColor: '#f1f5f9' }
         ]
       ];
@@ -3768,7 +3877,7 @@
         footer: this.buildReportPageFooter(club, `FORM 10BD – DONATIONS (${fy})`, sigs, 24),
         content: [
           ...this.clubHeader(club, 'FORM 10BD – STATEMENT OF DONATIONS (SECTION 80G)', `Financial Year: ${fy} | Generated: ${new Date().toLocaleDateString('en-GB')}`, 794),
-          { table: { headerRows: 1, dontBreakRows: true, keepWithHeaderRows: 1, widths: [22, 58, 72, '*', '*', 70, 62, 56, 68], body }, layout: 'lightHorizontalLines', fontSize: 8.5 },
+          { table: { headerRows: 1, dontBreakRows: true, keepWithHeaderRows: 1, widths: [22, 58, 72, 130, '*', 66, 56, 68], body }, layout: 'lightHorizontalLines', fontSize: 8.5 },
           { text: '\nVerification: I hereby declare that the particulars given above are true and correct as per the books of accounts maintained by the Society/Club.', fontSize: 8.5, margin: [0, 10, 0, 4] }
         ]
       };
@@ -3863,7 +3972,7 @@
         return [
           { text: String(idx + 1), fontSize: 7.5, alignment: 'center', fillColor: bg },
           ...schema.map(c => ({
-            text: formatReportCellValue(c, r[c.key]),
+            text: formatReportCellValue(c, r[c.key], r),
             fontSize: 7.5,
             alignment: c.isAmount ? 'right' : (c.isDate ? 'center' : 'left'),
             bold: c.isAmount,
@@ -4316,9 +4425,7 @@
               { text: 'Date', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7, alignment: 'center' },
               { text: 'Receipt / Ref No', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7 },
               { text: 'Name (Donor / Member / Source)', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7 },
-              { text: 'Mobile', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7 },
-              { text: 'PAN / ID', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7 },
-              { text: 'Address', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7 },
+              { text: 'Details', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7 },
               { text: 'Type / Period', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7 },
               { text: 'Mode', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7 },
               { text: 'Description', bold: true, color: BLUE, fillColor: TH_BG, fontSize: 7 },
@@ -4329,18 +4436,14 @@
               const bg = idx % 2 === 1 ? ALT_BG : null;
               const rcpt = r.ReceiptNo || r.ReferenceNumber || r.TransactionID || '-';
               const party = r.DonorName || r.MemberName || r.SourceName || r.GrantorName || '-';
-              const mob = r.DonorPhone || r.MemberPhone || '-';
-              const panOrId = r.DonorPAN || r.MemberID || r.DirectionLetterRef || '-';
-              const addr = r.DonorAddress || r.MemberAddress || '-';
+              const detailsVal = buildRecordDetails(r);
               const typePeriod = [r.DonationType || r.MembershipType || r.Purpose || '', r.PeriodCovered || ''].filter(Boolean).join(' / ') || '-';
               return [
                 { text: String(idx + 1), fontSize: 6.8, color: BLACK, alignment: 'center', fillColor: bg },
                 { text: formatDisplayDate(r.Date), fontSize: 6.8, color: BLACK, alignment: 'center', fillColor: bg },
                 { text: String(rcpt), fontSize: 6.8, color: BLACK, fillColor: bg },
                 { text: String(party), fontSize: 6.8, color: BLACK, bold: true, fillColor: bg },
-                { text: String(mob), fontSize: 6.8, color: BLACK, fillColor: bg },
-                { text: String(panOrId), fontSize: 6.8, color: BLACK, fillColor: bg },
-                { text: String(addr), fontSize: 6.8, color: BLACK, fillColor: bg },
+                { text: String(detailsVal), fontSize: 6.6, color: BLACK, fillColor: bg },
                 { text: String(typePeriod), fontSize: 6.8, color: BLACK, fillColor: bg },
                 { text: String(r.PaymentMethod || '-'), fontSize: 6.8, color: BLACK, fillColor: bg },
                 { text: String(r.Description || '-'), fontSize: 6.8, color: BLACK, fillColor: bg },
@@ -4349,8 +4452,8 @@
               ];
             }),
             [
-              { text: `TOTAL — ${sourceLabel} (${g.head})`, colSpan: 11, bold: true, fontSize: 7.5, color: BLUE, fillColor: SUB_BG, alignment: 'right' },
-              {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+              { text: `TOTAL — ${sourceLabel} (${g.head})`, colSpan: 9, bold: true, fontSize: 7.5, color: BLUE, fillColor: SUB_BG, alignment: 'right' },
+              {}, {}, {}, {}, {}, {}, {}, {},
               { text: fNum(g.total), bold: true, fontSize: 7.5, color: BLUE, fillColor: SUB_BG, alignment: 'right' }
             ]
           ];
@@ -4359,7 +4462,7 @@
               headerRows: 1,
               dontBreakRows: true,
               keepWithHeaderRows: 1,
-              widths: [18, 46, 52, 82, 48, 52, 72, 54, 40, '*', 64, 54],
+              widths: [18, 46, 52, 92, 162, 58, 42, '*', 66, 54],
               body
             },
             layout: tableLayout,
@@ -4480,12 +4583,12 @@
   const MODULE_DEFS = {
     Donations: {
       title: 'Donations Register / অনুদান নিবন্ধন', hasUpload: true, pdfType: 'receipt',
-      columns: ['Date', 'TransactionID', 'DonorName', 'DonationType', 'Category', 'PaymentMethod', 'Amount', 'RecordStatus'],
+      columns: ['Date', 'TransactionID', 'DonorName', 'Details', 'DonationType', 'Category', 'PaymentMethod', 'Amount', 'RecordStatus'],
       fields: [
         { name: 'Date', label: 'Date', type: 'date', required: true },
         { name: 'DonorName', label: 'Donor Name', type: 'text', required: true, bilingual: true },
-        { name: 'DonorAddress', label: 'Donor Address', type: 'textarea', bilingual: true },
-        { name: 'DonorPhone', label: 'Donor Phone', type: 'tel' },
+        { name: 'DonorAddress', label: 'Details (Address / ID / Mobile)', type: 'textarea', bilingual: true, isDetails: true },
+        { name: 'DonorPhone', label: 'Donor Mobile', type: 'tel' },
         { name: 'DonorPAN', label: 'Donor PAN (for 80G)', type: 'text' },
         { name: 'DonationType', label: 'Donation Type', type: 'select', options: ['General', '80G Eligible', 'Corpus', 'Event Sponsorship'] },
         { name: 'Category', label: 'Income / Donation Head', type: 'select', options: ['General Donation', 'Puja & Festival', 'Sports Tournament', 'Social Welfare', 'Building & Ground', 'Medical Camp'] },
@@ -4499,13 +4602,13 @@
     },
     Membership: {
       title: 'Membership Register / সদস্য নিবন্ধন', hasUpload: true, pdfType: 'receipt',
-      columns: ['Date', 'MemberID', 'MemberName', 'MembershipType', 'PeriodCovered', 'PaymentMethod', 'Amount', 'RecordStatus'],
+      columns: ['Date', 'MemberName', 'Details', 'MembershipType', 'PeriodCovered', 'PaymentMethod', 'Amount', 'RecordStatus'],
       fields: [
         { name: 'Date', label: 'Date', type: 'date', required: true },
         { name: 'MemberID', label: 'Member ID', type: 'text' },
         { name: 'MemberName', label: 'Member Name', type: 'text', required: true, bilingual: true },
-        { name: 'MemberPhone', label: 'Phone', type: 'tel' },
-        { name: 'MemberAddress', label: 'Address', type: 'textarea', bilingual: true },
+        { name: 'MemberPhone', label: 'Mobile', type: 'tel' },
+        { name: 'MemberAddress', label: 'Details (Address / ID / Mobile)', type: 'textarea', bilingual: true, isDetails: true },
         { name: 'MembershipType', label: 'Membership Type', type: 'select', options: ['Annual', 'Life', 'New Admission', 'Renewal'] },
         { name: 'PeriodCovered', label: 'Period Covered', type: 'text', bilingual: true },
         { name: 'Amount', label: 'Fee Amount (INR)', type: 'number', required: true },
@@ -4700,6 +4803,9 @@
       'Educational (শিক্ষামূলক)', 'Health & Medical (স্বাস্থ্য ও চিকিৎসা)',
       'Administrative & Maintenance (প্রশাসনিক ও রক্ষণাবেক্ষণ)', 'Charity & Relief (দাতব্য ও ত্রাণ)', 'Other (অন্যান্য)'
     ],
+    DEFAULT_MEMBERSHIP_TYPES: [
+      'Annual', 'Life', 'New Admission', 'Renewal'
+    ],
 
     loadLocal() {
       try {
@@ -4709,10 +4815,11 @@
           income: Array.isArray(p.income) ? p.income : [],
           expense: Array.isArray(p.expense) ? p.expense : [],
           donation: Array.isArray(p.donation) ? p.donation : [],
-          expenseType: Array.isArray(p.expenseType) ? p.expenseType : []
+          expenseType: Array.isArray(p.expenseType) ? p.expenseType : [],
+          membershipType: Array.isArray(p.membershipType) ? p.membershipType : []
         };
       } catch {
-        return { income: [], expense: [], donation: [], expenseType: [] };
+        return { income: [], expense: [], donation: [], expenseType: [], membershipType: [] };
       }
     },
 
@@ -4740,6 +4847,7 @@
       cur.expense = mergeList(cur.expense, settingsObj.CustomExpenseHeads);
       cur.donation = mergeList(cur.donation, settingsObj.CustomDonationHeads);
       cur.expenseType = mergeList(cur.expenseType, settingsObj.CustomExpenseTypes);
+      cur.membershipType = mergeList(cur.membershipType, settingsObj.CustomMembershipTypes);
       this.saveLocal(cur);
     },
 
@@ -4749,7 +4857,8 @@
         CustomIncomeHeads: JSON.stringify(cur.income),
         CustomExpenseHeads: JSON.stringify(cur.expense),
         CustomDonationHeads: JSON.stringify(cur.donation),
-        CustomExpenseTypes: JSON.stringify(cur.expenseType)
+        CustomExpenseTypes: JSON.stringify(cur.expenseType),
+        CustomMembershipTypes: JSON.stringify(cur.membershipType)
       };
       State.settings = Object.assign({}, State.settings, payload);
       try {
@@ -4762,6 +4871,7 @@
       const defaults = type === 'income' ? this.DEFAULT_INCOME_HEADS
                      : type === 'expense' ? this.DEFAULT_EXPENSE_HEADS
                      : type === 'expenseType' ? this.DEFAULT_EXPENSE_TYPES
+                     : type === 'membershipType' ? this.DEFAULT_MEMBERSHIP_TYPES
                      : this.DEFAULT_DONATION_CATS;
       const custom = cur[type] || [];
       const seen = new Set();
@@ -4809,6 +4919,7 @@
 
     getHeadTypeForField(mod, fieldName) {
       if (mod === 'Expenses' && fieldName === 'ExpenseType') return 'expenseType';
+      if (mod === 'Membership' && fieldName === 'MembershipType') return 'membershipType';
       if (fieldName !== 'Category') return null;
       if (mod === 'OtherIncome') return 'income';
       if (mod === 'Expenses') return 'expense';
@@ -4821,7 +4932,8 @@
         income: 'Add Custom Income Head / নতুন আয়ের খাত যোগ করুন',
         expense: 'Add Custom Expense Head / নতুন ব্যয়ের খাত যোগ করুন',
         donation: 'Add Custom Donation Category / নতুন অনুদানের বিভাগ যোগ করুন',
-        expenseType: 'Add Custom Expense Type / নতুন ব্যয়ের ধরন যোগ করুন'
+        expenseType: 'Add Custom Expense Type / নতুন ব্যয়ের ধরন যোগ করুন',
+        membershipType: 'Add New Membership Type / নতুন মেম্বারশিপ টাইপ যোগ করুন'
       };
       const wrap = document.createElement('div');
       wrap.className = 'uc-confirm-backdrop';
@@ -5526,6 +5638,10 @@
     },
 
     getDisplayValue(rec, col) {
+      if (col === 'Details') {
+        const d = buildRecordDetails(rec);
+        return (!d || d === '-') ? '(Blanks)' : d.replace(/\n/g, ' | ');
+      }
       const raw = rec ? rec[col] : '';
       if (raw === null || raw === undefined || String(raw).trim() === '') return '(Blanks)';
       if (this.DATE_COLS.has(col)) return formatDisplayDate(raw);
@@ -5964,6 +6080,7 @@
         <tr>
           ${def.columns.map(c => {
             let v = r[c];
+            if (c === 'Details') return `<td class="details-cell">${esc(buildRecordDetails(r))}</td>`;
             if (ExcelTableEngine.MONEY_COLS.has(c)) return `<td class="text-right"><b>${fmtMoney(v)}</b></td>`;
             if (c === 'RecordStatus') return `<td><span class="badge badge-${String(v || 'active').toLowerCase()}">${esc(v)}</span></td>`;
             if (c === 'DocumentURL' && safeUrl(v)) return `<td><a href="${esc(safeUrl(v))}" target="_blank" rel="noopener noreferrer">View File</a></td>`;
@@ -6198,6 +6315,7 @@
       if (existing && mod === 'Activities' && f.name === 'EndDate' && !val) val = getActivityEndDate(existing);
       if (existing && mod === 'Expenses' && f.name === 'ExpenseType' && !val) val = getExpenseTypeFromRecord(existing);
       if (existing && f.name === 'LinkedActivity' && !val) val = getLinkedActivityFromRecord(existing);
+      if (existing && f.isDetails) val = buildRecordDetails(existing);
       const biAttr = f.bilingual ? 'data-bilingual="true"' : '';
       const isPhone = f.name === 'DonorPhone' || f.name === 'MemberPhone';
       const isPan = f.name === 'DonorPAN';
@@ -6232,7 +6350,8 @@
         const optToggle = f.optionalTranslation
           ? `<label class="opt-trans-toggle"><input type="checkbox" id="optTrans_${f.name}" data-opt-trans-for="${f.name}" /> <span>Auto EN+BN Translate on Save (Optional / ঐচ্ছিক)</span></label>`
           : '';
-        inputHtml = `${optToggle}<textarea name="${f.name}" class="form-control" ${biAttr} ${f.optionalTranslation ? 'data-optional-translation="true"' : ''} ${f.required ? 'required' : ''}>${esc(val)}</textarea>`;
+        const detailsPlaceholder = f.isDetails ? 'placeholder="Address: ...&#10;ID: ...&#10;Mobile: ..." rows="3" data-details-field="true"' : '';
+        inputHtml = `${optToggle}<textarea name="${f.name}" class="form-control" ${biAttr} ${detailsPlaceholder} ${f.optionalTranslation ? 'data-optional-translation="true"' : ''} ${f.required ? 'required' : ''}>${esc(val)}</textarea>`;
       } else {
         inputHtml = `<input name="${f.name}" type="${isPhone ? 'tel' : f.type}" step="any" class="form-control" ${biAttr} ${extraAttrs} value="${esc(val)}" ${f.required ? 'required' : ''} />`;
       }
@@ -6298,6 +6417,7 @@
       <form id="recordForm">
         ${stickyBarHtml}
         ${pickerHtml}
+        ${mod === 'Membership' ? '<div id="membershipDupAlert" class="dup-alert-box hidden"></div>' : ''}
         <div class="form-grid">${fieldsHtml}</div>
         ${activitySyncHtml}
         ${uploadHtml}
@@ -6402,16 +6522,56 @@
             const el = $('#recordForm').querySelector(`[name="${name}"]`);
             if (el && val) { el.value = val; el.dispatchEvent(new Event('input', { bubbles: true })); }
           };
+          const gasIdVal = m.idSummary || m.fullId || (m.pan ? `PAN: ${m.pan}` : '-');
+          const detailsFormatted = formatDetailsBlock(m.address || '-', gasIdVal, m.mobile || '-');
           setVal('MemberID', m.fullId);
           setVal('MemberName', m.fullName);
           setVal('DonorName', m.fullName);
           setVal('MemberPhone', m.mobile);
           setVal('DonorPhone', m.mobile);
           setVal('DonorPAN', m.pan);
-          setVal('MemberAddress', m.address);
-          setVal('DonorAddress', m.address);
-          toast('Auto-filled details from Member Log!', 'success');
+          setVal('MemberAddress', detailsFormatted);
+          setVal('DonorAddress', detailsFormatted);
+          if (typeof checkLiveMembershipDup === 'function') checkLiveMembershipDup();
+          toast('Auto-filled Details (Address, ID, Mobile) from Member Log!', 'success');
         });
+      });
+    }
+
+    // Live Duplicate Membership Warning (Blocks double entry for same Member + Membership Type)
+    const checkLiveMembershipDup = () => {
+      if (mod !== 'Membership') return null;
+      const alertBox = $('#membershipDupAlert');
+      const formEl = $('#recordForm');
+      if (!formEl) return null;
+      const cand = {
+        Date: (formEl.querySelector('[name="Date"]') || {}).value || '',
+        MemberID: (formEl.querySelector('[name="MemberID"]') || {}).value || '',
+        MemberName: (formEl.querySelector('[name="MemberName"]') || {}).value || '',
+        MembershipType: (formEl.querySelector('[name="MembershipType"]') || {}).value || ''
+      };
+      const dup = findDuplicateMembershipRecord(cand, existing ? existing.TransactionID : '');
+      if (alertBox) {
+        if (dup) {
+          const rcpt = dup.ReferenceNumber || dup.TransactionID || '-';
+          const fy = dup.FinancialYear || getFYFromDate(dup.Date);
+          alertBox.innerHTML = `⚠️ ডবল এন্ট্রি অনুমোদিত নয়! <b>${esc(dup.MemberName || cand.MemberName)}</b>-এর <b>${esc(dup.MembershipType || cand.MembershipType)}</b> মেম্বারশিপ ফি ইতিমধ্যেই নেওয়া হয়েছে (Receipt: ${esc(rcpt)}, Date: ${esc(formatDisplayDate(dup.Date))}, FY: ${esc(fy)})।`;
+          alertBox.classList.remove('hidden');
+        } else {
+          alertBox.classList.add('hidden');
+          alertBox.textContent = '';
+        }
+      }
+      return dup;
+    };
+    if (mod === 'Membership') {
+      DatabaseSuggestions.ensureFullHistory('Membership').then(() => checkLiveMembershipDup());
+      ['Date', 'MemberID', 'MemberName', 'MembershipType'].forEach(fn => {
+        const el = $('#recordForm').querySelector(`[name="${fn}"]`);
+        if (el) {
+          el.addEventListener('input', checkLiveMembershipDup);
+          el.addEventListener('change', checkLiveMembershipDup);
+        }
       });
     }
 
@@ -6569,8 +6729,41 @@
         return toast('PAN must be 10 characters in format ABCDF1234G.', 'error');
       }
 
-      // Auto-format bilingual fields to "EN (BN)" ONCE before saving — skip if optionalTranslation is OFF
+      // Strictly prevent double Membership entry for same Member + Membership Type
+      if (mod === 'Membership') {
+        await DatabaseSuggestions.ensureFullHistory('Membership');
+        const dup = checkLiveMembershipDup();
+        if (dup) {
+          const rcpt = dup.ReferenceNumber || dup.TransactionID || '-';
+          toast(`ডবল এন্ট্রি করা যাবে না! এই মেম্বারের "${dup.MembershipType}" ফি আগেই নেওয়া হয়েছে (Receipt: ${rcpt}, Date: ${formatDisplayDate(dup.Date)})।`, 'error');
+          return;
+        }
+      }
+
+      // Format Details fields (MemberAddress / DonorAddress) into Address / ID / Mobile block if user typed plain address
+      $('#recordForm').querySelectorAll('[data-details-field="true"]').forEach(el => {
+        const raw = el.value.trim();
+        if (isDetailsFormatted(raw)) return;
+        const formEl = $('#recordForm');
+        const idInput = formEl.querySelector('[name="MemberID"]') || formEl.querySelector('[name="DonorPAN"]');
+        const mobInput = formEl.querySelector('[name="MemberPhone"]') || formEl.querySelector('[name="DonorPhone"]');
+        const nameInput = formEl.querySelector('[name="MemberName"]') || formEl.querySelector('[name="DonorName"]');
+        const fakeRec = {
+          MemberID: formEl.querySelector('[name="MemberID"]')?.value || '',
+          DonorPAN: formEl.querySelector('[name="DonorPAN"]')?.value || '',
+          MemberName: formEl.querySelector('[name="MemberName"]')?.value || '',
+          DonorName: formEl.querySelector('[name="DonorName"]')?.value || ''
+        };
+        const idVal = getGasIdForRecord(fakeRec) || (idInput ? idInput.value.trim() : '') || '-';
+        const mobVal = (mobInput ? mobInput.value.trim() : '') || '-';
+        if (raw || idVal !== '-' || mobVal !== '-') {
+          el.value = formatDetailsBlock(raw || '-', idVal, mobVal);
+        }
+      });
+
+      // Auto-format bilingual fields to "EN (BN)" ONCE before saving — skip Details block & optionalTranslation OFF
       $('#recordForm').querySelectorAll('[data-bilingual="true"]').forEach(el => {
+        if (el.dataset.detailsField === 'true' && isDetailsFormatted(el.value)) return;
         const v = cleanDuplicateDual(el.value);
         if (!v) { el.value = ''; return; }
         if (el.dataset.optionalTranslation === 'true') {
@@ -6950,7 +7143,7 @@
               <table class="car-table">
                 <thead>
                   <tr>
-                    <th>Sl</th><th>Date</th><th>Receipt / Ref No</th><th>Name</th><th>Mobile</th><th>PAN / ID</th><th>Address</th><th>Type / Period</th><th>Mode</th><th>Description</th><th>Remarks</th><th class="num">Amount (INR)</th>
+                    <th>Sl</th><th>Date</th><th>Receipt / Ref No</th><th>Name</th><th>Details</th><th>Type / Period</th><th>Mode</th><th>Description</th><th>Remarks</th><th class="num">Amount (INR)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -6960,16 +7153,14 @@
                       <td>${esc(formatDisplayDate(r.Date))}</td>
                       <td>${esc(r.ReceiptNo || r.ReferenceNumber || r.TransactionID || '-')}</td>
                       <td><b>${esc(r.DonorName || r.MemberName || r.SourceName || r.GrantorName || '-')}</b></td>
-                      <td>${esc(r.DonorPhone || r.MemberPhone || '-')}</td>
-                      <td>${esc(r.DonorPAN || r.MemberID || r.DirectionLetterRef || '-')}</td>
-                      <td>${esc(r.DonorAddress || r.MemberAddress || '-')}</td>
+                      <td style="white-space:pre-line;">${esc(buildRecordDetails(r))}</td>
                       <td>${esc([r.DonationType || r.MembershipType || r.Purpose || '', r.PeriodCovered || ''].filter(Boolean).join(' / ') || '-')}</td>
                       <td>${esc(r.PaymentMethod || '-')}</td>
                       <td>${esc(r.Description || '-')}</td>
                       <td>${esc(r.Remarks || r.ReferenceNumber || '-')}</td>
                       <td class="num"><b>${fNum(r.Amount)}</b></td>
                     </tr>`).join('')}
-                  <tr class="car-subtotal"><td colspan="11" class="num">TOTAL — ${esc(srcLabel)} (${esc(g.head)})</td><td class="num">${fNum(g.total)}</td></tr>
+                  <tr class="car-subtotal"><td colspan="9" class="num">TOTAL — ${esc(srcLabel)} (${esc(g.head)})</td><td class="num">${fNum(g.total)}</td></tr>
                 </tbody>
               </table>
             </div>
@@ -7137,7 +7328,7 @@
         <div class="table-wrap">
           <table>
             <thead><tr><th>Sl</th>${schema.map(c => `<th class="${c.isAmount ? 'text-right' : ''}">${esc(c.label)}</th>`).join('')}</tr></thead>
-            <tbody>${rows.length ? rows.map((r, i) => `<tr><td>${i + 1}</td>${schema.map(c => `<td class="${c.isAmount ? 'text-right' : ''}">${c.isAmount ? '<b>' + esc(formatReportCellValue(c, r[c.key])) + '</b>' : esc(formatReportCellValue(c, r[c.key]))}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${schema.length + 1}" style="text-align:center;color:var(--muted);">No records found for selected period.</td></tr>`}</tbody>
+            <tbody>${rows.length ? rows.map((r, i) => `<tr><td>${i + 1}</td>${schema.map(c => `<td class="${c.isAmount ? 'text-right' : (c.isDetails ? 'details-cell' : '')}">${c.isAmount ? '<b>' + esc(formatReportCellValue(c, r[c.key], r)) + '</b>' : esc(formatReportCellValue(c, r[c.key], r))}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${schema.length + 1}" style="text-align:center;color:var(--muted);">No records found for selected period.</td></tr>`}</tbody>
           </table>
         </div>
         <div class="report-sig-footer">
@@ -7159,12 +7350,12 @@
       if (!State.reportData) return toast('Generate a report first.', 'error');
       if (State.reportData.reportType === 'CompleteAuditReport') {
         const a = State.reportData;
-        const lines = ['"Section","Head","Date","Ref/Voucher","Name/Payee","Mobile","PAN/ID","Mode","Description","Remarks","Amount"'];
+        const lines = ['"Section","Head","Date","Ref/Voucher","Name/Payee","Details","Mode","Description","Remarks","Amount"'];
         const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
         const pushList = (sec, arr, getHead) => arr.forEach(r => lines.push([
           q(sec), q(getHead(r)), q(formatDisplayDate(r.Date)), q(r.ReceiptNo || r.VoucherNo || r.ReferenceNumber || r.TransactionID || ''),
           q(r.DonorName || r.MemberName || r.SourceName || r.PayeeName || r.GrantorName || ''),
-          q(r.DonorPhone || r.MemberPhone || ''), q(r.DonorPAN || r.MemberID || ''),
+          q(buildRecordDetails(r)),
           q(r.PaymentMethod || ''), q(r.Description || ''), q(r.Remarks || ''), q(Number(r.Amount || 0).toFixed(2))
         ].join(',')));
         pushList('Income - Donation', a.donations, r => r.Category || r.DonationType || 'General');
@@ -7184,7 +7375,7 @@
       const headerLine = ['Sl', ...schema.map(c => `"${c.label.replace(/"/g, '""')}"`)].join(',');
       const dataLines = rows.map((r, i) => [
         i + 1,
-        ...schema.map(c => `"${String(formatReportCellValue(c, r[c.key])).replace(/"/g, '""')}"`)
+        ...schema.map(c => `"${String(formatReportCellValue(c, r[c.key], r)).replace(/"/g, '""')}"`)
       ].join(','));
       const csv = [headerLine, ...dataLines].join('\n');
       const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
@@ -7337,6 +7528,15 @@
             </div>
             <div id="expenseTypeList" class="head-chip-list"></div>
           </div>
+
+          <div class="head-mgr-box">
+            <h4><span>🪪 Membership Types (Membership / সদস্যপদের ধরন)</span></h4>
+            <div style="display:flex;gap:6px;">
+              <input type="text" id="newMembershipTypeInp" class="form-control" data-bilingual="true" placeholder="e.g. Monthly / মাসিক, Patron..." />
+              <button type="button" id="addMembershipTypeBtn" class="btn btn-success btn-sm" style="white-space:nowrap;">+ Add</button>
+            </div>
+            <div id="membershipTypeList" class="head-chip-list"></div>
+          </div>
         </div>
       </div>
     `;
@@ -7347,6 +7547,7 @@
       const defaults = type === 'income' ? CustomHeadsManager.DEFAULT_INCOME_HEADS
                      : type === 'expense' ? CustomHeadsManager.DEFAULT_EXPENSE_HEADS
                      : type === 'expenseType' ? CustomHeadsManager.DEFAULT_EXPENSE_TYPES
+                     : type === 'membershipType' ? CustomHeadsManager.DEFAULT_MEMBERSHIP_TYPES
                      : CustomHeadsManager.DEFAULT_DONATION_CATS;
       const custom = CustomHeadsManager.getCustomOnly(type);
       box.innerHTML = [
@@ -7388,6 +7589,7 @@
     bindHeadAdder('expense', '#newExpenseHeadInp', '#addExpenseHeadBtn', '#expenseHeadList');
     bindHeadAdder('donation', '#newDonationHeadInp', '#addDonationHeadBtn', '#donationHeadList');
     bindHeadAdder('expenseType', '#newExpenseTypeInp', '#addExpenseTypeBtn', '#expenseTypeList');
+    bindHeadAdder('membershipType', '#newMembershipTypeInp', '#addMembershipTypeBtn', '#membershipTypeList');
     BilingualEngine.attachAll($('#mainContent'));
     UniversalClear.enhance($('#mainContent'));
     DatabaseSuggestions.attachToForm($('#mainContent'), null);
