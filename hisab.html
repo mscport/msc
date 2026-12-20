@@ -298,7 +298,12 @@
                         </div>
                         <div class="flex items-stretch gap-2">
                             <div class="relative flex-1">
-                                <input type="text" id="billNameInput" onkeyup="handleSmartInput(this, 'income')" onfocus="handleSmartInput(this, 'income')" class="w-full border-2 border-purple-200 focus:border-purple-600 focus:ring-1 focus:ring-purple-600 p-3 rounded text-base sm:text-lg" placeholder="ইংরেজী বা বাংলায় নাম লিখুন...">
+                                <div class="relative flex items-center">
+                                    <input type="text" id="billNameInput" oninput="toggleBillNameClearBtn()" onkeyup="handleSmartInput(this, 'income')" onfocus="handleSmartInput(this, 'income')" autocomplete="off" class="w-full border-2 border-purple-200 focus:border-purple-600 focus:ring-1 focus:ring-purple-600 p-3 pr-11 rounded text-base sm:text-lg" placeholder="ইংরেজী বা বাংলায় নাম লিখুন...">
+                                    <button type="button" id="clearBillNameBtn" onclick="clearBillNameInput()" class="hidden absolute right-2.5 text-gray-500 hover:text-red-600 bg-gray-100 hover:bg-red-100 p-1.5 rounded-full transition-colors" title="নাম মুছুন">
+                                        <i data-lucide="x" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
                                 <div id="billNameSuggestions" class="suggestion-box hidden"></div>
                             </div>
                             <button type="button" id="btnOpenDonorDetails" onclick="openDonorDetailsModal('bill')" class="shrink-0 bg-purple-600 hover:bg-purple-700 text-white px-3.5 sm:px-4 rounded font-extrabold text-xl shadow flex items-center justify-center transition" title="ব্যক্তি/দোকানের বিস্তারিত তথ্য যোগ করুন (GST, Licence, PAN, ID Proof, ঠিকানা, মোবাইল)">+</button>
@@ -2556,6 +2561,76 @@ function parseParaData(p) {
         return finalWords.join(' ');
     }
 
+ // Scroll-safe Tap/Click helper for ALL Suggestion Boxes (scrolling never accidentally selects an item)
+ function bindSuggestionPick(el, pickFn) {
+        if (!el || typeof pickFn !== 'function') return;
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let touchMoved = false;
+        let handledByTouch = false;
+
+        el.addEventListener('touchstart', function(e) {
+            if (e.touches && e.touches.length > 0) {
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+                touchMoved = false;
+            }
+        }, { passive: true });
+
+        el.addEventListener('touchmove', function(e) {
+            if (!touchMoved && e.touches && e.touches.length > 0) {
+                const dx = Math.abs(e.touches[0].clientX - touchStartX);
+                const dy = Math.abs(e.touches[0].clientY - touchStartY);
+                if (dx > 8 || dy > 8) touchMoved = true;
+            }
+        }, { passive: true });
+
+        el.addEventListener('touchend', function(e) {
+            if (!touchMoved) {
+                handledByTouch = true;
+                if (e.cancelable) e.preventDefault();
+                pickFn(e);
+                setTimeout(() => { handledByTouch = false; }, 350);
+            }
+        });
+
+        el.addEventListener('mousedown', function(e) {
+            e.preventDefault();
+        });
+
+        el.addEventListener('click', function(e) {
+            if (handledByTouch) return;
+            if (e) e.preventDefault();
+            pickFn(e);
+        });
+ }
+
+ function toggleBillNameClearBtn() {
+        const input = document.getElementById('billNameInput');
+        const btn = document.getElementById('clearBillNameBtn');
+        if (!btn || !input) return;
+        if (input.value && input.value.length > 0) btn.classList.remove('hidden');
+        else btn.classList.add('hidden');
+ }
+
+ function clearBillNameInput() {
+        const input = document.getElementById('billNameInput');
+        if (input) input.value = '';
+        const bnEl = document.getElementById('billNameBangla');
+        const enEl = document.getElementById('billNameEnglish');
+        if (bnEl) bnEl.value = '';
+        if (enEl) enEl.value = '';
+        const sugBox = document.getElementById('billNameSuggestions');
+        if (sugBox) sugBox.classList.add('hidden');
+        const refBox = document.getElementById('billDonorRefInfo');
+        if (refBox) {
+            refBox.classList.add('hidden');
+            refBox.innerHTML = '';
+        }
+        toggleBillNameClearBtn();
+        if (input) input.focus();
+ }
+
  // Global Outside Tap/Click & Escape Key Dismiss for ALL Suggestion Boxes
  function hideAllSuggestionBoxes() {
         document.querySelectorAll('.suggestion-box, .suggestion-box-top').forEach(el => {
@@ -2567,7 +2642,7 @@ function parseParaData(p) {
         const target = e.target;
         if (!target) return;
         if (target.closest && (target.closest('.suggestion-box') || target.closest('.suggestion-box-top'))) return;
-        const activeIds = ['billNameInput', 'expReason', 'carNumberInput', 'carRemarks', 'expRemarks', 'carNewRem', 'utilizePurpose', 'billRemarks', 'colModalRemarks', 'editFullRemarks', 'editExpRemarks'];
+        const activeIds = ['billNameInput', 'clearBillNameBtn', 'expReason', 'carNumberInput', 'clearCarBtn', 'carRemarks', 'expRemarks', 'carNewRem', 'utilizePurpose', 'billRemarks', 'colModalRemarks', 'editFullRemarks', 'editExpRemarks'];
         if (target.id && activeIds.includes(target.id)) return;
         hideAllSuggestionBoxes();
  }, true);
@@ -4071,9 +4146,7 @@ function parseParaData(p) {
                         div.className = 'suggestion-item suggestion-past text-sm sm:text-base items-start gap-2';
                         const histHtml = buildDonorHistoryLines(m.english_name, m.bengali_name, dataset);
                         div.innerHTML = `<div class="flex-1 min-w-0"><div><strong>${m.english_name}</strong> <span class="text-xs text-gray-500 ml-1">(${m.bengali_name})</span> <span class="text-xs text-purple-700 font-bold ml-1">[${m.para}]</span></div><div class="mt-0.5 space-y-0.5">${histHtml}</div></div> <span class="text-xs font-bold text-green-700 shrink-0 bg-green-100 px-2 py-0.5 rounded">শুধু নাম নিন</span>`;
-                        const pick = (e) => { if (e) e.preventDefault(); selectSmartValue(m.english_name, m.bengali_name); };
-                        div.onmousedown = pick;
-                        div.ontouchstart = pick;
+                        bindSuggestionPick(div, () => selectSmartValue(m.english_name, m.bengali_name));
                         box.appendChild(div);
                     });
                     return;
@@ -4096,9 +4169,7 @@ function parseParaData(p) {
             const div = document.createElement('div');
             div.className = `suggestion-item text-sm sm:text-base border-t ${rowClass}`;
             div.innerHTML = `<span><strong>${enText}</strong>${bnText && bnText !== enText ? ` <span class="text-xs text-gray-600 ml-1">(${bnText})</span>` : ''}</span> <span class="text-xs sm:text-sm font-bold shrink-0 ${badgeClass}">${badgeText}</span>`;
-            const pick = (e) => { if (e) e.preventDefault(); selectSmartValue(enText, bnText); };
-            div.onmousedown = pick;
-            div.ontouchstart = pick;
+            bindSuggestionPick(div, () => selectSmartValue(enText, bnText));
             box.appendChild(div);
         };
 
@@ -4119,9 +4190,7 @@ function parseParaData(p) {
                 const paraBadge = m.para ? `<span class="text-xs text-purple-700 font-bold ml-1">[${m.para}]</span>` : '';
                 const histHtml = buildDonorHistoryLines(m.english_name, m.bengali_name, dataset);
                 div.innerHTML = `<div class="flex-1 min-w-0"><div><strong>${m.english_name}</strong> <span class="text-xs text-gray-500 ml-1">(${m.bengali_name})</span>${paraBadge}</div><div class="mt-0.5 space-y-0.5">${histHtml}</div></div> <span class="text-xs font-bold text-green-700 shrink-0 bg-green-100 px-2 py-0.5 rounded">শুধু নাম নিন</span>`;
-                const pick = (e) => { if (e) e.preventDefault(); selectSmartValue(m.english_name, m.bengali_name); };
-                div.onmousedown = pick;
-                div.ontouchstart = pick;
+                bindSuggestionPick(div, () => selectSmartValue(m.english_name, m.bengali_name));
                 box.appendChild(div);
             });
         }
@@ -4170,6 +4239,7 @@ function parseParaData(p) {
         document.getElementById('billNameBangla').value = bn;
         showDonorReferenceBanner(en, bn);
         document.getElementById('billNameSuggestions').classList.add('hidden');
+        toggleBillNameClearBtn();
     }
 
     function getSelectedRadioVal(name, fallback = 'cash') {
@@ -4268,7 +4338,8 @@ function parseParaData(p) {
    function clearBillForm() {
         document.getElementById('billNameInput').value = ''; 
         document.getElementById('billNameEnglish').value = ''; 
-        document.getElementById('billNameBangla').value = ''; 
+        document.getElementById('billNameBangla').value = '';
+        toggleBillNameClearBtn(); 
         
         // পাড়া যদি আগে থেকেই সিলেক্ট করা থাকে, তবে তার ডিফল্ট চাঁদা রেখে দেওয়া হবে
         const select = document.getElementById('billPara');
@@ -4725,9 +4796,7 @@ function saveDuplicateBillUpdate() {
             const div = document.createElement('div');
             div.className = `suggestion-item text-sm sm:text-base border-t ${rowClass}`;
             div.innerHTML = `<span><strong>${enText}</strong>${bnText && bnText !== enText ? ` <span class="text-xs text-gray-600 ml-1">(${bnText})</span>` : ''}</span> <span class="text-xs sm:text-sm font-bold shrink-0 ${badgeClass}">${badgeText}</span>`;
-            const pick = (e) => { if (e) e.preventDefault(); selectExpVal(enText, bnText); };
-            div.onmousedown = pick;
-            div.ontouchstart = pick;
+            bindSuggestionPick(div, () => selectExpVal(enText, bnText));
             botBox.appendChild(div);
         };
 
@@ -4741,14 +4810,11 @@ function saveDuplicateBillUpdate() {
                 const div = document.createElement('div'); 
                 div.className = 'suggestion-item suggestion-past text-sm sm:text-base'; 
                 div.innerHTML = `<span class="font-bold text-gray-800">${r}</span> <span class="text-xs sm:text-sm font-bold text-green-700 shrink-0">শুধু নাম নিন</span>`; 
-                const pick = (e) => {
-                    if (e) e.preventDefault();
+                bindSuggestionPick(div, () => {
                     input.value = r;
                     botBox.classList.add('hidden');
                     if (topBox) topBox.classList.add('hidden');
-                };
-                div.onmousedown = pick;
-                div.ontouchstart = pick;
+                });
                 botBox.appendChild(div); 
             }); 
         }
@@ -5368,11 +5434,7 @@ function saveDuplicateBillUpdate() {
                         div.className = 'suggestion-item hover:bg-green-50 border-b p-2.5 cursor-pointer flex justify-between items-start text-sm sm:text-base gap-2';
                         div.innerHTML = `<div class="overflow-hidden flex-1"><div class="flex items-center gap-1.5 flex-wrap"><span class="font-mono font-bold ${textColorClass}">${escapeHtml(targetRec.carNumber)}</span> <span class="text-xs text-gray-500">(${escapeHtml(targetRec.type || 'Coal')})</span></div><div class="mt-1 space-y-0.5">${yearLinesHtml}</div></div>${badgeHtml}`;
 
-                        div.onmousedown = function(e) {
-                            if (e) e.preventDefault();
-                        };
-                        div.onclick = function(e) {
-                            if (e) e.preventDefault();
+                        bindSuggestionPick(div, function() {
                             input.value = targetRec.carNumber;
                             if (clearBtn) clearBtn.classList.remove('hidden');
                             box.classList.add('hidden');
@@ -5395,7 +5457,7 @@ function saveDuplicateBillUpdate() {
                                 calcCarDue();
                                 if (paidEl) paidEl.focus();
                             }
-                        };
+                        });
                         box.appendChild(div);
                     });
                 }
@@ -8016,13 +8078,10 @@ function handleReportUI() {
                 rightSpan.innerText = badgeText;
                 div.appendChild(leftSpan);
                 div.appendChild(rightSpan);
-                const pick = (e) => {
-                    if (e) e.preventDefault();
+                bindSuggestionPick(div, () => {
                     input.value = clean;
                     box.classList.add('hidden');
-                };
-                div.onmousedown = pick;
-                div.ontouchstart = pick;
+                });
                 box.appendChild(div);
             };
 
