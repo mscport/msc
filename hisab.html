@@ -56,35 +56,80 @@
             text-align: left;
             font-family: 'ShonarBangla', 'Hind Siliguri', sans-serif;
             color: #000000;
-            padding: 0 4px;
-            min-width: 175px;
-            line-height: 1.08;
+            padding: 0;
+            margin: 0;
             background: transparent;
         }
         .dsc-stamp-title {
-            font-size: 12px;
+            font-size: 13px;
             font-weight: 800;
             color: #000000;
-            margin: 0 0 1px 0;
+            margin: 0 0 2px 0;
+            padding: 0;
             line-height: 1.05;
+            text-align: left;
         }
         .dsc-stamp-body {
             position: relative;
-            z-index: 1;
-            font-size: 8.8px;
+            display: inline-block;
+            text-align: left;
+            font-size: 9px;
             font-weight: 700;
             color: #000000;
-            line-height: 1.1;
+            line-height: 1.22;
+            padding: 0;
+            margin: 0;
         }
-        .dsc-stamp-body p {
+        .dsc-stamp-body-text {
+            position: relative;
+            z-index: 1;
+        }
+        .dsc-stamp-body-text p {
             margin: 0;
             padding: 0;
             color: #000000;
+            white-space: nowrap;
         }
         .dsc-stamp-tick {
             position: absolute;
+            top: 0;
+            bottom: 0;
+            height: 100%;
             z-index: 0;
             pointer-events: none;
+            display: flex;
+            align-items: center;
+        }
+        .dsc-stamp-tick svg {
+            height: 100%;
+            width: auto;
+            display: block;
+        }
+        .doc-watermark-wrap {
+            position: relative;
+            overflow: hidden;
+        }
+        .doc-watermark-bg {
+            position: absolute;
+            top: 28px;
+            left: 0;
+            right: 0;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .doc-watermark-bg img {
+            width: 58%;
+            max-width: 210px;
+            height: auto;
+            opacity: 0.13;
+            object-fit: contain;
+        }
+        .doc-watermark-content {
+            position: relative;
+            z-index: 1;
         }
         .donor-details-sub {
             display: block;
@@ -2555,12 +2600,98 @@ function parseParaData(p) {
         svgFile: 'dsc_sign.svg',
         sigFontFile: 'Shonarb.ttf',
         pdfFontFile: 'adobe-bengali-bold.ttf',
+        watermarkFiles: ['Msc Logoঁ.png', 'msc_logo.png', 'Msc Logo.png', 'MSC Logo.png', 'Msc_Logo.png', 'logo.png'],
         locationText: 'বসিরহাট, পশ্চিমবঙ্গ',
         clubText: 'মডার্ণ স্পোর্টিং ক্লাব',
-        // টিক চিহ্নের উচ্চতার মধ্যেই পুরো সিগনেচার লেখা ফিট থাকবে (উপরে বাড়তি স্পেস নেই)
-        htmlTick: { top: '1px', left: '10px', width: '52px', opacity: 0.92 },
-        pdfTick:  { top: 0, left: 10, width: 44 }
+        // টিক চিহ্নটি শুধুমাত্র ৪ লাইনের বডি টেক্সটের উচ্চতার মধ্যে থাকবে (উপরে বা নিচে বেরোবে না)
+        htmlTick: { left: '18px', opacity: 0.92 },
+        pdfTick:  { left: 18, width: 35, height: 35 }
     };
+
+    let cachedWatermarkDataUrl = '';
+    let cachedWatermarkRawSrc = '';
+
+    function renderImageToFaintWatermarkPng(imgEl) {
+        const c = document.createElement('canvas');
+        const maxSide = 420;
+        let w = imgEl.naturalWidth || 300;
+        let h = imgEl.naturalHeight || 300;
+        const scale = Math.min(1, maxSide / Math.max(w, h));
+        w = Math.round(w * scale);
+        h = Math.round(h * scale);
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+        ctx.globalAlpha = 0.14;
+        ctx.drawImage(imgEl, 0, 0, w, h);
+        return c.toDataURL('image/png');
+    }
+
+    async function getWatermarkLogoDataUrl() {
+        if (cachedWatermarkDataUrl) return cachedWatermarkDataUrl;
+        const candidates = [];
+        DSC_CONFIG.watermarkFiles.forEach(fname => {
+            const enc = encodeURIComponent(fname);
+            candidates.push('./' + enc);
+            candidates.push(DSC_CONFIG.githubBase + enc);
+        });
+
+        for (const url of candidates) {
+            // Method 1: fetch -> blob -> canvas
+            try {
+                const res = await fetch(url);
+                if (res.ok) {
+                    const blob = await res.blob();
+                    if (blob && (blob.type.startsWith('image/') || blob.size > 200)) {
+                        const dataUrl = await new Promise((resolve) => {
+                            const img = new Image();
+                            const objUrl = URL.createObjectURL(blob);
+                            img.onload = () => {
+                                try { resolve(renderImageToFaintWatermarkPng(img)); }
+                                catch (e) { resolve(''); }
+                                finally { URL.revokeObjectURL(objUrl); }
+                            };
+                            img.onerror = () => { URL.revokeObjectURL(objUrl); resolve(''); };
+                            img.src = objUrl;
+                        });
+                        if (dataUrl) {
+                            cachedWatermarkDataUrl = dataUrl;
+                            cachedWatermarkRawSrc = url;
+                            return cachedWatermarkDataUrl;
+                        }
+                    }
+                }
+            } catch (e) {}
+
+            // Method 2: crossOrigin Image fallback
+            try {
+                const dataUrl2 = await new Promise((resolve) => {
+                    const img = new Image();
+                    img.crossOrigin = 'anonymous';
+                    img.onload = () => {
+                        try { resolve(renderImageToFaintWatermarkPng(img)); }
+                        catch (e) { resolve(''); }
+                    };
+                    img.onerror = () => resolve('');
+                    img.src = url;
+                });
+                if (dataUrl2) {
+                    cachedWatermarkDataUrl = dataUrl2;
+                    cachedWatermarkRawSrc = url;
+                    return cachedWatermarkDataUrl;
+                }
+            } catch (e) {}
+        }
+        return '';
+    }
+
+    function getWatermarkHtmlImgTag() {
+        const src = cachedWatermarkRawSrc || (DSC_CONFIG.githubBase + 'msc_logo.png');
+        const fallback1 = DSC_CONFIG.githubBase + encodeURIComponent(DSC_CONFIG.watermarkFiles[0]);
+        const fallback2 = './msc_logo.png';
+        return `<div class="doc-watermark-bg"><img src="${src}" onerror="if(!this.dataset.f1){this.dataset.f1='1';this.src='${fallback1}';}else if(!this.dataset.f2){this.dataset.f2='1';this.src='${fallback2}';}else{this.style.display='none';}" alt=""></div>`;
+    }
 
     const DSC_FALLBACK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 105 108"><polygon points="4,60 13,49 38,78 82,4 95,14 38,96" fill="#000000" transform="translate(3,4)"/><polygon points="4,60 13,49 38,78 82,4 95,14 38,96" fill="#00B23B" stroke="#000000" stroke-width="2" stroke-linejoin="miter"/></svg>`;
     let cachedDscSvgText = '';
@@ -2637,14 +2768,15 @@ function parseParaData(p) {
         const nameWithPrefix = sig.name.startsWith('শ্রী') ? sig.name : `শ্রী ${sig.name}`;
         return `
             <div class="dsc-stamp-box">
-                <div class="dsc-stamp-tick" style="top:${pos.top}; left:${pos.left}; width:${pos.width}; opacity:${pos.opacity};">${tickSvg}</div>
-                <div class="dsc-stamp-title" style="position:relative; z-index:1;">স্বাক্ষর সঠিক বৈধ</div>
+                <div class="dsc-stamp-title">ডিজিটাল স্বাক্ষর সঠিক</div>
                 <div class="dsc-stamp-body">
-                    <p>ডিজিটাল স্বাক্ষরকারী তথ্য :</p>
-                    <p>${nameWithPrefix}</p>
-                    <p>${sig.desig} , ${DSC_CONFIG.clubText}</p>
-                    <p>তারিখ : ${dt.dateBn}, সময় : ${dt.periodBn} ${dt.timeBn}</p>
-                    <p>স্থান: ${DSC_CONFIG.locationText}</p>
+                    <div class="dsc-stamp-tick" style="left:${pos.left}; opacity:${pos.opacity};">${tickSvg}</div>
+                    <div class="dsc-stamp-body-text">
+                        <p>স্বাক্ষরকারীর নাম ও তথ্য : ${nameWithPrefix} ,</p>
+                        <p>পদ : ${sig.desig} , ${DSC_CONFIG.clubText}</p>
+                        <p>তারিখ : ${dt.dateBn} , সময় : ${dt.timeBn} ${dt.periodBn} , স্থান:</p>
+                        <p>${DSC_CONFIG.locationText} (Developed by MSC)</p>
+                    </div>
                 </div>
             </div>
         `;
@@ -2652,10 +2784,11 @@ function parseParaData(p) {
 
     function buildDigitalSignatureHtml() {
         const sigs = getActiveSignatoriesList();
+        // ২টি থাকলে বাম ও ডান দুই দিকে, ১টি থাকলে ডানদিকে বসবে (মাঝখানে নয়)
         if (sigs.length >= 2) {
             return `<div class="w-full flex flex-wrap justify-between items-end gap-4">${buildSingleDigitalSignatureHtml(sigs[0])}${buildSingleDigitalSignatureHtml(sigs[1])}</div>`;
         }
-        return buildSingleDigitalSignatureHtml(sigs[0]);
+        return `<div class="w-full flex justify-end">${buildSingleDigitalSignatureHtml(sigs[0])}</div>`;
     }
 
     function buildSingleDigitalSignaturePdfMake(sig, svgText, fontName) {
@@ -2664,25 +2797,31 @@ function parseParaData(p) {
         const sigFont = (window.pdfMake && window.pdfMake.fonts && window.pdfMake.fonts.ShonarBangla) ? 'ShonarBangla' : (fontName || 'AdobeBengali');
         const tickPos = DSC_CONFIG.pdfTick;
         return {
-            width: 190,
+            width: 'auto',
+            alignment: 'left',
             stack: [
+                { text: 'ডিজিটাল স্বাক্ষর সঠিক', font: sigFont, fontSize: 10.5, bold: true, color: '#000000', alignment: 'left', lineHeight: 1.05, margin: [0, 0, 0, 1.5], noWrap: true },
                 {
-                    svg: svgText || DSC_FALLBACK_SVG,
-                    width: tickPos.width,
-                    relativePosition: { x: tickPos.left, y: tickPos.top }
-                },
-                { text: 'স্বাক্ষর সঠিক বৈধ', font: sigFont, fontSize: 9.2, bold: true, color: '#000000', lineHeight: 1.0, margin: [0, 0, 0, 0.5] },
-                { text: 'ডিজিটাল স্বাক্ষরকারী তথ্য :', font: sigFont, fontSize: 6.8, color: '#000000', lineHeight: 1.02 },
-                { text: nameWithPrefix, font: sigFont, fontSize: 7.0, bold: true, color: '#000000', lineHeight: 1.02 },
-                { text: `${sig.desig} , ${DSC_CONFIG.clubText}`, font: sigFont, fontSize: 6.8, color: '#000000', lineHeight: 1.02 },
-                { text: `তারিখ : ${dt.dateBn}, সময় : ${dt.periodBn} ${dt.timeBn}`, font: sigFont, fontSize: 6.5, color: '#000000', lineHeight: 1.02 },
-                { text: `স্থান: ${DSC_CONFIG.locationText}`, font: sigFont, fontSize: 6.5, color: '#000000', lineHeight: 1.02 }
+                    // ৪ লাইনের বডি টেক্সট — টিক চিহ্নটি fit দিয়ে ঠিক এই ৪ লাইনের উচ্চতার মধ্যে ফিট থাকবে
+                    stack: [
+                        {
+                            svg: svgText || DSC_FALLBACK_SVG,
+                            fit: [tickPos.width, tickPos.height],
+                            relativePosition: { x: tickPos.left, y: 0 }
+                        },
+                        { text: `স্বাক্ষরকারীর নাম ও তথ্য : ${nameWithPrefix} ,`, font: sigFont, fontSize: 7.5, bold: true, color: '#000000', alignment: 'left', lineHeight: 1.16, noWrap: true },
+                        { text: `পদ : ${sig.desig} , ${DSC_CONFIG.clubText}`, font: sigFont, fontSize: 7.5, bold: true, color: '#000000', alignment: 'left', lineHeight: 1.16, noWrap: true },
+                        { text: `তারিখ : ${dt.dateBn} , সময় : ${dt.timeBn} ${dt.periodBn} , স্থান:`, font: sigFont, fontSize: 7.5, bold: true, color: '#000000', alignment: 'left', lineHeight: 1.16, noWrap: true },
+                        { text: `${DSC_CONFIG.locationText} (Developed by MSC)`, font: sigFont, fontSize: 7.5, bold: true, color: '#000000', alignment: 'left', lineHeight: 1.16, noWrap: true }
+                    ]
+                }
             ]
         };
     }
 
     function buildDigitalSignaturePdfMake(svgText, fontName) {
         const sigs = getActiveSignatoriesList();
+        // ২টি থাকলে বাম ও ডান দুই দিকে, ১টি থাকলে ডানদিকে বসবে (মাঝখানে নয়)
         if (sigs.length >= 2) {
             return {
                 columns: [
@@ -3020,9 +3159,12 @@ function parseParaData(p) {
         const detailsBracket = formatDonorDetailsBracket(parseDonorDetailsFromRemarks(item.remarks));
         const cleanRem = stripDonorDetailsTag(item.remarks);
 
-        getDscSvgText().then(() => {
+        Promise.all([getDscSvgText(), getWatermarkLogoDataUrl()]).then(() => {
             const sigHtml = buildDigitalSignatureHtml();
             const content = `
+                <div class="doc-watermark-wrap">
+                ${getWatermarkHtmlImgTag()}
+                <div class="doc-watermark-content">
                 <div class="text-center border-b-2 border-black pb-3 mb-4 text-black">
                     <div class="inline-block bg-black text-white px-3 py-0.5 rounded text-[11px] font-extrabold tracking-wide mb-1.5">রিসিপ্ট / মেমো (RECEIPT / MEMO)</div>
                     <h1 class="text-xl font-bold text-black m-0 leading-tight">মডার্ণ স্পোর্টিং ক্লাব</h1>
@@ -3058,6 +3200,7 @@ function parseParaData(p) {
                 <div class="mt-3 pt-2 border-t border-dashed border-black">
                     ${sigHtml}
                 </div>
+                </div></div>
             `;
             document.getElementById('receiptContent').innerHTML = content;
             document.getElementById('receiptPreviewModal').classList.remove('hidden');
@@ -3100,7 +3243,7 @@ function parseParaData(p) {
         const cleanRem = stripDonorDetailsTag(currentReceiptItem.remarks);
 
         try {
-            const [fontReady, svgText] = await Promise.all([ensureBengaliPdfFont(), getDscSvgText()]);
+            const [fontReady, svgText, wmDataUrl] = await Promise.all([ensureBengaliPdfFont(), getDscSvgText(), getWatermarkLogoDataUrl()]);
             if (fontReady && window.pdfMake) {
                 const mainFont = getPrimaryPdfFontName();
                 const nameStack = [
@@ -3125,6 +3268,16 @@ function parseParaData(p) {
                     pageOrientation: 'portrait',
                     pageMargins: [24, 24, 24, 24],
                     defaultStyle: { font: mainFont, fontSize: 10, color: '#000000' },
+                    ...(wmDataUrl ? {
+                        background: function(currentPage, pageSize) {
+                            const wmW = 155;
+                            return {
+                                image: wmDataUrl,
+                                width: wmW,
+                                absolutePosition: { x: Math.round((pageSize.width - wmW) / 2), y: 42 }
+                            };
+                        }
+                    } : {}),
                     content: [
                         { text: 'রিসিপ্ট / মেমো (RECEIPT / MEMO)', fontSize: 10.5, bold: true, alignment: 'center', color: '#000000', margin: [0, 0, 0, 3] },
                         { text: 'মডার্ণ স্পোর্টিং ক্লাব', fontSize: 17, bold: true, alignment: 'center', color: '#000000', margin: [0, 0, 0, 2] },
@@ -3182,9 +3335,12 @@ function parseParaData(p) {
         const amtNum = Number(item.amount) || 0;
         const amountWords = amtNum > 0 ? numberToBengaliWords(amtNum) + ' টাকা মাত্র' : 'শূন্য টাকা';
 
-        getDscSvgText().then(() => {
+        Promise.all([getDscSvgText(), getWatermarkLogoDataUrl()]).then(() => {
             const sigHtml = buildDigitalSignatureHtml();
             const content = `
+                <div class="doc-watermark-wrap">
+                ${getWatermarkHtmlImgTag()}
+                <div class="doc-watermark-content">
                 <div class="text-center border-b-2 border-black pb-3 mb-4 text-black">
                     <div class="inline-block bg-black text-white px-3 py-0.5 rounded text-[11px] font-extrabold tracking-wide mb-1.5">খরচের ভাউচার (EXPENSE VOUCHER)</div>
                     <h1 class="text-xl font-bold text-black m-0 leading-tight">মডার্ণ স্পোর্টিং ক্লাব</h1>
@@ -3204,6 +3360,7 @@ function parseParaData(p) {
                 <div class="mt-4 pt-2 border-t border-dashed border-black">
                     ${sigHtml}
                 </div>
+                </div></div>
             `;
             document.getElementById('receiptContent').innerHTML = content;
             document.getElementById('receiptPreviewModal').classList.remove('hidden');
@@ -3222,7 +3379,7 @@ function parseParaData(p) {
         const fileName = `Voucher_${String(item.reason || 'Expense').replace(/\s+/g, '_')}_${dateStr.replace(/\//g, '-')}.pdf`;
 
         try {
-            const [fontReady, svgText] = await Promise.all([ensureBengaliPdfFont(), getDscSvgText()]);
+            const [fontReady, svgText, wmDataUrl] = await Promise.all([ensureBengaliPdfFont(), getDscSvgText(), getWatermarkLogoDataUrl()]);
             if (fontReady && window.pdfMake) {
                 const mainFont = getPrimaryPdfFontName();
                 const rows = [
@@ -3238,6 +3395,16 @@ function parseParaData(p) {
                     pageOrientation: 'portrait',
                     pageMargins: [22, 22, 22, 22],
                     defaultStyle: { font: mainFont, fontSize: 10, color: '#000000' },
+                    ...(wmDataUrl ? {
+                        background: function(currentPage, pageSize) {
+                            const wmW = 155;
+                            return {
+                                image: wmDataUrl,
+                                width: wmW,
+                                absolutePosition: { x: Math.round((pageSize.width - wmW) / 2), y: 42 }
+                            };
+                        }
+                    } : {}),
                     content: [
                         { text: 'খরচের ভাউচার (EXPENSE VOUCHER)', fontSize: 10.5, bold: true, alignment: 'center', color: '#000000', margin: [0, 0, 0, 3] },
                         { text: 'মডার্ণ স্পোর্টিং ক্লাব', fontSize: 17, bold: true, alignment: 'center', color: '#000000', margin: [0, 0, 0, 2] },
