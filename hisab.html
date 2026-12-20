@@ -33,7 +33,72 @@
     </script>
 
     <style>
+        @font-face {
+            font-family: 'ShonarBangla';
+            src: url('./Shonarb.ttf') format('truetype'),
+                 url('https://mscport.github.io/msc/Shonarb.ttf') format('truetype');
+            font-weight: normal;
+            font-style: normal;
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'AdobeBengali';
+            src: url('./adobe-bengali-bold.ttf') format('truetype'),
+                 url('https://mscport.github.io/msc/adobe-bengali-bold.ttf') format('truetype');
+            font-weight: bold;
+            font-style: normal;
+            font-display: swap;
+        }
         body { font-family: 'Hind Siliguri', sans-serif; background-color: #f8f9fa; overscroll-behavior-y: none; }
+        .dsc-stamp-box {
+            position: relative;
+            display: inline-block;
+            text-align: left;
+            font-family: 'ShonarBangla', 'Hind Siliguri', sans-serif;
+            color: #000000;
+            padding: 0 4px;
+            min-width: 175px;
+            line-height: 1.08;
+            background: transparent;
+        }
+        .dsc-stamp-title {
+            font-size: 12px;
+            font-weight: 800;
+            color: #000000;
+            margin: 0 0 1px 0;
+            line-height: 1.05;
+        }
+        .dsc-stamp-body {
+            position: relative;
+            z-index: 1;
+            font-size: 8.8px;
+            font-weight: 700;
+            color: #000000;
+            line-height: 1.1;
+        }
+        .dsc-stamp-body p {
+            margin: 0;
+            padding: 0;
+            color: #000000;
+        }
+        .dsc-stamp-tick {
+            position: absolute;
+            z-index: 0;
+            pointer-events: none;
+        }
+        .donor-details-sub {
+            display: block;
+            font-size: 10px;
+            line-height: 1.3;
+            color: #111827;
+            font-weight: 500;
+            margin-top: 2px;
+        }
+        .pdf-jump-link {
+            cursor: pointer;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
         .scrollbar-hide::-webkit-scrollbar { display: none; }
         .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
 
@@ -168,9 +233,18 @@
                         <div><label class="block text-sm mb-1 text-gray-600 font-bold">পাড়া নির্বাচন করুন</label><select id="billPara" class="w-full border p-2 sm:p-3 rounded bg-white font-bold text-purple-800 focus:border-purple-500"></select></div>
                     </div>
                     <div class="mb-4 sm:mb-6 relative">
-                        <label class="block text-sm mb-1 font-bold text-gray-700">নাম লিখুন (Name)</label>
-                        <input type="text" id="billNameInput" onkeyup="handleSmartInput(this, 'income')" onfocus="handleSmartInput(this, 'income')" class="w-full border-2 border-purple-200 focus:border-purple-600 focus:ring-1 focus:ring-purple-600 p-3 rounded text-base sm:text-lg" placeholder="ইংরেজী বা বাংলায় নাম লিখুন...">
-                        <div id="billNameSuggestions" class="suggestion-box hidden"></div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="block text-sm font-bold text-gray-700">নাম লিখুন (Name)</label>
+                            <span id="billDetailsBadge" class="hidden text-[11px] bg-purple-100 text-purple-800 border border-purple-300 px-2 py-0.5 rounded-full font-bold">দোকান/ব্যক্তিগত তথ্য যুক্ত ✓</span>
+                        </div>
+                        <div class="flex items-stretch gap-2">
+                            <div class="relative flex-1">
+                                <input type="text" id="billNameInput" onkeyup="handleSmartInput(this, 'income')" onfocus="handleSmartInput(this, 'income')" class="w-full border-2 border-purple-200 focus:border-purple-600 focus:ring-1 focus:ring-purple-600 p-3 rounded text-base sm:text-lg" placeholder="ইংরেজী বা বাংলায় নাম লিখুন...">
+                                <div id="billNameSuggestions" class="suggestion-box hidden"></div>
+                            </div>
+                            <button type="button" id="btnOpenDonorDetails" onclick="openDonorDetailsModal('bill')" class="shrink-0 bg-purple-600 hover:bg-purple-700 text-white px-3.5 sm:px-4 rounded font-extrabold text-xl shadow flex items-center justify-center transition" title="ব্যক্তি/দোকানের বিস্তারিত তথ্য যোগ করুন (GST, Licence, PAN, ID Proof, ঠিকানা, মোবাইল)">+</button>
+                        </div>
+                        <div id="billDonorDetailsPreview" class="hidden mt-1.5 text-xs text-purple-900 bg-purple-50 border border-purple-200 rounded px-2.5 py-1.5 font-medium"></div>
                         <div id="billDonorRefInfo" class="hidden mt-2 p-2.5 rounded-lg text-xs sm:text-sm border border-green-300 bg-green-50 text-gray-800 space-y-1 shadow-sm"></div>
                         <input type="hidden" id="billNameBangla">
                         <input type="hidden" id="billNameEnglish">
@@ -194,10 +268,33 @@
                                 <label id="billAdvanceLabel" class="block text-sm mb-1 text-gray-600 font-bold">অগ্রিম দান (Advance - ক্যাশ)</label>
                                 <input type="number" id="billAdvance" inputmode="numeric" class="w-full border p-2 rounded text-lg font-mono focus:border-purple-500 bg-white" placeholder="0">
                             </div>
-                            <div>
-                                <label id="billRemarksLabel" class="block text-sm mb-1 text-gray-600 font-bold">মন্তব্য (Remarks)</label>
-                                <input type="text" id="billRemarks" list="remarksSuggestionList" class="w-full border p-2 rounded text-sm sm:text-base focus:border-purple-500 bg-white" placeholder="মন্তব্য লিখুন বা সিলেক্ট করুন...">
+                            <div class="relative">
+                                <label id="billRemarksLabel" class="block text-sm mb-1 text-gray-600 font-bold">মন্তব্য (Remarks — EN/BN অনুবাদ)</label>
+                                <input type="text" id="billRemarks" list="remarksSuggestionList" oninput="handleRemarksSuggest(this, 'billRemarksSugBox')" onfocus="handleRemarksSuggest(this, 'billRemarksSugBox')" class="w-full border p-2 rounded text-sm sm:text-base focus:border-purple-500 bg-white" placeholder="ইংরেজী বা বাংলায় মন্তব্য লিখুন...">
+                                <div id="billRemarksSugBox" class="suggestion-box hidden"></div>
                             </div>
+                        </div>
+                    </div>
+                    <!-- STRONG CAMERA / PHOTO CAPTURE FOR INCOME (দাতা / দোকান / রিসিপ্ট ছবি) -->
+                    <div class="mb-4 bg-purple-50/70 p-3 rounded border border-purple-200">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs sm:text-sm font-bold text-purple-900 flex items-center gap-1.5">
+                                <i data-lucide="camera" class="w-4 h-4 text-purple-700"></i> ব্যক্তি / দোকানের ছবি (ঐচ্ছিক)
+                            </span>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" onclick="openLiveCameraModal('income')" class="bg-purple-700 hover:bg-purple-800 text-white px-3 py-1.5 rounded text-xs font-bold shadow flex items-center gap-1.5">
+                                    <i data-lucide="camera" class="w-3.5 h-3.5"></i> ক্যামেরা দিয়ে ছবি তুলুন
+                                </button>
+                                <label class="bg-white hover:bg-purple-100 text-purple-800 border border-purple-300 px-3 py-1.5 rounded text-xs font-bold cursor-pointer flex items-center gap-1.5 shadow-sm">
+                                    <i data-lucide="image" class="w-3.5 h-3.5"></i> গ্যালারি / ক্যামেরা ফাইল
+                                    <input type="file" id="billPhotoFileInput" accept="image/*" capture="environment" onchange="handleBillPhotoFileChange(event)" class="hidden">
+                                </label>
+                            </div>
+                        </div>
+                        <div id="billPhotoPreviewBox" class="hidden mt-2.5 flex items-center gap-3 bg-white p-2 rounded border border-purple-200">
+                            <img id="billPhotoPreviewImg" src="" alt="Preview" class="w-16 h-16 object-cover rounded border">
+                            <div class="flex-1 text-xs text-gray-700 font-semibold">ছবি সংযুক্ত করা হয়েছে</div>
+                            <button type="button" onclick="clearBillPhoto()" class="bg-red-100 hover:bg-red-200 text-red-700 px-2.5 py-1 rounded text-xs font-bold">মুছুন</button>
                         </div>
                     </div>
                     <div class="flex gap-3 sm:gap-4 flex-col sm:flex-row border-t pt-4">
@@ -383,10 +480,15 @@
                             </div>
                         </div>
                         
-                        <!-- ADD IMAGE UPLOAD FEATURE FOR EXPENSE -->
+                        <!-- ADD IMAGE UPLOAD + STRONG LIVE CAMERA FOR EXPENSE -->
                         <div class="bg-gray-50 p-3 rounded border border-gray-200">
-                            <label class="block text-sm mb-1.5 font-bold text-gray-700 flex items-center gap-1.5"><i data-lucide="camera" class="w-4 h-4 text-red-600"></i> রসিদ / ছবি সংযুক্ত করুন (Images)</label>
-                            <input type="file" id="expImagesInput" multiple accept="image/*" onchange="addMoreExpImages(event)" class="w-full border bg-white p-2 rounded text-sm focus:ring-2 focus:ring-blue-300 cursor-pointer">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                <label class="text-sm font-bold text-gray-700 flex items-center gap-1.5"><i data-lucide="camera" class="w-4 h-4 text-red-600"></i> রসিদ / দোকান / খরচের ছবি</label>
+                                <button type="button" onclick="openLiveCameraModal('expense')" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded text-xs font-bold shadow flex items-center gap-1.5">
+                                    <i data-lucide="camera" class="w-3.5 h-3.5"></i> লাইভ ক্যামেরা চালু করুন
+                                </button>
+                            </div>
+                            <input type="file" id="expImagesInput" multiple accept="image/*" capture="environment" onchange="addMoreExpImages(event)" class="w-full border bg-white p-2 rounded text-sm focus:ring-2 focus:ring-blue-300 cursor-pointer">
                             <div id="expImagesPreviewContainer" class="flex gap-3 mt-3 overflow-x-auto pb-2 empty:hidden"></div>
                         </div>
 
@@ -426,6 +528,7 @@
                             <button onclick="printReportResult()" id="printBtn" class="hidden flex-1 sm:flex-none justify-center bg-gray-700 text-white px-4 py-2 rounded text-sm hover:bg-black font-bold"><i data-lucide="printer" class="w-4 h-4 inline mr-1"></i> Print</button>
                             <button onclick="exportReportExcel()" id="excelBtn" class="hidden flex-1 sm:flex-none justify-center bg-green-700 text-white px-4 py-2 rounded text-sm hover:bg-green-900 font-bold"><i data-lucide="sheet" class="w-4 h-4 inline mr-1"></i> Excel</button>
                             <button onclick="downloadReportPDF()" id="pdfBtn" class="hidden flex-1 sm:flex-none justify-center bg-red-700 text-white px-4 py-2 rounded text-sm hover:bg-red-900 font-bold"><i data-lucide="file-down" class="w-4 h-4 inline mr-1"></i> PDF</button>
+                            <button onclick="openShareModal('report')" id="shareReportBtn" class="hidden flex-1 sm:flex-none justify-center bg-emerald-600 text-white px-4 py-2 rounded text-sm hover:bg-emerald-800 font-bold shadow"><i data-lucide="share-2" class="w-4 h-4 inline mr-1"></i> Share</button>
                         </div>
                     </div>
 
@@ -544,6 +647,7 @@
                             </table>
                         </div>
                         <div id="repExpenseDetailSection" class="hidden mt-8 pt-6 border-t-2 border-red-200"></div>
+                        <div id="repDigitalSigFooter" class="mt-8 pt-4 border-t border-gray-300 flex justify-end"></div>
                     </div>
                 </div>
             </div>
@@ -599,7 +703,10 @@
                     </div>
 
                     <div class="bg-green-50 p-4 sm:p-6 rounded border border-green-200">
-                        <h3 class="text-lg sm:text-xl font-bold text-green-800 mb-4 flex items-center gap-2"><i data-lucide="pen-tool" class="w-5 h-5 sm:w-6 sm:h-6"></i> ডিজিটাল সিগনেচার সেটিংস</h3>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-1">
+                            <h3 class="text-lg sm:text-xl font-bold text-green-800 flex items-center gap-2"><i data-lucide="pen-tool" class="w-5 h-5 sm:w-6 sm:h-6"></i> ডিজিটাল সিগনেচার সেটিংস</h3>
+                            <span class="text-xs font-bold text-green-900 bg-green-100 border border-green-300 px-2.5 py-1 rounded">সর্বোচ্চ ২ জন সক্রিয় স্বাক্ষরকারী নির্বাচন করা যাবে (PDF প্রতি পাতায় থাকবে)</span>
+                        </div>
                         
                         <div class="flex flex-col sm:flex-row gap-3 items-end mb-4">
                             <div class="w-full sm:flex-1">
@@ -718,9 +825,10 @@
                 <label id="colModalPayLabel" class="block text-sm font-bold mb-1">নতুন জমা (ক্যাশ)</label>
                 <input type="number" id="colModalPay" inputmode="numeric" class="w-full border-2 border-green-100 p-2 rounded focus:border-green-500 text-lg font-mono" placeholder="0">
             </div>
-            <div class="mb-5">
-                <label id="colModalRemarksLabel" class="block text-sm font-bold mb-1">মন্তব্য</label>
-                <input type="text" id="colModalRemarks" list="remarksSuggestionList" class="w-full border p-2 rounded" placeholder="মন্তব্য লিখুন বা সিলেক্ট করুন...">
+            <div class="mb-5 relative">
+                <label id="colModalRemarksLabel" class="block text-sm font-bold mb-1">মন্তব্য (EN/BN অনুবাদ)</label>
+                <input type="text" id="colModalRemarks" list="remarksSuggestionList" oninput="handleRemarksSuggest(this, 'colModalRemarksSugBox')" onfocus="handleRemarksSuggest(this, 'colModalRemarksSugBox')" class="w-full border p-2 rounded" placeholder="ইংরেজী বা বাংলায় মন্তব্য লিখুন...">
+                <div id="colModalRemarksSugBox" class="suggestion-box hidden"></div>
             </div>
             <div class="flex justify-end gap-2 sm:gap-3"><button onclick="closeModal('collectionModal')" class="px-4 py-2 border rounded font-bold">Cancel</button><button onclick="saveCollectionPayment()" class="px-5 sm:px-6 py-2 bg-green-600 hover:bg-green-700 text-white rounded font-bold shadow">Deposit</button></div>
         </div>
@@ -740,7 +848,18 @@
                 <div><label class="text-xs font-bold">ধার্য (Projected)</label><input type="number" id="editFullProj" class="w-full border p-2 rounded"></div>
                 <div><label class="text-xs font-bold">জমা (Paid)</label><input type="number" id="editFullPaid" class="w-full border p-2 rounded"></div>
             </div>
-            <div class="mb-4"><label class="text-xs font-bold">মন্তব্য (Remarks)</label><input type="text" id="editFullRemarks" list="remarksSuggestionList" class="w-full border p-2 rounded" placeholder="মন্তব্য লিখুন..."></div>
+            <div class="mb-3">
+                <div class="flex items-center justify-between mb-1">
+                    <label class="text-xs font-bold text-gray-700">ব্যক্তি / দোকানের বিস্তারিত তথ্য</label>
+                    <button type="button" onclick="openDonorDetailsModal('edit')" class="text-xs bg-purple-100 hover:bg-purple-200 text-purple-800 px-2.5 py-1 rounded font-bold flex items-center gap-1">+ তথ্য যোগ / এডিট</button>
+                </div>
+                <div id="editDonorDetailsPreview" class="hidden text-xs text-purple-900 bg-purple-50 border border-purple-200 rounded px-2.5 py-1.5"></div>
+            </div>
+            <div class="mb-4 relative">
+                <label class="text-xs font-bold">মন্তব্য (Remarks — EN/BN অনুবাদ)</label>
+                <input type="text" id="editFullRemarks" list="remarksSuggestionList" oninput="handleRemarksSuggest(this, 'editFullRemarksSugBox')" onfocus="handleRemarksSuggest(this, 'editFullRemarksSugBox')" class="w-full border p-2 rounded" placeholder="ইংরেজী বা বাংলায় মন্তব্য লিখুন...">
+                <div id="editFullRemarksSugBox" class="suggestion-box hidden"></div>
+            </div>
             <div class="flex justify-end gap-2"><button onclick="closeModal('fullEditModal')" class="px-4 py-2 border rounded">Cancel</button><button onclick="saveFullEdit()" class="px-5 py-2 bg-blue-600 text-white rounded font-bold">Update All</button></div>
         </div>
     </div>
@@ -752,7 +871,11 @@
             <div class="mb-3"><label class="text-xs font-bold">তারিখ</label><input type="date" id="editExpDate" class="w-full border p-2 rounded"></div>
             <div class="mb-3"><label class="text-xs font-bold">কারণ</label><input type="text" id="editExpReason" class="w-full border p-2 rounded"></div>
             <div class="mb-3"><label class="text-xs font-bold">পরিমাণ</label><input type="number" id="editExpAmount" inputmode="decimal" class="w-full border p-2 rounded font-mono"></div>
-            <div class="mb-4"><label class="text-xs font-bold">মন্তব্য (Remarks)</label><input type="text" id="editExpRemarks" list="remarksSuggestionList" class="w-full border p-2 rounded" placeholder="মন্তব্য লিখুন..."></div>
+            <div class="mb-4 relative">
+                <label class="text-xs font-bold">মন্তব্য (Remarks — EN/BN অনুবাদ)</label>
+                <input type="text" id="editExpRemarks" list="remarksSuggestionList" oninput="handleRemarksSuggest(this, 'editExpRemarksSugBox')" onfocus="handleRemarksSuggest(this, 'editExpRemarksSugBox')" class="w-full border p-2 rounded" placeholder="ইংরেজী বা বাংলায় মন্তব্য লিখুন...">
+                <div id="editExpRemarksSugBox" class="suggestion-box hidden"></div>
+            </div>
             <div class="flex justify-end gap-2"><button onclick="closeModal('expenseEditModal')" class="px-4 py-2 border rounded font-bold">Cancel</button><button onclick="saveExpenseEdit()" class="px-5 py-2 bg-red-600 text-white rounded font-bold shadow">Update</button></div>
         </div>
     </div>
@@ -875,13 +998,160 @@
             </div>
         </div>
     </div>
+    <!-- DONOR / SHOP DETAILS POPUP MODAL -->
+    <div id="donorDetailsModal" class="fixed inset-0 bg-black bg-opacity-65 hidden z-[9998] flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white p-5 sm:p-6 rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto border-t-4 border-purple-700">
+            <div class="flex justify-between items-center border-b pb-3 mb-4">
+                <h3 class="text-base sm:text-lg font-extrabold text-purple-900 flex items-center gap-2">
+                    <i data-lucide="id-card" class="w-5 h-5 text-purple-700"></i> ব্যক্তি / দোকান / সংস্থার বিবরণ
+                </h3>
+                <button type="button" onclick="closeModal('donorDetailsModal')" class="text-gray-400 hover:text-red-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <input type="hidden" id="donorDetailsTarget" value="bill">
+            <div class="space-y-3 text-sm">
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">দোকান / সংস্থার নাম (যদি থাকে)</label>
+                    <input type="text" id="ddShopName" class="w-full border p-2.5 rounded focus:border-purple-600 outline-none" placeholder="যেমন: মা তারা স্টোর্স / ABC Traders">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">GST নং (GSTIN)</label>
+                        <input type="text" id="ddGst" class="w-full border p-2.5 rounded font-mono uppercase focus:border-purple-600 outline-none" placeholder="19XXXXX0000X1Z5">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">লাইসেন্স নং (Licence No.)</label>
+                        <input type="text" id="ddLicence" class="w-full border p-2.5 rounded font-mono focus:border-purple-600 outline-none" placeholder="Trade / Shop Licence">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">PAN নং</label>
+                        <input type="text" id="ddPan" class="w-full border p-2.5 rounded font-mono uppercase focus:border-purple-600 outline-none" placeholder="ABCDE1234F">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">মোবাইল নং (Mobile)</label>
+                        <input type="tel" id="ddMobile" inputmode="tel" class="w-full border p-2.5 rounded font-mono focus:border-purple-600 outline-none" placeholder="98XXXXXXXX">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-purple-50 p-3 rounded-lg border border-purple-100">
+                    <div>
+                        <label class="block text-xs font-bold text-purple-900 mb-1">ID Proof ধরন</label>
+                        <select id="ddIdType" class="w-full border p-2.5 rounded bg-white font-bold text-gray-800 focus:border-purple-600 outline-none">
+                            <option value="">-- নির্বাচন করুন --</option>
+                            <option value="Voter ID">Voter ID</option>
+                            <option value="Aadhaar">Aadhaar</option>
+                            <option value="PAN">PAN</option>
+                            <option value="Passport">Passport</option>
+                            <option value="Licence">Licence</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-purple-900 mb-1">ID Proof নম্বর</label>
+                        <input type="text" id="ddIdNumber" class="w-full border p-2.5 rounded font-mono bg-white focus:border-purple-600 outline-none" placeholder="ID নম্বর লিখুন">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">ঠিকানা (Address)</label>
+                    <textarea id="ddAddress" rows="2" class="w-full border p-2.5 rounded focus:border-purple-600 outline-none" placeholder="সম্পূর্ণ ঠিকানা লিখুন..."></textarea>
+                </div>
+            </div>
+            <div class="flex flex-wrap justify-between items-center gap-2 mt-5 pt-3 border-t">
+                <button type="button" onclick="clearDonorDetailsFields()" class="px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50 rounded border border-red-200">সব মুছুন</button>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeModal('donorDetailsModal')" class="px-4 py-2 border rounded font-bold text-gray-700 hover:bg-gray-100">বাতিল</button>
+                    <button type="button" onclick="saveDonorDetailsFromModal()" class="px-5 py-2 bg-purple-700 hover:bg-purple-800 text-white rounded font-bold shadow">তথ্য যুক্ত করুন</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- STRONG SHARE CENTER MODAL (WhatsApp, Telegram, Email, Native PDF Share, Copy) -->
+    <div id="shareCenterModal" class="fixed inset-0 bg-black bg-opacity-70 hidden z-[10000] flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden border-t-4 border-emerald-600">
+            <div class="bg-gray-50 px-5 py-3.5 border-b flex justify-between items-center">
+                <h3 id="shareModalTitle" class="font-extrabold text-gray-800 flex items-center gap-2 text-base">
+                    <i data-lucide="share-2" class="w-5 h-5 text-emerald-600"></i> শেয়ার করুন
+                </h3>
+                <button type="button" onclick="closeModal('shareCenterModal')" class="text-gray-400 hover:text-red-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-5 space-y-3">
+                <p id="shareModalSubtitle" class="text-xs text-gray-600 font-medium bg-gray-50 p-2.5 rounded border"></p>
+                <div class="grid grid-cols-1 gap-2.5">
+                    <button type="button" id="btnShareNativePdf" onclick="executeShareAction('native', event)" class="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 px-4 rounded-lg font-bold shadow transition">
+                        <i data-lucide="file-up" class="w-4 h-4"></i> সরাসরি PDF ফাইল শেয়ার (Mobile / App)
+                    </button>
+                    <button type="button" onclick="executeShareAction('whatsapp', event)" class="w-full flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 text-white py-2.5 px-4 rounded-lg font-bold shadow transition">
+                        <i data-lucide="message-circle" class="w-4 h-4"></i> WhatsApp-এ শেয়ার করুন
+                    </button>
+                    <button type="button" onclick="executeShareAction('telegram', event)" class="w-full flex items-center justify-center gap-2 bg-sky-500 hover:bg-sky-600 text-white py-2.5 px-4 rounded-lg font-bold shadow transition">
+                        <i data-lucide="send" class="w-4 h-4"></i> Telegram-এ শেয়ার করুন
+                    </button>
+                    <button type="button" onclick="executeShareAction('email', event)" class="w-full flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white py-2.5 px-4 rounded-lg font-bold shadow transition">
+                        <i data-lucide="mail" class="w-4 h-4"></i> Email-এ পাঠান
+                    </button>
+                    <button type="button" onclick="executeShareAction('copy', event)" class="w-full flex items-center justify-center gap-2 bg-gray-800 hover:bg-black text-white py-2.5 px-4 rounded-lg font-bold shadow transition">
+                        <i data-lucide="copy" class="w-4 h-4"></i> সম্পূর্ণ বিবরণ কপি করুন
+                    </button>
+                </div>
+                <label class="flex items-center gap-2 text-xs text-gray-600 pt-1 cursor-pointer select-none">
+                    <input type="checkbox" id="shareAutoDownloadPdf" checked class="w-4 h-4 accent-emerald-600">
+                    WhatsApp / Telegram / Email খোলার সাথে PDF-ও ডাউনলোড হোক (সহজে অ্যাটাচ করার জন্য)
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <!-- STRONG LIVE CAMERA CAPTURE MODAL (WebRTC + Front/Back Switch + Native Fallback) -->
+    <div id="liveCameraModal" class="fixed inset-0 bg-black bg-opacity-85 hidden z-[10001] flex items-center justify-center p-3 backdrop-blur-sm">
+        <div class="bg-gray-900 text-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden border border-gray-700 flex flex-col">
+            <div class="px-4 py-3 bg-gray-800 flex justify-between items-center border-b border-gray-700">
+                <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                    <i data-lucide="camera" class="w-5 h-5 text-emerald-400"></i> লাইভ ক্যামেরা (Photo Capture)
+                </h3>
+                <button type="button" onclick="closeLiveCameraModal()" class="text-gray-300 hover:text-red-400 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="relative bg-black flex items-center justify-center min-h-[280px] max-h-[60vh] overflow-hidden">
+                <video id="liveCameraVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+                <canvas id="liveCameraCanvas" class="hidden"></canvas>
+                <div id="liveCameraStatusMsg" class="hidden absolute inset-0 flex flex-col items-center justify-center p-5 text-center bg-black/80 text-xs sm:text-sm space-y-3">
+                    <p id="liveCameraErrorText" class="text-yellow-300 font-semibold"></p>
+                    <label class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-lg font-bold cursor-pointer shadow inline-flex items-center gap-2">
+                        <i data-lucide="camera" class="w-4 h-4"></i> ফোনের নিজস্ব ক্যামেরা খুলুন
+                        <input type="file" id="liveCameraFallbackInput" accept="image/*" capture="environment" onchange="handleLiveCameraFallbackFile(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+            <div class="p-4 bg-gray-800 flex items-center justify-between gap-3">
+                <button type="button" onclick="switchLiveCameraFacing()" class="bg-gray-700 hover:bg-gray-600 text-white px-3 py-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i> ক্যামেরা ঘোরান
+                </button>
+                <button type="button" id="btnCaptureLivePhoto" onclick="captureLiveCameraPhoto()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 px-4 rounded-lg font-extrabold text-sm shadow-lg flex items-center justify-center gap-2">
+                    <i data-lucide="aperture" class="w-5 h-5"></i> ছবি তুলুন
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- INCOME PHOTO VIEWER MODAL -->
+    <div id="incomePhotoModal" class="fixed inset-0 bg-black bg-opacity-75 hidden z-[10000] flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="bg-purple-800 text-white px-4 py-3 flex justify-between items-center">
+                <h3 id="incomePhotoModalTitle" class="font-bold text-sm sm:text-base">সংযুক্ত ছবি</h3>
+                <button type="button" onclick="closeModal('incomePhotoModal')" class="text-white hover:text-red-200"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-4 bg-gray-100 flex justify-center">
+                <img id="incomePhotoModalImg" src="" alt="Attached Photo" class="max-h-[65vh] max-w-full rounded border shadow bg-white">
+            </div>
+        </div>
+    </div>
+
     <datalist id="remarksSuggestionList"></datalist>
 <div id="receiptPreviewModal" class="fixed inset-0 bg-black bg-opacity-70 hidden z-[9999] flex flex-col items-center justify-center p-4 backdrop-blur-sm">
         <div class="w-full max-w-lg bg-white rounded-lg overflow-hidden flex flex-col max-h-[90vh] shadow-2xl">
             <div class="bg-gray-100 border-b p-3 flex justify-between items-center shrink-0">
                 <h3 class="font-bold text-gray-700 flex items-center gap-2"><i data-lucide="receipt" class="w-5 h-5 text-gray-600"></i> রিসিপ্ট প্রিভিউ</h3>
                 <div class="flex gap-2">
-                    <button onclick="shareReceipt(event)" class="bg-green-600 hover:bg-green-700 text-white p-2 rounded-full shadow flex items-center justify-center transition-colors" title="Share via WhatsApp/Others"><i data-lucide="share-2" class="w-4 h-4"></i></button>
+                    <button onclick="openShareModal('receipt')" class="bg-green-600 hover:bg-green-700 text-white p-2 rounded-full shadow flex items-center justify-center transition-colors" title="WhatsApp / Telegram / Email শেয়ার"><i data-lucide="share-2" class="w-4 h-4"></i></button>
                     <button onclick="downloadReceipt(event)" class="bg-blue-600 hover:bg-blue-700 text-white p-2 rounded-full shadow flex items-center justify-center transition-colors" title="Download PDF"><i data-lucide="download" class="w-4 h-4"></i></button>
                     <button onclick="closeModal('receiptPreviewModal')" class="bg-red-500 hover:bg-red-600 text-white p-2 rounded-full shadow flex items-center justify-center transition-colors" title="Close"><i data-lucide="x" class="w-4 h-4"></i></button>
                 </div>
@@ -2216,7 +2486,7 @@ function parseParaData(p) {
         const target = e.target;
         if (!target) return;
         if (target.closest && (target.closest('.suggestion-box') || target.closest('.suggestion-box-top'))) return;
-        const activeIds = ['billNameInput', 'expReason', 'carNumberInput', 'carRemarks', 'expRemarks', 'carNewRem', 'utilizePurpose'];
+        const activeIds = ['billNameInput', 'expReason', 'carNumberInput', 'carRemarks', 'expRemarks', 'carNewRem', 'utilizePurpose', 'billRemarks', 'colModalRemarks', 'editFullRemarks', 'editExpRemarks'];
         if (target.id && activeIds.includes(target.id)) return;
         hideAllSuggestionBoxes();
  }, true);
@@ -2277,148 +2547,964 @@ function parseParaData(p) {
     // ==========================================
     let currentReceiptItem = null; 
 
+    // ==========================================
+    // DIGITAL SIGNATURE CONFIG & DONOR DETAILS HELPERS
+    // ==========================================
+    const DSC_CONFIG = {
+        githubBase: 'https://mscport.github.io/msc/',
+        svgFile: 'dsc_sign.svg',
+        sigFontFile: 'Shonarb.ttf',
+        pdfFontFile: 'adobe-bengali-bold.ttf',
+        locationText: 'বসিরহাট, পশ্চিমবঙ্গ',
+        clubText: 'মডার্ণ স্পোর্টিং ক্লাব',
+        // টিক চিহ্নের উচ্চতার মধ্যেই পুরো সিগনেচার লেখা ফিট থাকবে (উপরে বাড়তি স্পেস নেই)
+        htmlTick: { top: '1px', left: '10px', width: '52px', opacity: 0.92 },
+        pdfTick:  { top: 0, left: 10, width: 44 }
+    };
+
+    const DSC_FALLBACK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 105 108"><polygon points="4,60 13,49 38,78 82,4 95,14 38,96" fill="#000000" transform="translate(3,4)"/><polygon points="4,60 13,49 38,78 82,4 95,14 38,96" fill="#00B23B" stroke="#000000" stroke-width="2" stroke-linejoin="miter"/></svg>`;
+    let cachedDscSvgText = '';
+
+    async function getDscSvgText() {
+        if (cachedDscSvgText) return cachedDscSvgText;
+        const urls = ['./' + DSC_CONFIG.svgFile, DSC_CONFIG.githubBase + DSC_CONFIG.svgFile];
+        for (const u of urls) {
+            try {
+                const res = await fetch(u);
+                if (res.ok) {
+                    const txt = await res.text();
+                    if (txt && txt.includes('<svg')) {
+                        cachedDscSvgText = txt;
+                        return cachedDscSvgText;
+                    }
+                }
+            } catch (e) {}
+        }
+        cachedDscSvgText = DSC_FALLBACK_SVG;
+        return cachedDscSvgText;
+    }
+
+    function getBengaliTimePeriod(hour24) {
+        if (hour24 >= 4 && hour24 < 6) return 'ভোর';
+        if (hour24 >= 6 && hour24 < 12) return 'সকাল';
+        if (hour24 >= 12 && hour24 < 16) return 'দুপুর';
+        if (hour24 >= 16 && hour24 < 18) return 'বিকাল';
+        if (hour24 >= 18 && hour24 < 20) return 'সন্ধ্যা';
+        return 'রাত';
+    }
+
+    function formatBengaliDateTimeNow() {
+        const now = new Date();
+        const dd = String(now.getDate()).padStart(2, '0');
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const yyyy = String(now.getFullYear());
+        const h24 = now.getHours();
+        const h12 = h24 % 12 === 0 ? 12 : (h24 % 12);
+        const min = String(now.getMinutes()).padStart(2, '0');
+        return {
+            dateBn: enToBnDigits(`${dd}-${mm}-${yyyy}`),
+            periodBn: getBengaliTimePeriod(h24),
+            timeBn: enToBnDigits(`${String(h12).padStart(2, '0')}:${min}`)
+        };
+    }
+
+    function getActiveSignatoriesList() {
+        const list = (globalData && Array.isArray(globalData.signatures)) ? globalData.signatures : [];
+        let activeList = list.filter(s => s && s.isActive).slice(0, 2);
+        if (activeList.length === 0) {
+            const fallbackSingle = getActiveSignatory();
+            if (list.length >= 2) activeList = [list[0], list[1]];
+            else if (list.length === 1) activeList = [list[0]];
+            else if (fallbackSingle) activeList = [fallbackSingle];
+            else activeList = [{ name: 'সম্পাদক', desig: 'অনুমোদিত স্বাক্ষরকারী' }];
+        } else if (activeList.length === 1 && list.length === 2 && !list.some(s => s._manualSingle)) {
+            // যদি মোট ২ জন স্বাক্ষরকারী থাকে এবং দুজনেই সক্রিয় করা যায়, তবে ইউজার যে কজন চেক করেছেন তা-ই দেখাবে
+        }
+        return activeList.map(s => ({
+            name: (s && s.name) ? s.name : 'সম্পাদক',
+            desig: (s && s.desig) ? s.desig : 'অনুমোদিত স্বাক্ষরকারী'
+        }));
+    }
+
+    function getActiveSignatoryDetails() {
+        return getActiveSignatoriesList()[0];
+    }
+
+    function buildSingleDigitalSignatureHtml(sig) {
+        const dt = formatBengaliDateTimeNow();
+        const tickSvg = cachedDscSvgText || DSC_FALLBACK_SVG;
+        const pos = DSC_CONFIG.htmlTick;
+        const nameWithPrefix = sig.name.startsWith('শ্রী') ? sig.name : `শ্রী ${sig.name}`;
+        return `
+            <div class="dsc-stamp-box">
+                <div class="dsc-stamp-tick" style="top:${pos.top}; left:${pos.left}; width:${pos.width}; opacity:${pos.opacity};">${tickSvg}</div>
+                <div class="dsc-stamp-title" style="position:relative; z-index:1;">স্বাক্ষর সঠিক বৈধ</div>
+                <div class="dsc-stamp-body">
+                    <p>ডিজিটাল স্বাক্ষরকারী তথ্য :</p>
+                    <p>${nameWithPrefix}</p>
+                    <p>${sig.desig} , ${DSC_CONFIG.clubText}</p>
+                    <p>তারিখ : ${dt.dateBn}, সময় : ${dt.periodBn} ${dt.timeBn}</p>
+                    <p>স্থান: ${DSC_CONFIG.locationText}</p>
+                </div>
+            </div>
+        `;
+    }
+
+    function buildDigitalSignatureHtml() {
+        const sigs = getActiveSignatoriesList();
+        if (sigs.length >= 2) {
+            return `<div class="w-full flex flex-wrap justify-between items-end gap-4">${buildSingleDigitalSignatureHtml(sigs[0])}${buildSingleDigitalSignatureHtml(sigs[1])}</div>`;
+        }
+        return buildSingleDigitalSignatureHtml(sigs[0]);
+    }
+
+    function buildSingleDigitalSignaturePdfMake(sig, svgText, fontName) {
+        const dt = formatBengaliDateTimeNow();
+        const nameWithPrefix = sig.name.startsWith('শ্রী') ? sig.name : `শ্রী ${sig.name}`;
+        const sigFont = (window.pdfMake && window.pdfMake.fonts && window.pdfMake.fonts.ShonarBangla) ? 'ShonarBangla' : (fontName || 'AdobeBengali');
+        const tickPos = DSC_CONFIG.pdfTick;
+        return {
+            width: 190,
+            stack: [
+                {
+                    svg: svgText || DSC_FALLBACK_SVG,
+                    width: tickPos.width,
+                    relativePosition: { x: tickPos.left, y: tickPos.top }
+                },
+                { text: 'স্বাক্ষর সঠিক বৈধ', font: sigFont, fontSize: 9.2, bold: true, color: '#000000', lineHeight: 1.0, margin: [0, 0, 0, 0.5] },
+                { text: 'ডিজিটাল স্বাক্ষরকারী তথ্য :', font: sigFont, fontSize: 6.8, color: '#000000', lineHeight: 1.02 },
+                { text: nameWithPrefix, font: sigFont, fontSize: 7.0, bold: true, color: '#000000', lineHeight: 1.02 },
+                { text: `${sig.desig} , ${DSC_CONFIG.clubText}`, font: sigFont, fontSize: 6.8, color: '#000000', lineHeight: 1.02 },
+                { text: `তারিখ : ${dt.dateBn}, সময় : ${dt.periodBn} ${dt.timeBn}`, font: sigFont, fontSize: 6.5, color: '#000000', lineHeight: 1.02 },
+                { text: `স্থান: ${DSC_CONFIG.locationText}`, font: sigFont, fontSize: 6.5, color: '#000000', lineHeight: 1.02 }
+            ]
+        };
+    }
+
+    function buildDigitalSignaturePdfMake(svgText, fontName) {
+        const sigs = getActiveSignatoriesList();
+        if (sigs.length >= 2) {
+            return {
+                columns: [
+                    buildSingleDigitalSignaturePdfMake(sigs[0], svgText, fontName),
+                    { width: '*', text: '' },
+                    buildSingleDigitalSignaturePdfMake(sigs[1], svgText, fontName)
+                ]
+            };
+        }
+        return {
+            columns: [
+                { width: '*', text: '' },
+                buildSingleDigitalSignaturePdfMake(sigs[0], svgText, fontName)
+            ]
+        };
+    }
+
+    // ==========================================
+    // STRONG LIVE CAMERA MODULE (INCOME & EXPENSE)
+    // ==========================================
+    let liveCameraStream = null;
+    let liveCameraFacing = 'environment';
+    let liveCameraTarget = 'income';
+    let pendingBillPhotoBase64 = '';
+
+    function stopLiveCameraStream() {
+        if (liveCameraStream) {
+            try { liveCameraStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+            liveCameraStream = null;
+        }
+    }
+
+    async function startLiveCameraStream() {
+        stopLiveCameraStream();
+        const video = document.getElementById('liveCameraVideo');
+        const statusBox = document.getElementById('liveCameraStatusMsg');
+        const errText = document.getElementById('liveCameraErrorText');
+        const capBtn = document.getElementById('btnCaptureLivePhoto');
+
+        if (statusBox) statusBox.classList.add('hidden');
+        if (capBtn) capBtn.disabled = false;
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            if (errText) errText.innerText = "সরাসরি ওয়েব ক্যামেরা এই ব্রাউজারে সাপোর্ট নেই। নিচের বাটন থেকে ফোনের ক্যামেরা ব্যবহার করুন।";
+            if (statusBox) statusBox.classList.remove('hidden');
+            if (capBtn) capBtn.disabled = true;
+            return;
+        }
+
+        try {
+            const constraints = {
+                video: { facingMode: { ideal: liveCameraFacing }, width: { ideal: 1280 }, height: { ideal: 960 } },
+                audio: false
+            };
+            liveCameraStream = await navigator.mediaDevices.getUserMedia(constraints);
+            if (video) {
+                video.srcObject = liveCameraStream;
+                await video.play().catch(() => {});
+            }
+        } catch (err) {
+            try {
+                // Retry with basic video:true if facingMode constraint failed
+                liveCameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                if (video) {
+                    video.srcObject = liveCameraStream;
+                    await video.play().catch(() => {});
+                }
+            } catch (err2) {
+                if (errText) errText.innerText = "ক্যামেরা পারমিশন পাওয়া যায়নি বা ডিভাইসে ক্যামেরা চালু করা যায়নি। নিচের বাটন দিয়ে সরাসরি ছবি তুলুন।";
+                if (statusBox) statusBox.classList.remove('hidden');
+                if (capBtn) capBtn.disabled = true;
+            }
+        }
+    }
+
+    function openLiveCameraModal(target = 'income') {
+        liveCameraTarget = target;
+        document.getElementById('liveCameraModal').classList.remove('hidden');
+        safeCreateIcons();
+        startLiveCameraStream();
+    }
+
+    function closeLiveCameraModal() {
+        stopLiveCameraStream();
+        document.getElementById('liveCameraModal').classList.add('hidden');
+    }
+
+    function switchLiveCameraFacing() {
+        liveCameraFacing = (liveCameraFacing === 'environment') ? 'user' : 'environment';
+        startLiveCameraStream();
+    }
+
+    function applyCapturedPhotoToTarget(base64Data) {
+        if (!base64Data) return;
+        if (liveCameraTarget === 'income') {
+            pendingBillPhotoBase64 = base64Data;
+            const img = document.getElementById('billPhotoPreviewImg');
+            const box = document.getElementById('billPhotoPreviewBox');
+            if (img) img.src = base64Data;
+            if (box) box.classList.remove('hidden');
+            showPopup("আয়ের সাথে ছবি সংযুক্ত হয়েছে!");
+        } else {
+            if (typeof expSelectedImages !== 'undefined' && Array.isArray(expSelectedImages)) {
+                expSelectedImages.push(base64Data);
+                if (typeof renderExpImagePreviews === 'function') renderExpImagePreviews();
+                showPopup("খরচের সাথে ছবি সংযুক্ত হয়েছে!");
+            }
+        }
+    }
+
+    function captureLiveCameraPhoto() {
+        const video = document.getElementById('liveCameraVideo');
+        const canvas = document.getElementById('liveCameraCanvas');
+        if (!video || !canvas || !video.videoWidth) {
+            showPopup("ক্যামেরা প্রস্তুত হয়নি। অনুগ্রহ করে একটু অপেক্ষা করুন বা ফোনের ক্যামেরা ব্যবহার করুন।");
+            return;
+        }
+        const maxDim = 1000;
+        let w = video.videoWidth;
+        let h = video.videoHeight;
+        if (w > maxDim || h > maxDim) {
+            const ratio = Math.min(maxDim / w, maxDim / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+        }
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+        closeLiveCameraModal();
+        applyCapturedPhotoToTarget(dataUrl);
+    }
+
+    async function handleLiveCameraFallbackFile(event) {
+        const file = event && event.target && event.target.files ? event.target.files[0] : null;
+        if (!file) return;
+        try {
+            const compressed = (typeof compressImage === 'function') ? await compressImage(file) : await new Promise((res) => {
+                const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(file);
+            });
+            closeLiveCameraModal();
+            applyCapturedPhotoToTarget(compressed);
+        } catch (e) {
+            showPopup("ছবি প্রসেস করতে সমস্যা হয়েছে।");
+        } finally {
+            event.target.value = '';
+        }
+    }
+
+    async function handleBillPhotoFileChange(event) {
+        const file = event && event.target && event.target.files ? event.target.files[0] : null;
+        if (!file) return;
+        try {
+            const compressed = (typeof compressImage === 'function') ? await compressImage(file) : await new Promise((res) => {
+                const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(file);
+            });
+            liveCameraTarget = 'income';
+            applyCapturedPhotoToTarget(compressed);
+        } catch (e) {
+            showPopup("ছবি লোড করতে সমস্যা হয়েছে।");
+        } finally {
+            event.target.value = '';
+        }
+    }
+
+    function clearBillPhoto() {
+        pendingBillPhotoBase64 = '';
+        const img = document.getElementById('billPhotoPreviewImg');
+        const box = document.getElementById('billPhotoPreviewBox');
+        if (img) img.src = '';
+        if (box) box.classList.add('hidden');
+    }
+
+    function openIncomePhotoModal(id) {
+        const item = store.getIncome().find(i => String(i.id) === String(id));
+        if (!item || !item.photo) return;
+        const titleEl = document.getElementById('incomePhotoModalTitle');
+        const imgEl = document.getElementById('incomePhotoModalImg');
+        if (titleEl) titleEl.innerText = `${item.bengali_name || item.english_name} — সংযুক্ত ছবি`;
+        if (imgEl) imgEl.src = item.photo;
+        document.getElementById('incomePhotoModal').classList.remove('hidden');
+        safeCreateIcons();
+    }
+
+    // ---- DONOR / SHOP DETAILS ([INFO:...]) STORAGE & DISPLAY HELPERS ----
+    let pendingBillDonorDetails = {};
+    let pendingEditDonorDetails = {};
+
+    function hasAnyDonorDetails(d) {
+        if (!d || typeof d !== 'object') return false;
+        return Boolean(d.shop || d.gst || d.licence || d.pan || d.idNo || d.mobile || d.address);
+    }
+
+    function serializeDonorDetailsTag(d) {
+        if (!hasAnyDonorDetails(d)) return '';
+        const cleanVal = (v) => String(v || '').replace(/[\[\];]/g, ' ').replace(/\s+/g, ' ').trim();
+        const parts = [];
+        if (cleanVal(d.shop)) parts.push('দোকান=' + cleanVal(d.shop));
+        if (cleanVal(d.gst)) parts.push('GST=' + cleanVal(d.gst));
+        if (cleanVal(d.licence)) parts.push('Licence=' + cleanVal(d.licence));
+        if (cleanVal(d.pan)) parts.push('PAN=' + cleanVal(d.pan));
+        if (cleanVal(d.idNo)) parts.push('ID=' + (cleanVal(d.idType) ? cleanVal(d.idType) + ':' : '') + cleanVal(d.idNo));
+        if (cleanVal(d.mobile)) parts.push('মোবাইল=' + cleanVal(d.mobile));
+        if (cleanVal(d.address)) parts.push('ঠিকানা=' + cleanVal(d.address));
+        return parts.length ? `[INFO:${parts.join('; ')}]` : '';
+    }
+
+    function parseDonorDetailsFromRemarks(rawRem) {
+        const res = { shop: '', gst: '', licence: '', pan: '', idType: '', idNo: '', mobile: '', address: '' };
+        const str = String(rawRem || '');
+        const m = /\[INFO:([^\]]*)\]/.exec(str);
+        if (!m || !m[1]) return res;
+        m[1].split(';').forEach(seg => {
+            const idx = seg.indexOf('=');
+            if (idx === -1) return;
+            const k = seg.slice(0, idx).trim();
+            const v = seg.slice(idx + 1).trim();
+            if (!v) return;
+            if (k === 'দোকান') res.shop = v;
+            else if (k === 'GST') res.gst = v;
+            else if (k === 'Licence') res.licence = v;
+            else if (k === 'PAN') res.pan = v;
+            else if (k === 'মোবাইল') res.mobile = v;
+            else if (k === 'ঠিকানা') res.address = v;
+            else if (k === 'ID') {
+                const cIdx = v.indexOf(':');
+                if (cIdx !== -1) {
+                    res.idType = v.slice(0, cIdx).trim();
+                    res.idNo = v.slice(cIdx + 1).trim();
+                } else {
+                    res.idNo = v;
+                }
+            }
+        });
+        return res;
+    }
+
+    function stripDonorDetailsTag(rawRem) {
+        return String(rawRem || '')
+            .replace(/\s*\[INFO:[^\]]*\]\s*/g, ' ')
+            .replace(/^\s*\|\s*|\s*\|\s*$/g, '')
+            .replace(/\s{2,}/g, ' ')
+            .trim();
+    }
+
+    function formatDonorDetailsBracket(d) {
+        if (!hasAnyDonorDetails(d)) return '';
+        const parts = [];
+        if (d.shop) parts.push(`দোকান: ${d.shop}`);
+        if (d.gst) parts.push(`GST: ${d.gst}`);
+        if (d.licence) parts.push(`Licence: ${d.licence}`);
+        if (d.pan) parts.push(`PAN: ${d.pan}`);
+        if (d.idNo) parts.push(`${d.idType || 'ID'}: ${d.idNo}`);
+        if (d.mobile) parts.push(`মোবাইল: ${d.mobile}`);
+        if (d.address) parts.push(`ঠিকানা: ${d.address}`);
+        return parts.length ? `(${parts.join(', ')})` : '';
+    }
+
+    function updateDonorDetailsPreviewUI(target) {
+        const details = target === 'edit' ? pendingEditDonorDetails : pendingBillDonorDetails;
+        const text = formatDonorDetailsBracket(details);
+        if (target === 'edit') {
+            const box = document.getElementById('editDonorDetailsPreview');
+            if (box) {
+                if (text) { box.innerText = text; box.classList.remove('hidden'); }
+                else { box.innerText = ''; box.classList.add('hidden'); }
+            }
+        } else {
+            const box = document.getElementById('billDonorDetailsPreview');
+            const badge = document.getElementById('billDetailsBadge');
+            if (box) {
+                if (text) { box.innerText = text; box.classList.remove('hidden'); }
+                else { box.innerText = ''; box.classList.add('hidden'); }
+            }
+            if (badge) {
+                if (text) badge.classList.remove('hidden');
+                else badge.classList.add('hidden');
+            }
+        }
+    }
+
+    function openDonorDetailsModal(target = 'bill') {
+        document.getElementById('donorDetailsTarget').value = target;
+        const d = (target === 'edit' ? pendingEditDonorDetails : pendingBillDonorDetails) || {};
+        document.getElementById('ddShopName').value = d.shop || '';
+        document.getElementById('ddGst').value = d.gst || '';
+        document.getElementById('ddLicence').value = d.licence || '';
+        document.getElementById('ddPan').value = d.pan || '';
+        document.getElementById('ddIdType').value = d.idType || '';
+        document.getElementById('ddIdNumber').value = d.idNo || '';
+        document.getElementById('ddMobile').value = d.mobile || '';
+        document.getElementById('ddAddress').value = d.address || '';
+        document.getElementById('donorDetailsModal').classList.remove('hidden');
+        safeCreateIcons();
+    }
+
+    function clearDonorDetailsFields() {
+        ['ddShopName','ddGst','ddLicence','ddPan','ddIdType','ddIdNumber','ddMobile','ddAddress'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = '';
+        });
+    }
+
+    function saveDonorDetailsFromModal() {
+        const target = document.getElementById('donorDetailsTarget').value || 'bill';
+        const obj = {
+            shop: safeTrim(document.getElementById('ddShopName').value),
+            gst: safeTrim(document.getElementById('ddGst').value).toUpperCase(),
+            licence: safeTrim(document.getElementById('ddLicence').value),
+            pan: safeTrim(document.getElementById('ddPan').value).toUpperCase(),
+            idType: safeTrim(document.getElementById('ddIdType').value),
+            idNo: safeTrim(document.getElementById('ddIdNumber').value),
+            mobile: safeTrim(document.getElementById('ddMobile').value),
+            address: safeTrim(document.getElementById('ddAddress').value)
+        };
+        if (target === 'edit') pendingEditDonorDetails = obj;
+        else pendingBillDonorDetails = obj;
+        updateDonorDetailsPreviewUI(target);
+        closeModal('donorDetailsModal');
+    }
+
     function previewReceipt(id) {
         const item = store.getIncome().find(i => String(i.id) === String(id));
         if(!item) return;
 
         currentReceiptItem = item;
+        activeDocPreviewMode = 'receipt';
         const activePujaName = document.getElementById('pujaSelect').value;
         const dateStr = formatDisplayDate(item.date);
         const rcptNo = "RCPT-" + new Date().getFullYear() + "-" + String(item.id).slice(-4);
-        const amountWords = numberToBengaliWords(item.paid);
+        const mInfo = parsePaymentModeFromItem(item);
+        const isSamagri = mInfo.mode === 'samagri';
+        const amountWords = item.paid > 0 ? numberToBengaliWords(item.paid) + ' টাকা মাত্র' : (isSamagri ? (mInfo.detail || 'সামগ্রী দান') : 'শূন্য টাকা');
+        const detailsBracket = formatDonorDetailsBracket(parseDonorDetailsFromRemarks(item.remarks));
+        const cleanRem = stripDonorDetailsTag(item.remarks);
 
-        // Digital Signature Data Load
-        const activeSig = (globalData.signatures || []).find(s => s.isActive);
-        const sigNameText = activeSig ? activeSig.name : 'Not Assigned';
-        const sigDesigText = activeSig ? activeSig.desig : 'Authorized Signatory';
-
-        const now = new Date();
-        const pDate = now.toLocaleDateString('en-GB');
-        const pTime = now.toLocaleTimeString('en-US', {hour: '2-digit', minute:'2-digit'});
-
-        const content = `
-            <div class="text-center border-b-2 border-red-600 pb-3 mb-4">
-                <h1 class="text-xl font-bold text-red-700 m-0 leading-tight">মডার্ণ স্পোর্টিং ক্লাব</h1>
-                <p class="text-[10px] text-gray-600 m-0 mt-1">ঠিকানা: ধলতিথা, বসিরহাট, উত্তর ২৪ পরগনা, ৭৪৩৪১২</p>
-                <div class="inline-block bg-gray-100 border border-gray-300 px-3 py-1 rounded text-sm font-bold mt-2 text-gray-800">${activePujaName}</div>
-            </div>
-            
-            <div class="flex justify-between text-xs font-bold text-gray-700 mb-5 pb-2 border-b border-gray-100">
-                <div>রিসিপ্ট নং: <span class="text-gray-900">${rcptNo}</span></div>
-                <div>তারিখ: <span class="text-gray-900">${dateStr}</span></div>
-            </div>
-            
-            <div class="text-sm leading-loose text-gray-800 mb-6">
-                <p class="m-0 border-b border-dashed border-gray-200"><strong class="text-gray-600">নাম:</strong> <span class="font-bold">${item.bengali_name}</span> <span class="text-xs text-gray-500">(${item.english_name})</span></p>
-                <p class="m-0 border-b border-dashed border-gray-200"><strong class="text-gray-600">উৎস:</strong> ${item.para}</p>
-                <p class="m-0 border-b border-dashed border-gray-200"><strong class="text-gray-600">টাকার পরিমাণ:</strong> <span class="font-bold text-base">₹${item.paid}</span> ${item.due > 0 ? `<span class="text-red-600 text-xs ml-2">(বাকী: ₹${item.due})</span>` : ''}</p>
-                <p class="m-0"><strong class="text-gray-600">কথায়:</strong> ${amountWords} টাকা মাত্র</p>
-            </div>
-            
-            <div class="flex justify-between items-end mt-8">
-                <div class="border border-green-600 rounded bg-green-50 relative overflow-hidden flex flex-col justify-center p-1" style="width: 100px; height: 50px;">
-                    <div class="flex items-center gap-1 mb-[2px] border-b border-green-200 pb-[2px]">
-                        <span class="text-green-600 font-bold leading-none" style="font-size: 8px;">✔️</span>
-                        <span class="text-green-800 font-bold uppercase tracking-wide leading-none" style="font-size: 6px;">Signature Valid</span>
-                    </div>
-                    <div class="text-gray-800 font-mono" style="font-size: 6px; line-height: 1.3;">
-                        <p class="m-0 truncate">Signed by: <strong>${sigNameText}</strong></p>
-                        <p class="m-0 truncate">Desig: <strong>${sigDesigText}</strong></p>
-                        <p class="m-0 text-gray-600 mt-[2px] truncate">Date: ${pDate}</p>
-                        <p class="m-0 text-gray-600 truncate">Time: ${pTime}</p>
+        getDscSvgText().then(() => {
+            const sigHtml = buildDigitalSignatureHtml();
+            const content = `
+                <div class="text-center border-b-2 border-black pb-3 mb-4 text-black">
+                    <div class="inline-block bg-black text-white px-3 py-0.5 rounded text-[11px] font-extrabold tracking-wide mb-1.5">রিসিপ্ট / মেমো (RECEIPT / MEMO)</div>
+                    <h1 class="text-xl font-bold text-black m-0 leading-tight">মডার্ণ স্পোর্টিং ক্লাব</h1>
+                    <p class="text-[10px] text-black m-0 mt-1">ঠিকানা: ধলতিথা, বসিরহাট, উত্তর ২৪ পরগনা, ৭৪৩৪১২</p>
+                    <div class="inline-block bg-white border border-black px-3 py-1 rounded text-sm font-bold mt-2 text-black">${activePujaName}</div>
+                </div>
+                
+                <div class="flex justify-between text-xs font-bold text-black mb-4 pb-2 border-b border-black">
+                    <div>রিসিপ্ট নং: <span>${rcptNo}</span></div>
+                    <div>তারিখ: <span>${dateStr}</span></div>
+                </div>
+                
+                <div class="text-sm leading-loose text-black mb-6">
+                    <p class="m-0 border-b border-dashed border-black pb-1">
+                        <strong>নাম:</strong> <span class="font-bold">${item.bengali_name}</span> <span class="text-xs">(${item.english_name})</span>
+                        ${detailsBracket ? `<span class="donor-details-sub">${detailsBracket}</span>` : ''}
+                    </p>
+                    <p class="m-0 border-b border-dashed border-black py-1"><strong>উৎস:</strong> ${item.para}</p>
+                    <p class="m-0 border-b border-dashed border-black py-1">
+                        <strong>${isSamagri ? 'প্রদত্ত সামগ্রী / পরিমাণ:' : 'টাকার পরিমাণ:'}</strong>
+                        <span class="font-bold text-base">${isSamagri ? (item.paid > 0 ? '₹' + item.paid + ' + ' : '') + (mInfo.detail || 'সামগ্রী') : '₹' + item.paid}</span>
+                        ${(!isSamagri && item.due > 0) ? `<span class="text-xs ml-2 font-bold">(বাকী: ₹${item.due})</span>` : ''}
+                    </p>
+                    <p class="m-0 py-1"><strong>কথায়:</strong> ${amountWords}</p>
+                    ${cleanRem ? `<p class="m-0 text-xs pt-1"><strong>মন্তব্য:</strong> ${cleanRem}</p>` : ''}
+                </div>
+                
+                <div class="mt-5 flex justify-end">
+                    <div class="border border-black p-1 rounded bg-white shrink-0" style="width: 72px; height: 72px;">
+                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=90x90&data=RCPT:${rcptNo}|Amt:${item.paid}" alt="QR" class="w-full h-full object-contain">
                     </div>
                 </div>
-
-                <div class="border p-1 rounded-lg bg-white shadow-sm" style="width: 100px; height: 100px;">
-                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=90x90&data=RCPT:${rcptNo}|Amt:${item.paid}" alt="QR" class="w-full h-full object-contain">
+                <div class="mt-3 pt-2 border-t border-dashed border-black">
+                    ${sigHtml}
                 </div>
-            </div>
-        `;
-
-        document.getElementById('receiptContent').innerHTML = content;
-        document.getElementById('receiptPreviewModal').classList.remove('hidden');
-        safeCreateIcons();
+            `;
+            document.getElementById('receiptContent').innerHTML = content;
+            document.getElementById('receiptPreviewModal').classList.remove('hidden');
+            safeCreateIcons();
+        });
     }
 
     // PDF সেটিংস এবং ফাইল নেম জেনারেটর
     function getReceiptPdfOpt() {
         if(!currentReceiptItem) return null;
-        
-        // ফাইল নেম ফরম্যাট: চাঁদা দাতার নাম_পূজা_তারিখ.pdf
         const dateStr = formatDisplayDate(currentReceiptItem.date).replace(/\//g, '-');
         const puja = document.getElementById('pujaSelect').value.replace(/\s+/g, '_');
         const name = currentReceiptItem.bengali_name.replace(/\s+/g, '_');
         const fileName = `${name}_${puja}_${dateStr}.pdf`;
 
         return {
-            margin: [0.2, 0.2, 0.2, 0.2], // [top, left, bottom, right]
+            margin: [0.2, 0.2, 0.2, 0.2],
             filename: fileName,
             image: { type: 'jpeg', quality: 1 },
-            html2canvas: { scale: 3, useCORS: true, logging: false }, // High Resolution
+            html2canvas: { scale: 3, useCORS: true, logging: false },
             jsPDF: { unit: 'in', format: 'a5', orientation: 'portrait' }
         };
     }
 
-    // ১. ডাউনলোড ফাংশন (WebIntoApp Direct Auto-Named Download without Save-As)
-    function downloadReceipt(event) {
-        const element = document.getElementById('receiptContent');
+    async function generateReceiptPdfBlob() {
+        if (!currentReceiptItem) return null;
         const opt = getReceiptPdfOpt();
-        if (!opt) return;
-        
-        const btn = event.currentTarget;
-        const oldHtml = btn.innerHTML;
-        btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>';
-        safeCreateIcons();
+        const activePujaName = document.getElementById('pujaSelect').value || '';
+        const dateStr = formatDisplayDate(currentReceiptItem.date);
+        const rcptNo = "RCPT-" + new Date().getFullYear() + "-" + String(currentReceiptItem.id).slice(-4);
+        const mInfo = parsePaymentModeFromItem(currentReceiptItem);
+        const isSamagri = mInfo.mode === 'samagri';
+        const amountDisplay = isSamagri
+            ? `${currentReceiptItem.paid > 0 ? '₹' + currentReceiptItem.paid + ' + ' : ''}${mInfo.detail || 'সামগ্রী'}`
+            : `₹${currentReceiptItem.paid}` + (currentReceiptItem.due > 0 ? ` (বাকী: ₹${currentReceiptItem.due})` : '');
+        const amountWords = currentReceiptItem.paid > 0
+            ? numberToBengaliWords(currentReceiptItem.paid) + ' টাকা মাত্র'
+            : (isSamagri ? (mInfo.detail || 'সামগ্রী দান') : 'শূন্য টাকা');
+        const detailsBracket = formatDonorDetailsBracket(parseDonorDetailsFromRemarks(currentReceiptItem.remarks));
+        const cleanRem = stripDonorDetailsTag(currentReceiptItem.remarks);
 
-        html2pdf().set(opt).from(element).output('blob').then((pdfBlob) => {
-            triggerDirectPdfDownload(pdfBlob, opt.filename);
-            btn.innerHTML = oldHtml;
-            safeCreateIcons();
-        }).catch(() => {
-            btn.innerHTML = oldHtml;
+        try {
+            const [fontReady, svgText] = await Promise.all([ensureBengaliPdfFont(), getDscSvgText()]);
+            if (fontReady && window.pdfMake) {
+                const mainFont = getPrimaryPdfFontName();
+                const nameStack = [
+                    { text: `${currentReceiptItem.bengali_name} (${currentReceiptItem.english_name})`, bold: true, fontSize: 11, color: '#000000' }
+                ];
+                if (detailsBracket) {
+                    nameStack.push({ text: detailsBracket, fontSize: 8.5, color: '#000000', margin: [0, 2, 0, 0] });
+                }
+
+                const rows = [
+                    [{ text: 'নাম', bold: true, color: '#000000', margin: [4, 4, 4, 4] }, { stack: nameStack, margin: [4, 4, 4, 4] }],
+                    [{ text: 'উৎস / পাড়া', bold: true, color: '#000000', margin: [4, 4, 4, 4] }, { text: currentReceiptItem.para || '-', color: '#000000', margin: [4, 4, 4, 4] }],
+                    [{ text: isSamagri ? 'প্রদত্ত সামগ্রী / পরিমাণ' : 'টাকার পরিমাণ', bold: true, color: '#000000', margin: [4, 4, 4, 4] }, { text: amountDisplay, bold: true, fontSize: 11.5, color: '#000000', margin: [4, 4, 4, 4] }],
+                    [{ text: 'কথায়', bold: true, color: '#000000', margin: [4, 4, 4, 4] }, { text: amountWords, color: '#000000', margin: [4, 4, 4, 4] }]
+                ];
+                if (cleanRem) {
+                    rows.push([{ text: 'মন্তব্য', bold: true, color: '#000000', margin: [4, 4, 4, 4] }, { text: cleanRem, color: '#000000', margin: [4, 4, 4, 4] }]);
+                }
+
+                const docDef = {
+                    pageSize: 'A5',
+                    pageOrientation: 'portrait',
+                    pageMargins: [24, 24, 24, 24],
+                    defaultStyle: { font: mainFont, fontSize: 10, color: '#000000' },
+                    content: [
+                        { text: 'রিসিপ্ট / মেমো (RECEIPT / MEMO)', fontSize: 10.5, bold: true, alignment: 'center', color: '#000000', margin: [0, 0, 0, 3] },
+                        { text: 'মডার্ণ স্পোর্টিং ক্লাব', fontSize: 17, bold: true, alignment: 'center', color: '#000000', margin: [0, 0, 0, 2] },
+                        { text: 'ঠিকানা: ধলতিথা, বসিরহাট, উত্তর ২৪ পরগনা, ৭৪৩৪১২', fontSize: 9, alignment: 'center', color: '#000000', margin: [0, 0, 0, 3] },
+                        { text: activePujaName, fontSize: 11, bold: true, alignment: 'center', color: '#000000', margin: [0, 0, 0, 6] },
+                        { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 372, y2: 0, lineWidth: 1.2, lineColor: '#000000' }], margin: [0, 0, 0, 8] },
+                        {
+                            columns: [
+                                { text: `রিসিপ্ট নং: ${rcptNo}`, bold: true, fontSize: 9.5, color: '#000000' },
+                                { text: `তারিখ: ${dateStr}`, bold: true, fontSize: 9.5, alignment: 'right', color: '#000000' }
+                            ],
+                            margin: [0, 0, 0, 10]
+                        },
+                        {
+                            table: { widths: [105, '*'], body: rows },
+                            layout: {
+                                hLineWidth: () => 0.75,
+                                vLineWidth: () => 0.75,
+                                hLineColor: () => '#000000',
+                                vLineColor: () => '#000000'
+                            },
+                            margin: [0, 0, 0, 22]
+                        },
+                        buildDigitalSignaturePdfMake(svgText, mainFont)
+                    ]
+                };
+
+                const blob = await new Promise((resolve, reject) => {
+                    try {
+                        pdfMake.createPdf(docDef).getBlob(resolve);
+                    } catch (e) { reject(e); }
+                });
+                return { blob, fileName: opt.filename };
+            }
+        } catch (err) {
+            console.warn("Vector receipt PDF failed, using html2pdf fallback:", err);
+        }
+
+        const element = document.getElementById('receiptContent');
+        const blob = await html2pdf().set(opt).from(element).output('blob');
+        return { blob, fileName: opt.filename };
+    }
+
+    let currentVoucherItem = null;
+    let activeDocPreviewMode = 'receipt'; // 'receipt' | 'voucher'
+
+    function previewExpenseVoucher(id) {
+        const item = store.getExpense().find(e => String(e.id) === String(id));
+        if (!item) return;
+        currentVoucherItem = item;
+        activeDocPreviewMode = 'voucher';
+        const activePujaName = document.getElementById('pujaSelect').value || '';
+        const dateStr = formatDisplayDate(item.date);
+        const vchNo = "VCH-" + new Date().getFullYear() + "-" + String(item.id).slice(-4);
+        const amtNum = Number(item.amount) || 0;
+        const amountWords = amtNum > 0 ? numberToBengaliWords(amtNum) + ' টাকা মাত্র' : 'শূন্য টাকা';
+
+        getDscSvgText().then(() => {
+            const sigHtml = buildDigitalSignatureHtml();
+            const content = `
+                <div class="text-center border-b-2 border-black pb-3 mb-4 text-black">
+                    <div class="inline-block bg-black text-white px-3 py-0.5 rounded text-[11px] font-extrabold tracking-wide mb-1.5">খরচের ভাউচার (EXPENSE VOUCHER)</div>
+                    <h1 class="text-xl font-bold text-black m-0 leading-tight">মডার্ণ স্পোর্টিং ক্লাব</h1>
+                    <p class="text-[10px] text-black m-0 mt-1">ঠিকানা: ধলতিথা, বসিরহাট, উত্তর ২৪ পরগনা, ৭৪৩৪১২</p>
+                    <div class="inline-block bg-white border border-black px-3 py-1 rounded text-sm font-bold mt-2 text-black">${activePujaName}</div>
+                </div>
+                <div class="flex justify-between text-xs font-bold text-black mb-4 pb-2 border-b border-black">
+                    <div>ভাউচার নং: <span>${vchNo}</span></div>
+                    <div>তারিখ: <span>${dateStr}</span></div>
+                </div>
+                <div class="text-sm leading-loose text-black mb-5">
+                    <p class="m-0 border-b border-dashed border-black py-1"><strong>খরচের খাত / বিবরণ:</strong> <span class="font-bold">${item.reason}</span></p>
+                    <p class="m-0 border-b border-dashed border-black py-1"><strong>টাকার পরিমাণ:</strong> <span class="font-bold text-base">₹${amtNum}</span></p>
+                    <p class="m-0 border-b border-dashed border-black py-1"><strong>কথায়:</strong> ${amountWords}</p>
+                    ${item.remarks ? `<p class="m-0 py-1 text-xs"><strong>মন্তব্য:</strong> ${item.remarks}</p>` : ''}
+                </div>
+                <div class="mt-4 pt-2 border-t border-dashed border-black">
+                    ${sigHtml}
+                </div>
+            `;
+            document.getElementById('receiptContent').innerHTML = content;
+            document.getElementById('receiptPreviewModal').classList.remove('hidden');
             safeCreateIcons();
         });
     }
 
-    // ২. মোবাইল শেয়ার ফাংশন (WhatsApp/Messenger)
-    async function shareReceipt(event) {
-        // ব্রাউজার ফাইল শেয়ার সাপোর্ট করে কি না তা চেক করা
-        if (!navigator.canShare || !navigator.share) {
-            showPopup("আপনার ব্রাউজারে বা ডিভাইসে সরাসরি PDF শেয়ার সাপোর্ট করছে না। দয়া করে Download আইকনে ক্লিক করে ফাইলটি কাউকে পাঠান।");
+    async function generateVoucherPdfBlob() {
+        if (!currentVoucherItem) return null;
+        const item = currentVoucherItem;
+        const activePujaName = document.getElementById('pujaSelect').value || '';
+        const dateStr = formatDisplayDate(item.date);
+        const vchNo = "VCH-" + new Date().getFullYear() + "-" + String(item.id).slice(-4);
+        const amtNum = Number(item.amount) || 0;
+        const amountWords = amtNum > 0 ? numberToBengaliWords(amtNum) + ' টাকা মাত্র' : 'শূন্য টাকা';
+        const fileName = `Voucher_${String(item.reason || 'Expense').replace(/\s+/g, '_')}_${dateStr.replace(/\//g, '-')}.pdf`;
+
+        try {
+            const [fontReady, svgText] = await Promise.all([ensureBengaliPdfFont(), getDscSvgText()]);
+            if (fontReady && window.pdfMake) {
+                const mainFont = getPrimaryPdfFontName();
+                const rows = [
+                    [{ text: 'খরচের খাত / বিবরণ', bold: true, color: '#000000', margin: [4, 4, 4, 4] }, { text: item.reason || '-', bold: true, color: '#000000', margin: [4, 4, 4, 4] }],
+                    [{ text: 'টাকার পরিমাণ', bold: true, color: '#000000', margin: [4, 4, 4, 4] }, { text: `₹${amtNum}`, bold: true, fontSize: 11.5, color: '#000000', margin: [4, 4, 4, 4] }],
+                    [{ text: 'কথায়', bold: true, color: '#000000', margin: [4, 4, 4, 4] }, { text: amountWords, color: '#000000', margin: [4, 4, 4, 4] }]
+                ];
+                if (item.remarks) {
+                    rows.push([{ text: 'মন্তব্য', bold: true, color: '#000000', margin: [4, 4, 4, 4] }, { text: item.remarks, color: '#000000', margin: [4, 4, 4, 4] }]);
+                }
+                const docDef = {
+                    pageSize: 'A5',
+                    pageOrientation: 'portrait',
+                    pageMargins: [22, 22, 22, 22],
+                    defaultStyle: { font: mainFont, fontSize: 10, color: '#000000' },
+                    content: [
+                        { text: 'খরচের ভাউচার (EXPENSE VOUCHER)', fontSize: 10.5, bold: true, alignment: 'center', color: '#000000', margin: [0, 0, 0, 3] },
+                        { text: 'মডার্ণ স্পোর্টিং ক্লাব', fontSize: 17, bold: true, alignment: 'center', color: '#000000', margin: [0, 0, 0, 2] },
+                        { text: 'ঠিকানা: ধলতিথা, বসিরহাট, উত্তর ২৪ পরগনা, ৭৪৩৪১২', fontSize: 9, alignment: 'center', color: '#000000', margin: [0, 0, 0, 3] },
+                        { text: activePujaName, fontSize: 11, bold: true, alignment: 'center', color: '#000000', margin: [0, 0, 0, 6] },
+                        { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 376, y2: 0, lineWidth: 1.2, lineColor: '#000000' }], margin: [0, 0, 0, 8] },
+                        {
+                            columns: [
+                                { text: `ভাউচার নং: ${vchNo}`, bold: true, fontSize: 9.5, color: '#000000' },
+                                { text: `তারিখ: ${dateStr}`, bold: true, fontSize: 9.5, alignment: 'right', color: '#000000' }
+                            ],
+                            margin: [0, 0, 0, 10]
+                        },
+                        {
+                            table: { widths: [110, '*'], body: rows },
+                            layout: { hLineWidth: () => 0.75, vLineWidth: () => 0.75, hLineColor: () => '#000000', vLineColor: () => '#000000' },
+                            margin: [0, 0, 0, 18]
+                        },
+                        buildDigitalSignaturePdfMake(svgText, mainFont)
+                    ]
+                };
+                const blob = await new Promise((resolve, reject) => {
+                    try { pdfMake.createPdf(docDef).getBlob(resolve); } catch (e) { reject(e); }
+                });
+                return { blob, fileName };
+            }
+        } catch (err) {
+            console.warn("Vector voucher PDF failed:", err);
+        }
+        const element = document.getElementById('receiptContent');
+        const blob = await html2pdf().set({ margin: [0.2,0.2,0.2,0.2], filename: fileName, image: {type:'jpeg', quality:1}, html2canvas:{scale:3, useCORS:true}, jsPDF:{unit:'in', format:'a5', orientation:'portrait'} }).from(element).output('blob');
+        return { blob, fileName };
+    }
+
+    // ১. ডাউনলোড ফাংশন (Receipt/Memo অথবা Expense Voucher — Vector PDF)
+    async function downloadReceipt(event) {
+        if (activeDocPreviewMode === 'voucher') {
+            if (!currentVoucherItem) return;
+            const btn = event && event.currentTarget ? event.currentTarget : null;
+            const oldHtml = btn ? btn.innerHTML : '';
+            if (btn) { btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>'; safeCreateIcons(); }
+            try {
+                const res = await generateVoucherPdfBlob();
+                if (res && res.blob) triggerDirectPdfDownload(res.blob, res.fileName);
+            } catch (e) { showPopup("ভাউচার PDF তৈরি করতে সমস্যা হয়েছে।"); }
+            finally { if (btn) { btn.innerHTML = oldHtml; safeCreateIcons(); } }
+            return;
+        }
+        if (!currentReceiptItem) return;
+        const btn = event && event.currentTarget ? event.currentTarget : null;
+        const oldHtml = btn ? btn.innerHTML : '';
+        if (btn) {
+            btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>';
+            safeCreateIcons();
+        }
+        try {
+            const res = await generateReceiptPdfBlob();
+            if (res && res.blob) {
+                triggerDirectPdfDownload(res.blob, res.fileName);
+            }
+        } catch (e) {
+            showPopup("রিসিপ্ট PDF তৈরি করতে সমস্যা হয়েছে।");
+        } finally {
+            if (btn) {
+                btn.innerHTML = oldHtml;
+                safeCreateIcons();
+            }
+        }
+    }
+
+    // ২. স্ট্রং শেয়ার সিস্টেম (WhatsApp, Telegram, Email, Native PDF Share, Copy)
+    let activeShareContext = 'receipt';
+
+    function buildSharePayloadText(mode) {
+        const activePuja = document.getElementById('pujaSelect').value || 'পূজার হিসাব';
+        if (mode === 'receipt' && activeDocPreviewMode === 'voucher' && currentVoucherItem) {
+            const v = currentVoucherItem;
+            const vchNo = "VCH-" + new Date().getFullYear() + "-" + String(v.id).slice(-4);
+            return {
+                subject: `মডার্ণ স্পোর্টিং ক্লাব - খরচের ভাউচার (${v.reason})`,
+                text: [
+                    `🧾 *মডার্ণ স্পোর্টিং ক্লাব — খরচের ভাউচার (Expense Voucher)*`,
+                    `📅 ${activePuja}`,
+                    `━━━━━━━━━━━━━━━━━━`,
+                    `ভাউচার নং: ${vchNo}`,
+                    `তারিখ: ${formatDisplayDate(v.date)}`,
+                    `খরচের খাত: ${v.reason}`,
+                    `টাকার পরিমাণ: ₹${v.amount}`,
+                    v.remarks ? `মন্তব্য: ${v.remarks}` : '',
+                    `━━━━━━━━━━━━━━━━━━`
+                ].filter(Boolean).join('\n')
+            };
+        }
+        if (mode === 'receipt' && currentReceiptItem) {
+            const item = currentReceiptItem;
+            const dateStr = formatDisplayDate(item.date);
+            const rcptNo = "RCPT-" + new Date().getFullYear() + "-" + String(item.id).slice(-4);
+            const mInfo = parsePaymentModeFromItem(item);
+            const detailsBracket = formatDonorDetailsBracket(parseDonorDetailsFromRemarks(item.remarks));
+            const cleanRem = stripDonorDetailsTag(item.remarks);
+            const amtLine = mInfo.mode === 'samagri'
+                ? `প্রদত্ত সামগ্রী: ${mInfo.detail || 'সামগ্রী'}${item.paid > 0 ? ' + ₹' + item.paid : ''}`
+                : `জমা টাকার পরিমাণ: ₹${item.paid}${item.due > 0 ? ' (বাকী: ₹' + item.due + ')' : ''}`;
+            return {
+                subject: `মডার্ণ স্পোর্টিং ক্লাব - চাঁদার রিসিপ্ট (${item.bengali_name})`,
+                text: [
+                    `🙏 *মডার্ণ স্পোর্টিং ক্লাব*`,
+                    `📅 ${activePuja} — ডিজিটাল চাঁদার রিসিপ্ট`,
+                    `━━━━━━━━━━━━━━━━━━`,
+                    `রিসিপ্ট নং: ${rcptNo}`,
+                    `তারিখ: ${dateStr}`,
+                    `নাম: ${item.bengali_name} (${item.english_name})`,
+                    detailsBracket ? `বিবরণ: ${detailsBracket}` : '',
+                    `উৎস/পাড়া: ${item.para}`,
+                    amtLine,
+                    cleanRem ? `মন্তব্য: ${cleanRem}` : '',
+                    `━━━━━━━━━━━━━━━━━━`,
+                    `আপনার সহযোগিতার জন্য আন্তরিক ধন্যবাদ!`
+                ].filter(Boolean).join('\n')
+            };
+        } else {
+            const title = (document.getElementById('repResultTitle') && document.getElementById('repResultTitle').innerText) || 'হিসাবের রিপোর্ট';
+            const totalText = (document.getElementById('repTotalDisplay') && document.getElementById('repTotalDisplay').innerText) || '';
+            const badgeText = (document.getElementById('repActivePujaBadge') && document.getElementById('repActivePujaBadge').innerText) || activePuja;
+            return {
+                subject: `মডার্ণ স্পোর্টিং ক্লাব - ${title} (${activePuja})`,
+                text: [
+                    `📊 *মডার্ণ স্পোর্টিং ক্লাব*`,
+                    `ঠিকানা: ধলতিথা, বসিরহাট, উত্তর ২৪ পরগনা`,
+                    `━━━━━━━━━━━━━━━━━━`,
+                    `পূজা: ${badgeText}`,
+                    `রিপোর্ট: ${title}`,
+                    `মোট হিসাব: ${totalText}`,
+                    `━━━━━━━━━━━━━━━━━━`,
+                    `বিস্তারিত ভেক্টর PDF রিপোর্টটি সংযুক্ত করা হলো।`
+                ].join('\n')
+            };
+        }
+    }
+
+    function openShareModal(mode = 'receipt') {
+        activeShareContext = mode;
+        if (mode === 'receipt' && !currentReceiptItem) {
+            showPopup("প্রথমে একটি রিসিপ্ট প্রিভিউ খুলুন।");
+            return;
+        }
+        if (mode === 'report') {
+            const table = document.getElementById('exportableTable');
+            if (!table || table.getElementsByTagName('tr').length <= 1) {
+                showPopup("শেয়ার করার মতো কোনো রিপোর্ট ডাটা নেই!");
+                return;
+            }
+        }
+        const payload = buildSharePayloadText(mode);
+        const titleEl = document.getElementById('shareModalTitle');
+        const subEl = document.getElementById('shareModalSubtitle');
+        if (titleEl) titleEl.innerHTML = `<i data-lucide="share-2" class="w-5 h-5 text-emerald-600"></i> ${mode === 'receipt' ? 'রিসিপ্ট শেয়ার করুন' : 'রিপোর্ট শেয়ার করুন'}`;
+        if (subEl) subEl.innerText = payload.subject;
+        document.getElementById('shareCenterModal').classList.remove('hidden');
+        safeCreateIcons();
+    }
+
+    function copyTextSafely(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            return navigator.clipboard.writeText(text).catch(() => {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+            });
+        }
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        return Promise.resolve();
+    }
+
+    async function executeShareAction(channel, event) {
+        const payload = buildSharePayloadText(activeShareContext);
+        const autoDl = document.getElementById('shareAutoDownloadPdf') && document.getElementById('shareAutoDownloadPdf').checked;
+        const btn = event && event.currentTarget ? event.currentTarget : null;
+        const oldHtml = btn ? btn.innerHTML : '';
+
+        if (channel === 'copy') {
+            await copyTextSafely(payload.text);
+            showPopup("বিবরণ সফলভাবে কপি হয়েছে! এবার যেকোনো অ্যাপে Paste করতে পারবেন।");
             return;
         }
 
-        const element = document.getElementById('receiptContent');
-        const opt = getReceiptPdfOpt();
-        
-        // লোডিং অ্যানিমেশন দেখানো
-        const btn = event.currentTarget;
-        const oldHtml = btn.innerHTML;
-        btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>';
-        safeCreateIcons();
-
-        try {
-            // HTML থেকে Blob (ফাইল) তৈরি করা
-            const pdfBlob = await html2pdf().set(opt).from(element).output('blob');
-            const file = new File([pdfBlob], opt.filename, { type: 'application/pdf' });
-            
-            // Web Share API কল করে অ্যাপ অপশন খোলা
-            await navigator.share({
-                title: 'পূজার চাঁদার রিসিপ্ট',
-                text: `${currentReceiptItem.bengali_name} মহাশয়/মহাশয়া, আপনার চাঁদার রিসিপ্টটি সংযুক্ত করা হলো। ধন্যবাদ!`,
-                files: [file]
-            });
-        } catch (error) {
-            console.error("Share error:", error);
-            // ইউজার যদি শেয়ার উইন্ডো কেটে দেয় (AbortError), তাহলে অ্যালার্ট দেখানোর দরকার নেই
-            if (error.name !== 'AbortError') {
-                showPopup("শেয়ার করতে সমস্যা হয়েছে। দয়া করে ডাউনলোড করে নিন।");
-            }
-        } finally {
-            // লোডিং অ্যানিমেশন বন্ধ করা
-            btn.innerHTML = oldHtml;
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> প্রস্তুত হচ্ছে...';
             safeCreateIcons();
         }
+
+        try {
+            let pdfResult = null;
+            if (channel === 'native' || autoDl) {
+                pdfResult = activeShareContext === 'receipt'
+                    ? (activeDocPreviewMode === 'voucher' ? await generateVoucherPdfBlob() : await generateReceiptPdfBlob())
+                    : await generateReportPdfBlob();
+            }
+
+            if (channel === 'native') {
+                if (pdfResult && pdfResult.blob && navigator.share) {
+                    const file = new File([pdfResult.blob], pdfResult.fileName, { type: 'application/pdf' });
+                    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                        await navigator.share({
+                            title: payload.subject,
+                            text: payload.text,
+                            files: [file]
+                        });
+                        closeModal('shareCenterModal');
+                        return;
+                    }
+                }
+                if (navigator.share) {
+                    await navigator.share({ title: payload.subject, text: payload.text });
+                    if (pdfResult && pdfResult.blob) triggerDirectPdfDownload(pdfResult.blob, pdfResult.fileName);
+                    closeModal('shareCenterModal');
+                    return;
+                }
+                if (pdfResult && pdfResult.blob) triggerDirectPdfDownload(pdfResult.blob, pdfResult.fileName);
+                showPopup("এই ব্রাউজারে সরাসরি ফাইল শেয়ার সাপোর্ট নেই। PDF ডাউনলোড করে দেওয়া হয়েছে—এবার WhatsApp/Telegram/Email ব্যবহার করুন।");
+                return;
+            }
+
+            if (autoDl && pdfResult && pdfResult.blob) {
+                triggerDirectPdfDownload(pdfResult.blob, pdfResult.fileName);
+            }
+
+            if (channel === 'whatsapp') {
+                const waUrl = `https://wa.me/?text=${encodeURIComponent(payload.text)}`;
+                window.open(waUrl, '_blank', 'noopener,noreferrer');
+            } else if (channel === 'telegram') {
+                const tgUrl = `https://t.me/share/url?url=${encodeURIComponent(DSC_CONFIG.githubBase)}&text=${encodeURIComponent(payload.text)}`;
+                window.open(tgUrl, '_blank', 'noopener,noreferrer');
+            } else if (channel === 'email') {
+                const mailUrl = `mailto:?subject=${encodeURIComponent(payload.subject)}&body=${encodeURIComponent(payload.text)}`;
+                window.location.href = mailUrl;
+            }
+            closeModal('shareCenterModal');
+        } catch (error) {
+            if (error && error.name !== 'AbortError') {
+                console.error("Share error:", error);
+                showPopup("শেয়ার করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।");
+            }
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = oldHtml;
+                safeCreateIcons();
+            }
+        }
+    }
+
+    async function shareReceipt(event) {
+        openShareModal('receipt');
     }
     // ==========================================
     // 5. AI INTEGRATION
@@ -2994,6 +4080,9 @@ function parseParaData(p) {
         const refBox = document.getElementById('billDonorRefInfo');
         if (refBox) { refBox.classList.add('hidden'); refBox.innerHTML = ''; }
 
+        pendingBillDonorDetails = {};
+        updateDonorDetailsPreviewUI('bill');
+        clearBillPhoto();
         // সবসময় ক্যাশ ডিফল্ট থাকবে
         setRadioVal('billPayMode', 'cash');
         handleBillPayModeChange();
@@ -3082,6 +4171,11 @@ function saveBill() {
             advanceAmt = Number(rawAdvance) || 0;
         }
 
+        const detailsTag = serializeDonorDetailsTag(pendingBillDonorDetails);
+        if (detailsTag) {
+            finalRemarks = finalRemarks ? `${finalRemarks} ${detailsTag}` : detailsTag;
+        }
+
         const item = {
             id: Date.now().toString(), 
             puja: activePuja, 
@@ -3091,8 +4185,9 @@ function saveBill() {
             bengali_name: nameBn, 
             projected: projectedAmt,
             paid: advanceAmt, 
-            due: Math.max(0, projectedAmt - advanceAmt), 
-            remarks: finalRemarks
+            due: payMode === 'samagri' ? 0 : Math.max(0, projectedAmt - advanceAmt), 
+            remarks: finalRemarks,
+            photo: pendingBillPhotoBase64 || ''
         };
         
         globalData.income.push(item); 
@@ -3215,8 +4310,11 @@ function saveDuplicateBillUpdate() {
             const paidAmt = Number(row.paid) || 0; 
             const dueAmt = Number(row.due) || 0;
             
+            const detailsBracket = formatDonorDetailsBracket(parseDonorDetailsFromRemarks(row.remarks));
+            const cleanRemDisp = stripDonorDetailsTag(row.remarks);
             let dueHtml = '';
-            if (projectedAmt === 0) { dueHtml = `<span class="text-gray-400 font-bold">-</span>`; } 
+            if (modeInfo.mode === 'samagri') { dueHtml = `<span class="text-green-600 font-bold">₹0</span>`; }
+            else if (projectedAmt === 0) { dueHtml = `<span class="text-gray-400 font-bold">-</span>`; } 
             else if (dueAmt > 0) { dueHtml = `<span class="text-red-600 font-bold">₹${dueAmt}</span>`; } 
             else { dueHtml = `<span class="text-green-600 font-bold">₹0</span>`; }
 
@@ -3239,13 +4337,14 @@ function saveDuplicateBillUpdate() {
             tr.onclick = (e) => { if(!e.target.closest('button')) openCollectionModal(row.id); };
             tr.innerHTML = `
                <td class="text-gray-500">${formatDisplayDate(row.date)}</td><td class="text-center text-gray-500">${serial}</td>
-                <td>${row.para}</td><td class="font-bold text-gray-700">${row.english_name}</td><td class="font-siliguri">${row.bengali_name}</td>
+                <td>${row.para}</td><td class="font-bold text-gray-700">${row.english_name}</td><td class="font-siliguri">${row.bengali_name}${detailsBracket ? `<span class="donor-details-sub text-gray-500">${detailsBracket}</span>` : ''}</td>
                 <td class="text-right font-mono text-gray-500 font-bold">${projectedAmt > 0 ? '₹'+projectedAmt : '-'}</td>
                 <td class="text-right font-mono text-green-600 font-bold">${paidDisplayHtml}</td><td class="text-right font-mono">${dueHtml}</td>
-                <td class="text-xs text-gray-600 max-w-[180px] break-words">${row.remarks ? row.remarks : '<span class="text-gray-300">-</span>'}</td>
+                <td class="text-xs text-gray-600 max-w-[180px] break-words">${cleanRemDisp ? cleanRemDisp : '<span class="text-gray-300">-</span>'}</td>
                 <td class="text-center">
                     <div class="flex justify-center items-center gap-1 sm:gap-2">
-                        <button onclick="previewReceipt('${row.id}')" class="bg-green-100 text-green-700 p-2 rounded hover:bg-green-600 hover:text-white transition" title="রিসিপ্ট প্রিন্ট"><i data-lucide="receipt" class="w-4 h-4"></i></button>
+                        ${row.photo ? `<button onclick="openIncomePhotoModal('${row.id}')" class="bg-amber-100 text-amber-800 p-2 rounded hover:bg-amber-600 hover:text-white transition" title="সংযুক্ত ছবি দেখুন"><i data-lucide="image" class="w-4 h-4"></i></button>` : ''}
+                        <button onclick="previewReceipt('${row.id}')" class="bg-green-100 text-green-700 p-2 rounded hover:bg-green-600 hover:text-white transition" title="রিসিপ্ট / মেমো"><i data-lucide="receipt" class="w-4 h-4"></i></button>
                         <button onclick="openUtilizeModal('${row.id}')" class="bg-purple-100 text-purple-700 w-8 h-8 rounded hover:bg-purple-700 hover:text-white transition font-mono font-extrabold text-sm flex items-center justify-center shadow-sm" title="Utilize (নির্দিষ্ট উদ্দেশ্যে খরচ)">U</button>
                         <button onclick="openFullEditModal('${row.id}')" class="bg-blue-100 text-blue-600 p-2 rounded hover:bg-blue-600 hover:text-white transition" title="এডিট করুন"><i data-lucide="pencil" class="w-4 h-4"></i></button>
                         <button onclick="deleteIncome('${row.id}')" class="bg-red-100 text-red-600 p-2 rounded hover:bg-red-600 hover:text-white transition" title="ডিলিট করুন"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
@@ -3320,7 +4419,7 @@ function saveDuplicateBillUpdate() {
             }
 
             data[idx].paid += payNum; 
-            data[idx].due = Math.max(0, data[idx].projected - data[idx].paid); 
+            data[idx].due = (payMode === 'samagri' || parsePaymentModeFromItem(data[idx]).mode === 'samagri') ? 0 : Math.max(0, data[idx].projected - data[idx].paid); 
             data[idx].date = colDate; 
             if (addedRemark) {
                 data[idx].remarks = data[idx].remarks ? `${data[idx].remarks} | ${addedRemark}` : addedRemark;
@@ -3354,7 +4453,9 @@ function saveDuplicateBillUpdate() {
         document.getElementById('editFullPara').value = item.para; 
         document.getElementById('editFullProj').value = item.projected; 
         document.getElementById('editFullPaid').value = item.paid; 
-        document.getElementById('editFullRemarks').value = item.remarks || '';
+        pendingEditDonorDetails = parseDonorDetailsFromRemarks(item.remarks);
+        updateDonorDetailsPreviewUI('edit');
+        document.getElementById('editFullRemarks').value = stripDonorDetailsTag(item.remarks || '');
         document.getElementById('fullEditModal').classList.remove('hidden'); 
     }
 
@@ -3369,8 +4470,12 @@ function saveDuplicateBillUpdate() {
             data[idx].para = document.getElementById('editFullPara').value; 
             data[idx].projected = Number(document.getElementById('editFullProj').value); 
             data[idx].paid = Number(document.getElementById('editFullPaid').value); 
-            data[idx].due = Math.max(0, data[idx].projected - data[idx].paid); 
-            data[idx].remarks = safeTrim(document.getElementById('editFullRemarks').value);
+            let updatedRem = safeTrim(document.getElementById('editFullRemarks').value);
+            const editDetailsTag = serializeDonorDetailsTag(pendingEditDonorDetails);
+            if (editDetailsTag) updatedRem = updatedRem ? `${updatedRem} ${editDetailsTag}` : editDetailsTag;
+            data[idx].remarks = updatedRem;
+            const editModeInfo = parsePaymentModeFromItem(data[idx]);
+            data[idx].due = editModeInfo.mode === 'samagri' ? 0 : Math.max(0, data[idx].projected - data[idx].paid);
             
             syncData('update', 'income', data[idx]); 
             
@@ -3821,6 +4926,7 @@ function saveDuplicateBillUpdate() {
                 <td class="p-3 text-xs text-gray-600">${remStr || '-'}</td>
                 <td class="p-3 text-center">
                     <div class="flex justify-center items-center gap-1.5 sm:gap-2">
+                        <button onclick="previewExpenseVoucher('${row.id}')" class="bg-amber-100 text-amber-800 p-2 rounded hover:bg-amber-600 hover:text-white transition" title="খরচের ভাউচার (Voucher)"><i data-lucide="file-text" class="w-4 h-4"></i></button>
                         ${attachHtml}
                         <button onclick="openExpenseEdit('${row.id}')" class="bg-blue-100 text-blue-600 p-2 rounded hover:bg-blue-600 hover:text-white transition" title="এডিট করুন"><i data-lucide="pencil" class="w-4 h-4"></i></button>
                         <button onclick="deleteExpense('${row.id}')" class="bg-red-100 text-red-600 p-2 rounded hover:bg-red-600 hover:text-white transition" title="ডিলিট করুন"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
@@ -4676,6 +5782,12 @@ function handleReportUI() {
         document.getElementById('pdfBtn').classList.remove('hidden'); 
         document.getElementById('excelBtn').classList.remove('hidden'); 
         document.getElementById('aiSummaryBtn').classList.remove('hidden');
+        const shareRepBtn = document.getElementById('shareReportBtn');
+        if (shareRepBtn) shareRepBtn.classList.remove('hidden');
+        const repSigFooter = document.getElementById('repDigitalSigFooter');
+        if (repSigFooter) {
+            getDscSvgText().then(() => { repSigFooter.innerHTML = buildDigitalSignatureHtml(); });
+        }
 
         const pujaBadge = document.getElementById('repActivePujaBadge');
         if (pujaBadge) {
@@ -4698,35 +5810,41 @@ function handleReportUI() {
         let columns = [];
         let filteredResults = [];
 
-        const renderIncomeGroupedWithVariants = (targetTbody, groupedDataObj, colsArr, isCarOnlyFlag, groupByMode, repKind) => {
+        const renderIncomeGroupedWithVariants = (targetTbody, groupedDataObj, colsArr, isCarOnlyFlag, groupByMode, repKind, destIdMap = null) => {
             let grandTot = 0;
+            // ক্যাশ ও অনলাইন আগে এবং প্রতিটি তারিখ/গ্রুপের শেষে যোগফলের ঠিক আগে সামগ্রী (row ভিত্তিক) থাকবে
             const variantOrder = [
                 { key: 'cash', title: 'ক্যাশ (Cash)', bg: 'bg-green-50', text: 'text-green-800', badge: '<span class="text-green-700 font-bold">[ক্যাশ]</span> ' },
-                { key: 'samagri', title: 'সামগ্রী (Goods)', bg: 'bg-orange-50', text: 'text-orange-800', badge: '<span class="text-orange-700 font-bold">[সামগ্রী]</span> ' },
-                { key: 'online', title: 'অনলাইন (Online)', bg: 'bg-blue-50', text: 'text-blue-800', badge: '<span class="text-blue-700 font-bold">[অনলাইন]</span> ' }
+                { key: 'online', title: 'অনলাইন (Online)', bg: 'bg-blue-50', text: 'text-blue-800', badge: '<span class="text-blue-700 font-bold">[অনলাইন]</span> ' },
+                { key: 'samagri', title: 'সামগ্রী (অর্থের পরিবর্তে প্রদত্ত জিনিস)', bg: 'bg-orange-50', text: 'text-orange-800', badge: '<span class="text-orange-700 font-bold">[সামগ্রী]</span> ' }
             ];
 
+            let grpCounter = 0;
             for (let groupKey in groupedDataObj) {
                 let groupItems = groupedDataObj[groupKey];
                 let groupTotal = 0;
                 let groupDueTotal = 0;
+                const pdfDestId = (destIdMap && destIdMap[groupKey]) ? destIdMap[groupKey] : `dest_grp_${grpCounter}`;
+                grpCounter++;
 
                 const groupHeaderTitle = groupByMode === 'date' ? `তারিখ: ${groupKey}` : (groupByMode === 'mode' ? `মাধ্যম: ${groupKey}` : `উৎস/পাড়া: ${groupKey}`);
-                targetTbody.innerHTML += `<tr><td colspan="${colsArr.length}" class="border p-2 bg-blue-100 text-blue-900 font-bold text-base">${groupHeaderTitle}</td></tr>`;
+                targetTbody.innerHTML += `<tr id="html_${pdfDestId}"><td colspan="${colsArr.length}" data-pdf-id="${pdfDestId}" class="border p-2 bg-blue-100 text-blue-900 font-bold text-base">${groupHeaderTitle}</td></tr>`;
 
                 const renderItemRow = (r, mInfo, modeBadgeHtml) => {
                     let paidAmt = Number(r.paid) || 0;
-                    let dueAmt = Number(r.due) || 0;
+                    let dueAmt = mInfo.mode === 'samagri' ? 0 : (Number(r.due) || 0);
                     let projectedAmt = Number(r.projected) || (paidAmt + dueAmt);
-                    let remarks = r.remarks || '-';
+                    let cleanRem = stripDonorDetailsTag(r.remarks || '');
+                    let remarks = cleanRem || '-';
                     let displayDate = formatDisplayDate(r.date);
+                    let detailsBracket = formatDonorDetailsBracket(parseDonorDetailsFromRemarks(r.remarks));
 
                     groupTotal += paidAmt;
                     groupDueTotal += dueAmt;
                     grandTot += (repKind === 'due_list' ? dueAmt : paidAmt);
 
                     if (isCarOnlyFlag) {
-                        let dueHtml = projectedAmt === 0 ? '-' : `₹${dueAmt}`;
+                        let dueHtml = (projectedAmt === 0 || mInfo.mode === 'samagri') ? '-' : `₹${dueAmt}`;
                         targetTbody.innerHTML += `<tr class="hover:bg-gray-50">
                             <td class="border p-2 font-mono font-bold text-blue-800">${r.carNumber}</td>
                             <td class="border p-2 text-xs text-gray-800 font-semibold">${r.type}</td>
@@ -4735,14 +5853,19 @@ function handleReportUI() {
                             <td class="border p-2 text-xs">${modeBadgeHtml}${remarks}</td>
                         </tr>`;
                     } else {
-                        let name = r.t === 'para' ? `${r.english_name} <br><span class="text-xs text-gray-500">${r.bengali_name}</span>` : `<span class="font-mono font-bold text-blue-800">${r.carNumber}</span><br><span class="text-xs text-gray-500">${r.type}</span>`;
+                        let name = r.t === 'para'
+                            ? `<span class="font-bold">${r.bengali_name || r.english_name}</span>${r.english_name && r.bengali_name ? ` <span class="text-xs text-gray-600">(${r.english_name})</span>` : ''}`
+                            : `<span class="font-mono font-bold text-blue-800">${r.carNumber}</span><br><span class="text-xs text-gray-500">${r.type}</span>`;
+                        if (detailsBracket) {
+                            name += `<span class="donor-details-sub">${detailsBracket}</span>`;
+                        }
                         if (groupByMode !== 'source' && r.para) {
                             name += `<div class="text-[10px] text-purple-700 font-bold">${r.para}</div>`;
                         }
-                        let dueHtml = projectedAmt === 0 ? '-' : `₹${dueAmt}`;
+                        let dueHtml = (projectedAmt === 0 || mInfo.mode === 'samagri') ? '-' : `₹${dueAmt}`;
                         let paidCellText = `₹${paidAmt}`;
-                        if (mInfo.mode === 'samagri' && mInfo.detail) {
-                            paidCellText = `${paidAmt > 0 ? '₹' + paidAmt + ' + ' : ''}${mInfo.detail}`;
+                        if (mInfo.mode === 'samagri') {
+                            paidCellText = `${paidAmt > 0 ? '₹' + paidAmt + ' + ' : ''}${mInfo.detail || 'সামগ্রী'}`;
                         }
                         targetTbody.innerHTML += `<tr class="hover:bg-gray-50">
                             <td class="border p-2">${name}</td>
@@ -4762,7 +5885,7 @@ function handleReportUI() {
                         renderItemRow(r, mInfo, vMeta.badge);
                     });
                 } else {
-                    // প্রতিটি আয়ের উৎসের মধ্যে ক্যাশ, সামগ্রী ও অনলাইন ভাগে বিভক্ত থাকবে
+                    // ক্যাশ ও অনলাইন আগে, এবং প্রতিটি তারিখ/গ্রুপের শেষে যোগফলের ঠিক আগে সামগ্রী row-ভিত্তিক থাকবে
                     variantOrder.forEach(vMeta => {
                         const vItems = groupItems.filter(r => parsePaymentModeFromItem(r).mode === vMeta.key);
                         if (vItems.length === 0) return;
@@ -4773,23 +5896,23 @@ function handleReportUI() {
                         vItems.forEach(r => {
                             const mInfo = parsePaymentModeFromItem(r);
                             vPaidSum += Number(r.paid) || 0;
-                            vDueSum += Number(r.due) || 0;
+                            vDueSum += mInfo.mode === 'samagri' ? 0 : (Number(r.due) || 0);
                             renderItemRow(r, mInfo, vMeta.badge);
                         });
-                        const vTotalText = repKind === 'due_list'
-                            ? `₹${vDueSum}/- টাকা`
-                            : (vMeta.key === 'samagri' ? `${vItems.length} টি${vPaidSum > 0 ? ' (₹' + vPaidSum + ')' : ''}` : `₹${vPaidSum}/- টাকা`);
-                        targetTbody.innerHTML += `<tr>
-                            <td colspan="${colsArr.length - 2}" class="border px-3 py-1 text-right font-bold text-xs ${vMeta.text} ${vMeta.bg}">${groupKey} — ${vMeta.title} মোট:</td>
-                            <td colspan="2" class="border px-3 py-1 text-left font-bold text-xs ${vMeta.text} ${vMeta.bg}">${vTotalText}</td>
-                        </tr>`;
+                        if (vMeta.key !== 'samagri') {
+                            const vTotalText = repKind === 'due_list' ? `₹${vDueSum}/- টাকা` : `₹${vPaidSum}/- টাকা`;
+                            targetTbody.innerHTML += `<tr>
+                                <td colspan="${colsArr.length - 2}" class="border px-3 py-1 text-right font-bold text-xs ${vMeta.text} ${vMeta.bg}">${groupKey} — ${vMeta.title} মোট:</td>
+                                <td colspan="2" class="border px-3 py-1 text-left font-bold text-xs ${vMeta.text} ${vMeta.bg}">${vTotalText}</td>
+                            </tr>`;
+                        }
                     });
                 }
 
                 const gVar = computeDonationVariantStats(groupItems);
                 let sumLabel = repKind === 'due_list' ? 'মোট বাকী' : 'মোট আয়';
                 let sumValue = repKind === 'due_list' ? groupDueTotal : groupTotal;
-                let variantNote = repKind === 'due_list' ? '' : ` <span class="text-xs font-semibold text-gray-600">(ক্যাশ: ₹${gVar.cashAmt} | সামগ্রী: ${gVar.samagriCount} টি | অনলাইন: ₹${gVar.onlineAmt})</span>`;
+                let variantNote = repKind === 'due_list' ? '' : ` <span class="text-xs font-semibold text-gray-600">(ক্যাশ: ₹${gVar.cashAmt} | অনলাইন: ₹${gVar.onlineAmt} | সামগ্রী: ${gVar.samagriCount} টি)</span>`;
                 targetTbody.innerHTML += `<tr>
                     <td colspan="${colsArr.length - 2}" class="border p-2 text-right font-bold text-gray-800 bg-purple-50">${groupKey} এর ${sumLabel}:</td>
                     <td colspan="2" class="border p-2 text-left font-bold text-purple-800 bg-purple-50">${sumValue}/- টাকা${variantNote}</td>
@@ -4822,9 +5945,13 @@ function handleReportUI() {
                 groupedIncSummary[gKey].push(r);
             });
 
+            const sourceSummaryList = buildIncomeSourceSummaryList(rawInc, rawCar);
+            const incDestIdMap = {};
+            sourceSummaryList.forEach((s, idx) => { incDestIdMap[s.name] = `dest_inc_${idx}`; });
+
             let headerRow = '<tr>'; columns.forEach(c => headerRow += `<th class="border p-2 text-left bg-gray-100">${c}</th>`); headerRow += '</tr>'; thead.innerHTML = headerRow;
 
-            const totalIn = renderIncomeGroupedWithVariants(tbody, groupedIncSummary, columns, false, 'source', 'income');
+            const totalIn = renderIncomeGroupedWithVariants(tbody, groupedIncSummary, columns, false, 'source', 'income', incDestIdMap);
             if (Object.keys(groupedIncSummary).length > 0) {
                 tbody.innerHTML += `<tr>
                     <td colspan="${columns.length - 2}" class="border p-3 text-right font-bold text-lg text-green-900 bg-yellow-100">শেষে সর্বোমোট আয় :-</td>
@@ -4847,11 +5974,15 @@ function handleReportUI() {
             });
 
             let expBodyHtml = '';
+            const expDateDestMap = {};
+            let expDateIdx = 0;
             for (let dateKey in groupedExpSummary) {
                 let dailyItems = groupedExpSummary[dateKey];
                 let dailyTotal = 0;
                 let displayDate = formatDisplayDate(dateKey);
-                expBodyHtml += `<tr><td colspan="4" class="border p-2 bg-red-100 text-red-900 font-bold text-base">তারিখ: ${displayDate}</td></tr>`;
+                const expDestId = `dest_exp_${expDateIdx++}`;
+                expDateDestMap[displayDate] = expDestId;
+                expBodyHtml += `<tr id="html_${expDestId}"><td colspan="4" data-pdf-id="${expDestId}" class="border p-2 bg-red-100 text-red-900 font-bold text-base">তারিখ: ${displayDate}</td></tr>`;
                 dailyItems.forEach(r => {
                     let amount = Number(r.amount) || 0;
                     dailyTotal += amount;
@@ -4904,10 +6035,50 @@ function handleReportUI() {
             }
 
             const balanceAmt = totalIn - totalEx;
-            document.getElementById('repTotalDisplay').innerText = `আয়: ₹${totalIn} | ব্যয়: ₹${totalEx} | স্থিতি: ₹${balanceAmt}`;
+            const komBeshiLabel = balanceAmt >= 0 ? `বেশী / উদ্বৃত্ত (+₹${balanceAmt})` : `কম / ঘাটতি (-₹${Math.abs(balanceAmt)})`;
+            document.getElementById('repTotalDisplay').innerText = `আয়: ₹${totalIn} | ব্যয়: ₹${totalEx} | কম-বেশী: ${komBeshiLabel}`;
 
-            // Build Page 1: ব্যালেন্স শীট (Balance Sheet) & Page 2: আয়ের সামারী (চাঁদার উৎসের নাম - মোট চাঁদা)
-            const sourceSummaryList = buildIncomeSourceSummaryList(rawInc, rawCar);
+            // ব্যয়ের সামারী তৈরি: একই ব্যয় একাধিকবার হলে যোগ করে > ₹২০০০ হলে আলাদা রো, বাকি সব "খুচরো খরচা ও অন্যান্য"
+            const expReasonMap = new Map();
+            rawExp.forEach(e => {
+                const key = cleanSpaceText(e.reason || 'অন্যান্য খরচ');
+                if (!expReasonMap.has(key)) expReasonMap.set(key, { reason: key, total: 0, count: 0 });
+                const entry = expReasonMap.get(key);
+                entry.total += (Number(e.amount) || 0);
+                entry.count += 1;
+            });
+            const majorExpSummary = [];
+            let khuchroTotal = 0;
+            let khuchroCount = 0;
+            Array.from(expReasonMap.values()).sort((a, b) => b.total - a.total).forEach(entry => {
+                if (entry.total > 2000) {
+                    majorExpSummary.push(entry);
+                } else {
+                    khuchroTotal += entry.total;
+                    khuchroCount += entry.count;
+                }
+            });
+            let expSummaryPageRows = '';
+            let expSumSl = 1;
+            majorExpSummary.forEach(m => {
+                expSummaryPageRows += `<tr onclick="scrollToReportSection('repExpenseDetailSection')" class="hover:bg-red-50 cursor-pointer">
+                    <td class="border p-2.5 text-center font-bold text-gray-700 w-12">${expSumSl++}</td>
+                    <td data-pdf-link="dest_exp_sec" class="border p-2.5 font-bold text-gray-900 pdf-jump-link">${m.reason}${m.count > 1 ? ` (${m.count} বার)` : ''}</td>
+                    <td class="border p-2.5 text-right font-mono font-bold text-red-900">₹${m.total}</td>
+                </tr>`;
+            });
+            if (khuchroCount > 0) {
+                expSummaryPageRows += `<tr onclick="scrollToReportSection('repExpenseDetailSection')" class="hover:bg-red-50 cursor-pointer bg-amber-50/60">
+                    <td class="border p-2.5 text-center font-bold text-gray-700 w-12">${expSumSl++}</td>
+                    <td data-pdf-link="dest_exp_sec" class="border p-2.5 font-bold text-gray-900 pdf-jump-link">খুচরো খরচা ও অন্যান্য (₹২০০০ বা তার কম — ${khuchroCount} টি খাত)</td>
+                    <td class="border p-2.5 text-right font-mono font-bold text-red-900">₹${khuchroTotal}</td>
+                </tr>`;
+            }
+            if (!expSummaryPageRows) {
+                expSummaryPageRows = `<tr><td colspan="3" class="border p-3 text-center text-gray-400">কোনো খরচের তথ্য নেই</td></tr>`;
+            }
+
+            // Build Page 1: ব্যালেন্স শীট (Balance Sheet) & Page 2: আয়ের সামারী (ক্লিক করলে নির্দিষ্ট পেজে যাবে)
             const expByDateMap = new Map();
             rawExp.forEach(e => {
                 const dKey = formatDisplayDate(e.date);
@@ -4916,9 +6087,10 @@ function handleReportUI() {
 
             let incSumRowsHtml = '';
             sourceSummaryList.forEach((s, idx) => {
-                incSumRowsHtml += `<tr>
-                    <td class="border p-2 font-bold text-gray-800">${idx + 1}। ${s.name}</td>
-                    <td class="border p-2 text-right font-mono font-bold text-green-700">₹${s.total}</td>
+                const targetId = incDestIdMap[s.name] || `dest_inc_${idx}`;
+                incSumRowsHtml += `<tr onclick="scrollToReportSection('html_${targetId}')" class="hover:bg-green-50 cursor-pointer">
+                    <td data-pdf-link="${targetId}" class="border p-2 font-bold text-gray-800 pdf-jump-link">${idx + 1}। ${s.name}</td>
+                    <td data-pdf-link="${targetId}" class="border p-2 text-right font-mono font-bold text-green-700">₹${s.total}</td>
                 </tr>`;
             });
             if (!incSumRowsHtml) {
@@ -4928,9 +6100,10 @@ function handleReportUI() {
             let expSumRowsHtml = '';
             let expIdx = 1;
             for (const [dStr, dAmt] of expByDateMap.entries()) {
-                expSumRowsHtml += `<tr>
-                    <td class="border p-2 font-bold text-gray-800">${expIdx++}। তারিখ: ${dStr}</td>
-                    <td class="border p-2 text-right font-mono font-bold text-red-600">₹${dAmt}</td>
+                const targetExpId = expDateDestMap[dStr] || 'dest_exp_sec';
+                expSumRowsHtml += `<tr onclick="scrollToReportSection('html_${targetExpId}')" class="hover:bg-red-50 cursor-pointer">
+                    <td data-pdf-link="${targetExpId}" class="border p-2 font-bold text-gray-800 pdf-jump-link">${expIdx++}। তারিখ: ${dStr}</td>
+                    <td data-pdf-link="${targetExpId}" class="border p-2 text-right font-mono font-bold text-red-600">₹${dAmt}</td>
                 </tr>`;
             }
             if (!expSumRowsHtml) {
@@ -4940,9 +6113,10 @@ function handleReportUI() {
             const allVarStats = computeDonationVariantStats([...rawInc, ...rawCar]);
             let sourceSummaryPageRows = '';
             sourceSummaryList.forEach((s, idx) => {
-                sourceSummaryPageRows += `<tr class="hover:bg-green-50">
+                const targetId = incDestIdMap[s.name] || `dest_inc_${idx}`;
+                sourceSummaryPageRows += `<tr onclick="scrollToReportSection('html_${targetId}')" class="hover:bg-green-50 cursor-pointer">
                     <td class="border p-2.5 text-center font-bold text-gray-600 w-12">${idx + 1}</td>
-                    <td class="border p-2.5 font-bold text-gray-800">${s.name}</td>
+                    <td data-pdf-link="${targetId}" class="border p-2.5 font-bold text-gray-800 pdf-jump-link">${s.name}</td>
                     <td class="border p-2.5 text-right font-mono text-green-700">₹${s.cash}</td>
                     <td class="border p-2.5 text-right font-mono text-blue-700">₹${s.online}</td>
                     <td class="border p-2.5 text-center font-mono text-orange-700 font-bold">${s.samagriCount > 0 ? s.samagriCount + ' টি' + (s.samagriAmt > 0 ? ' (₹'+s.samagriAmt+')' : '') : '-'}</td>
@@ -4957,7 +6131,7 @@ function handleReportUI() {
                 prePages.innerHTML = `
                     <!-- ১ম পৃষ্ঠা: ব্যালেন্স শীট (Balance Sheet) -->
                     <div id="repBalanceSheetSection" class="border-2 border-purple-200 rounded-lg p-4 bg-white shadow-sm page-break-after">
-                        <h3 class="text-center font-extrabold text-lg sm:text-xl text-purple-900 underline mb-4">১ম পৃষ্ঠা: ব্যালেন্স শীট (Balance Sheet)</h3>
+                        <h3 class="text-center font-extrabold text-lg sm:text-xl text-purple-900 underline mb-4">১ম পৃষ্ঠা: ব্যালেন্সশীট ও কম-বেশী (Balance Sheet)</h3>
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
                             <div class="bg-green-50 border border-green-200 p-3 rounded text-center">
                                 <div class="text-xs font-bold text-gray-600">সর্বমোট আয় (Total Income)</div>
@@ -4968,8 +6142,8 @@ function handleReportUI() {
                                 <div class="text-xl font-extrabold text-red-700 mt-1">₹${totalEx}</div>
                             </div>
                             <div class="bg-blue-50 border border-blue-200 p-3 rounded text-center">
-                                <div class="text-xs font-bold text-gray-600">উদ্বৃত্ত / স্থিতি (Net Balance)</div>
-                                <div class="text-xl font-extrabold text-blue-800 mt-1">₹${balanceAmt}</div>
+                                <div class="text-xs font-bold text-gray-700">কম-বেশী (উদ্বৃত্ত / ঘাটতি)</div>
+                                <div class="text-lg sm:text-xl font-extrabold text-blue-900 mt-1">${komBeshiLabel}</div>
                             </div>
                         </div>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -5038,6 +6212,27 @@ function handleReportUI() {
                                     <td class="border p-3 text-right text-blue-700">₹${allVarStats.onlineAmt}</td>
                                     <td class="border p-3 text-center text-orange-700">${allVarStats.samagriCount} টি</td>
                                     <td class="border p-3 text-right">₹${totalIn}/- টাকা</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <!-- ৩য় অংশ: ব্যয়ের সামারী (₹২০০০ টাকার উপরে ও খুচরো খরচা) -->
+                    <div id="repExpenseSummarySection" class="border-2 border-red-200 rounded-lg p-4 bg-white shadow-sm page-break-after">
+                        <h3 class="text-center font-extrabold text-lg sm:text-xl text-red-900 underline mb-3">ব্যয়ের সামারী (₹২,০০০ টাকার উপরে ও খুচরো খরচা)</h3>
+                        <table class="w-full text-xs sm:text-sm border-collapse border">
+                            <thead>
+                                <tr class="bg-red-100 text-red-900">
+                                    <th class="border p-2 text-center w-12">ক্রমিক</th>
+                                    <th class="border p-2 text-left">ব্যয়ের খাত / বিবরণ</th>
+                                    <th class="border p-2 text-right">মোট খরচ</th>
+                                </tr>
+                            </thead>
+                            <tbody>${expSummaryPageRows}</tbody>
+                            <tfoot>
+                                <tr class="bg-red-100 font-extrabold text-red-900 text-sm sm:text-base">
+                                    <td colspan="2" class="border p-3 text-right">সর্বমোট ব্যয় :-</td>
+                                    <td class="border p-3 text-right">₹${totalEx}/- টাকা</td>
                                 </tr>
                             </tfoot>
                         </table>
@@ -5175,16 +6370,18 @@ function handleReportUI() {
                 const projected = parseNumericAmount(item.projected) || (paid + due);
 
                 if(type === 'due_list') {
+                    // সামগ্রী দান কখনোই বকেয়া তালিকায় থাকবে না
+                    if (modeInfo.mode === 'samagri') return false;
                     if (projected <= 0 || due <= 0) return false;
                 }
 
-                // Status Filter Logic (Paid, Due, Partial Due, All) - সামগ্রী দান Paid হিসেবে গণ্য হবে
+                // Status Filter Logic (Paid, Due, Partial Due, All) - সামগ্রী দান সর্বদা Income/Paid হিসেবে গণ্য হবে
                 if (statusFilter === 'paid') {
-                    if (due > 0 || (paid === 0 && modeInfo.mode !== 'samagri')) return false; 
+                    if (modeInfo.mode !== 'samagri' && (due > 0 || paid === 0)) return false; 
                 } else if (statusFilter === 'due') {
-                    if (paid > 0 || modeInfo.mode === 'samagri') return false; 
+                    if (modeInfo.mode === 'samagri' || paid > 0) return false; 
                 } else if (statusFilter === 'partial_due') {
-                    if ((paid === 0 && modeInfo.mode !== 'samagri') || due <= 0) return false; 
+                    if (modeInfo.mode === 'samagri' || paid === 0 || due <= 0) return false; 
                 }
 
                 return true;
@@ -5242,13 +6439,15 @@ function handleReportUI() {
                 if (prePages) {
                     let summaryRowsHtml = '';
                     let sIdx = 1;
+                    let gLinkIdx = 0;
                     for (let groupKey in groupedData) {
                         const grpItems = groupedData[groupKey];
                         const grpVar = computeDonationVariantStats(grpItems);
                         const grpSum = grpItems.reduce((acc, item) => acc + (Number(type === 'due_list' ? item.due : item.paid) || 0), 0);
-                        summaryRowsHtml += `<tr class="hover:bg-green-50">
+                        const targetGrpId = `dest_grp_${gLinkIdx++}`;
+                        summaryRowsHtml += `<tr onclick="scrollToReportSection('html_${targetGrpId}')" class="hover:bg-green-50 cursor-pointer">
                             <td class="border p-2 text-center font-bold text-gray-600 w-12">${sIdx++}</td>
-                            <td class="border p-2 font-bold text-gray-800">${groupKey}</td>
+                            <td data-pdf-link="${targetGrpId}" class="border p-2 font-bold text-gray-800 pdf-jump-link">${groupKey}</td>
                             <td class="border p-2 text-right font-mono text-green-700">₹${grpVar.cashAmt}</td>
                             <td class="border p-2 text-right font-mono text-blue-700">₹${grpVar.onlineAmt}</td>
                             <td class="border p-2 text-center font-mono text-orange-700 font-bold">${grpVar.samagriCount > 0 ? grpVar.samagriCount + ' টি' + (grpVar.samagriAmt > 0 ? ' (₹'+grpVar.samagriAmt+')' : '') : '-'}</td>
@@ -5545,7 +6744,7 @@ function handleReportUI() {
             tr.className = "border-b hover:bg-gray-50";
             tr.innerHTML = `
                 <td class="px-3 py-2 text-center">
-                    <input type="radio" name="activeSig" value="${index}" ${isChecked} onchange="makeActiveSignatory(${index})" class="w-4 h-4 accent-green-600 cursor-pointer">
+                    <input type="checkbox" name="activeSig" value="${index}" ${isChecked} onchange="makeActiveSignatory(${index})" class="w-4 h-4 accent-green-600 cursor-pointer">
                 </td>
                 <td class="px-3 py-2 font-bold text-gray-800">${sig.name}</td>
                 <td class="px-3 py-2 text-gray-600">${sig.desig}</td>
@@ -5584,7 +6783,23 @@ function handleReportUI() {
     }
 
     function makeActiveSignatory(index) {
-        globalData.signatures.forEach((s, i) => { s.isActive = (i === index); });
+        const list = globalData.signatures || [];
+        if (!list[index]) return;
+        const currentlyActive = list.filter(s => s.isActive);
+        if (list[index].isActive) {
+            if (currentlyActive.length <= 1) {
+                showPopup("অন্তত ১ জন স্বাক্ষরকারী সক্রিয় থাকতে হবে।");
+                renderSignatories();
+                return;
+            }
+            list[index].isActive = false;
+        } else {
+            if (currentlyActive.length >= 2) {
+                // সর্বোচ্চ ২ জন সক্রিয় থাকবে — সবচেয়ে পুরনো প্রথমজনকে আনচেক করে নতুনজনকে যুক্ত করা হচ্ছে
+                currentlyActive[0].isActive = false;
+            }
+            list[index].isActive = true;
+        }
         syncData('save_signatures', 'signatures', globalData.signatures);
         renderSignatories();
     }
@@ -5631,18 +6846,24 @@ function handleReportUI() {
     // OCR / SELECTABLE VECTOR TEXT PDF ENGINE & WEBINTOAPP DIRECT AUTO-DOWNLOAD
     // ==========================================
     let hindSiliguriFontLoaded = false;
+    let primaryPdfFontName = 'AdobeBengali';
+
+    function getPrimaryPdfFontName() {
+        return primaryPdfFontName;
+    }
+
+    function scrollToReportSection(domId) {
+        const el = document.getElementById(domId);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
 
     async function ensureBengaliPdfFont() {
-        if (hindSiliguriFontLoaded && window.pdfMake && window.pdfMake.vfs && window.pdfMake.vfs['HindSiliguri-Regular.ttf']) {
+        if (hindSiliguriFontLoaded && window.pdfMake && window.pdfMake.vfs && window.pdfMake.fonts && window.pdfMake.fonts[primaryPdfFontName]) {
             return true;
         }
         if (!window.pdfMake) return false;
         window.pdfMake.vfs = window.pdfMake.vfs || {};
-
-        const fontUrls = {
-            'HindSiliguri-Regular.ttf': 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/hindsiliguri/HindSiliguri-Regular.ttf',
-            'HindSiliguri-Bold.ttf': 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/hindsiliguri/HindSiliguri-Bold.ttf'
-        };
+        window.pdfMake.fonts = window.pdfMake.fonts || {};
 
         const arrayBufferToBase64 = (buffer) => {
             let binary = '';
@@ -5654,23 +6875,68 @@ function handleReportUI() {
             return btoa(binary);
         };
 
+        const fetchFirstBuffer = async (urls) => {
+            for (const u of urls) {
+                try {
+                    const res = await fetch(u);
+                    if (res.ok) return await res.arrayBuffer();
+                } catch (e) {}
+            }
+            return null;
+        };
+
         try {
-            const [regBuf, boldBuf] = await Promise.all([
-                fetch(fontUrls['HindSiliguri-Regular.ttf']).then(r => { if (!r.ok) throw new Error(); return r.arrayBuffer(); }),
-                fetch(fontUrls['HindSiliguri-Bold.ttf']).then(r => { if (!r.ok) throw new Error(); return r.arrayBuffer(); })
+            // 1. Load Adobe Bengali Bold (main Vector PDF font) & Shonar Bangla (Signature font) from GitHub
+            const [adobeBuf, shonarBuf] = await Promise.all([
+                fetchFirstBuffer(['./' + DSC_CONFIG.pdfFontFile, DSC_CONFIG.githubBase + DSC_CONFIG.pdfFontFile]),
+                fetchFirstBuffer(['./' + DSC_CONFIG.sigFontFile, DSC_CONFIG.githubBase + DSC_CONFIG.sigFontFile])
             ]);
-            window.pdfMake.vfs['HindSiliguri-Regular.ttf'] = arrayBufferToBase64(regBuf);
-            window.pdfMake.vfs['HindSiliguri-Bold.ttf'] = arrayBufferToBase64(boldBuf);
-            window.pdfMake.fonts = {
-                HindSiliguri: {
-                    normal: 'HindSiliguri-Regular.ttf',
-                    bold: 'HindSiliguri-Bold.ttf',
-                    italics: 'HindSiliguri-Regular.ttf',
-                    bolditalics: 'HindSiliguri-Bold.ttf'
+
+            if (adobeBuf) {
+                window.pdfMake.vfs['adobe-bengali-bold.ttf'] = arrayBufferToBase64(adobeBuf);
+                window.pdfMake.fonts.AdobeBengali = {
+                    normal: 'adobe-bengali-bold.ttf',
+                    bold: 'adobe-bengali-bold.ttf',
+                    italics: 'adobe-bengali-bold.ttf',
+                    bolditalics: 'adobe-bengali-bold.ttf'
+                };
+                primaryPdfFontName = 'AdobeBengali';
+            }
+
+            if (shonarBuf) {
+                window.pdfMake.vfs['Shonarb.ttf'] = arrayBufferToBase64(shonarBuf);
+                window.pdfMake.fonts.ShonarBangla = {
+                    normal: 'Shonarb.ttf',
+                    bold: 'Shonarb.ttf',
+                    italics: 'Shonarb.ttf',
+                    bolditalics: 'Shonarb.ttf'
+                };
+            }
+
+            // 2. Fallback to Hind Siliguri CDN if adobe-bengali-bold.ttf is unreachable
+            if (!adobeBuf) {
+                const [regBuf, boldBuf] = await Promise.all([
+                    fetchFirstBuffer(['https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/hindsiliguri/HindSiliguri-Regular.ttf']),
+                    fetchFirstBuffer(['https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/hindsiliguri/HindSiliguri-Bold.ttf'])
+                ]);
+                if (regBuf && boldBuf) {
+                    window.pdfMake.vfs['HindSiliguri-Regular.ttf'] = arrayBufferToBase64(regBuf);
+                    window.pdfMake.vfs['HindSiliguri-Bold.ttf'] = arrayBufferToBase64(boldBuf);
+                    window.pdfMake.fonts.HindSiliguri = {
+                        normal: 'HindSiliguri-Regular.ttf',
+                        bold: 'HindSiliguri-Bold.ttf',
+                        italics: 'HindSiliguri-Regular.ttf',
+                        bolditalics: 'HindSiliguri-Bold.ttf'
+                    };
+                    primaryPdfFontName = 'HindSiliguri';
                 }
-            };
-            hindSiliguriFontLoaded = true;
-            return true;
+            }
+
+            if (window.pdfMake.fonts[primaryPdfFontName]) {
+                hindSiliguriFontLoaded = true;
+                return true;
+            }
+            return false;
         } catch (err) {
             console.warn("Bengali font fetch failed, falling back:", err);
             return false;
@@ -5734,38 +7000,58 @@ function handleReportUI() {
 
             cells.forEach((cell) => {
                 const colSpan = parseInt(cell.getAttribute('colspan') || '1', 10);
-                const text = cell.innerText.replace(/\n+/g, ' ').trim();
                 const cls = cell.className || '';
+                const trCls = tr.className || '';
                 const isRight = cls.includes('text-right');
                 const isCenter = cls.includes('text-center');
-                const isBold = isHeaderRow || cls.includes('font-bold') || cls.includes('font-extrabold') || (tr.className || '').includes('font-bold') || (tr.className || '').includes('font-extrabold');
+                const isBold = isHeaderRow || cls.includes('font-bold') || cls.includes('font-extrabold') || trCls.includes('font-bold') || trCls.includes('font-extrabold');
+                const pdfId = cell.getAttribute('data-pdf-id');
+                const pdfLink = cell.getAttribute('data-pdf-link');
 
+                // প্রিন্ট-ফ্রেন্ডলি হাই-কন্ট্রাস্ট কালার (সাদাকালো প্রিন্টে একদম কালো ও স্পষ্ট আসবে)
                 let fillColor = null;
-                if (isHeaderRow || cls.includes('bg-gray-100')) fillColor = '#f3f4f6';
-                else if (cls.includes('bg-blue-100')) fillColor = '#dbeafe';
-                else if (cls.includes('bg-red-100') || (tr.className || '').includes('bg-red-100')) fillColor = '#fee2e2';
-                else if (cls.includes('bg-green-100') || (tr.className || '').includes('bg-green-100')) fillColor = '#dcfce7';
-                else if (cls.includes('bg-yellow-100') || (tr.className || '').includes('bg-yellow-100')) fillColor = '#fef9c3';
-                else if (cls.includes('bg-purple-50')) fillColor = '#faf5ff';
-                else if (cls.includes('bg-red-50')) fillColor = '#fef2f2';
-                else if (cls.includes('bg-green-50')) fillColor = '#f0fdf4';
+                if (cls.includes('bg-green-100') || trCls.includes('bg-green-100')) fillColor = '#e6f4ea';
+                else if (cls.includes('bg-red-100') || trCls.includes('bg-red-100')) fillColor = '#fce8e6';
+                else if (cls.includes('bg-blue-100')) fillColor = '#e8f0fe';
+                else if (cls.includes('bg-yellow-100') || trCls.includes('bg-yellow-100')) fillColor = '#fef7e0';
+                else if (isHeaderRow || cls.includes('bg-gray-100')) fillColor = '#eeeeee';
+                else if (cls.includes('bg-purple-50') || cls.includes('bg-orange-50') || cls.includes('bg-green-50') || cls.includes('bg-blue-50') || cls.includes('bg-red-50') || cls.includes('bg-amber-50')) fillColor = '#f6f6f6';
 
-                let color = '#1f2937';
-                if (cls.includes('text-green-')) color = '#15803d';
-                else if (cls.includes('text-red-')) color = '#b91c1c';
-                else if (cls.includes('text-blue-')) color = '#1e40af';
-                else if (cls.includes('text-purple-')) color = '#6b21a8';
+                // নামের নিচে ছোট ফন্টে ব্র্যাকেটে ব্যক্তিগত/দোকানের বিবরণ থাকলে তা আলাদা লাইনে ছোট আকারে দেখানো
+                const subDetailEl = cell.querySelector('.donor-details-sub');
+                let cellObj;
+                if (subDetailEl) {
+                    const subText = subDetailEl.innerText.replace(/\s+/g, ' ').trim();
+                    const clone = cell.cloneNode(true);
+                    clone.querySelectorAll('.donor-details-sub').forEach(el => el.remove());
+                    const mainText = clone.innerText.replace(/\n+/g, ' ').replace(/\s+/g, ' ').trim();
+                    cellObj = {
+                        stack: [
+                            { text: mainText || '-', bold: isBold, fontSize: 9.5, color: '#000000' },
+                            { text: subText, bold: false, fontSize: 7.5, color: '#000000', margin: [0, 1.5, 0, 0] }
+                        ],
+                        alignment: isRight ? 'right' : (isCenter ? 'center' : 'left'),
+                        margin: [3, 3, 3, 3]
+                    };
+                } else {
+                    const text = cell.innerText.replace(/\n+/g, ' ').replace(/\s+/g, ' ').trim();
+                    cellObj = {
+                        text: text || '-',
+                        bold: isBold,
+                        alignment: isRight ? 'right' : (isCenter ? 'center' : 'left'),
+                        color: '#000000',
+                        fontSize: isHeaderRow ? 10 : 9.5,
+                        margin: [3, 3, 3, 3]
+                    };
+                }
 
-                const cellObj = {
-                    text: text || '-',
-                    bold: isBold,
-                    alignment: isRight ? 'right' : (isCenter ? 'center' : 'left'),
-                    color: color,
-                    fontSize: isHeaderRow ? 10 : 9.5,
-                    margin: [3, 3, 3, 3]
-                };
                 if (fillColor) cellObj.fillColor = fillColor;
                 if (colSpan > 1) cellObj.colSpan = colSpan;
+                if (pdfId) cellObj.id = pdfId;
+                if (pdfLink) {
+                    cellObj.linkToDestination = pdfLink;
+                    cellObj.decoration = 'underline';
+                }
 
                 rowData.push(cellObj);
                 for (let k = 1; k < colSpan; k++) {
@@ -5774,7 +7060,7 @@ function handleReportUI() {
             });
 
             while (rowData.length < numCols) {
-                rowData.push({ text: '' });
+                rowData.push({ text: '', color: '#000000' });
             }
             if (rowData.length > numCols) {
                 rowData.length = numCols;
@@ -5791,26 +7077,18 @@ function handleReportUI() {
                 body: body
             },
             layout: {
-                hLineWidth: () => 0.6,
-                vLineWidth: () => 0.6,
-                hLineColor: () => '#cbd5e1',
-                vLineColor: () => '#cbd5e1'
+                hLineWidth: () => 0.75,
+                vLineWidth: () => 0.75,
+                hLineColor: () => '#000000',
+                vLineColor: () => '#000000'
             }
         };
     }
 
-    // ২. Direct OCR / Selectable Text PDF Download (No Screenshot, Auto-Named Direct Download)
-    async function downloadReportPDF() {
+    // ২. Vector PDF Blob Generator (Strictly Black Text/Tables + Page 1 Internal Links + Bengali Digital Signature)
+    async function generateReportPdfBlob() {
         const table = document.getElementById('exportableTable');
-        if (!table || table.getElementsByTagName('tr').length <= 1) {
-            showPopup("ডাউনলোড করার মতো কোনো ডাটা নেই!");
-            return;
-        }
-
-        const btn = document.getElementById('pdfBtn');
-        const oldHtml = btn.innerHTML;
-        btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin inline mr-1"></i> OCR PDF...';
-        safeCreateIcons();
+        if (!table || table.getElementsByTagName('tr').length <= 1) return null;
 
         const activePuja = document.getElementById('pujaSelect').value || '';
         const repType = document.getElementById('repType').value;
@@ -5820,77 +7098,108 @@ function handleReportUI() {
         const fileName = `মডার্ণ_স্পোর্টিং_ক্লাব_${activePuja.replace(/\s+/g, '_')}_${rawTitle.replace(/\s+/g, '_')}_${dateStr}.pdf`;
 
         try {
-            const fontReady = await ensureBengaliPdfFont();
+            const [fontReady, svgText] = await Promise.all([ensureBengaliPdfFont(), getDscSvgText()]);
             if (fontReady && window.pdfMake) {
+                const mainFont = getPrimaryPdfFontName();
                 const content = [];
 
-                const makeClubHeaderBlock = (subHeading) => [
-                    { text: 'মডার্ণ স্পোর্টিং ক্লাব', fontSize: 18, bold: true, color: '#D9381E', alignment: 'center', margin: [0, 0, 0, 2] },
-                    { text: 'ঠিকানা: ধলতিথা, বসিরহাট, উত্তর ২৪ পরগনা, ৭৪৩৪১২', fontSize: 9.5, color: '#4b5563', alignment: 'center', margin: [0, 0, 0, 3] },
-                    { text: `${activePuja} — ${subHeading}`, fontSize: 12, bold: true, color: '#1e3a8a', alignment: 'center', margin: [0, 0, 0, 6] },
-                    { text: `মোট হিসাব: ${totalDisplay}`, fontSize: 10.5, bold: true, color: '#111827', alignment: 'right', margin: [0, 0, 0, 8] }
+                const genDt = formatBengaliDateTimeNow();
+                const generatedOnStr = `Generated on: ${genDt.dateBn}, ${genDt.periodBn} ${genDt.timeBn}`;
+
+                // প্রিন্ট-ফ্রেন্ডলি হাই-কন্ট্রাস্ট সেকশন হেডার (রঙিন দেখাবে কিন্তু সাদাকালো প্রিন্টে কালোই আসবে)
+                const makeClubHeaderBlock = (subHeading, accentColor = '#102a5c', badgeFill = '#e8f0fe', sectionDestId = null) => [
+                    { text: 'মডার্ণ স্পোর্টিং ক্লাব', fontSize: 17, bold: true, color: '#000000', alignment: 'center', margin: [0, 0, 0, 1], ...(sectionDestId ? { id: sectionDestId } : {}) },
+                    { text: 'ঠিকানা: ধলতিথা, বসিরহাট, উত্তর ২৪ পরগনা, ৭৪৩৪১২', fontSize: 9, color: '#000000', alignment: 'center', margin: [0, 0, 0, 3] },
+                    {
+                        table: {
+                            widths: ['*'],
+                            body: [[{ text: `${activePuja} — ${subHeading}`, fontSize: 11.5, bold: true, color: accentColor, alignment: 'center', fillColor: badgeFill, margin: [4, 3, 4, 3] }]]
+                        },
+                        layout: { hLineWidth: () => 0.8, vLineWidth: () => 0.8, hLineColor: () => '#000000', vLineColor: () => '#000000' },
+                        margin: [0, 0, 0, 6]
+                    }
                 ];
 
-                // Check if Balance Sheet section exists (for All-in-One summary report)
                 const balSec = document.getElementById('repBalanceSheetSection');
                 const incSumSec = document.getElementById('repIncomeSummarySection');
+                const expSumSec = document.getElementById('repExpenseSummarySection');
 
                 if (repType === 'summary' && balSec) {
-                    // PAGE 1: BALANCE SHEET
-                    content.push(...makeClubHeaderBlock('১ম পৃষ্ঠা: ব্যালেন্স শীট (Balance Sheet)'));
+                    // ১ম পৃষ্ঠা: ব্যালেন্সশীট ও কম-বেশী
+                    content.push(...makeClubHeaderBlock('১ম পৃষ্ঠা: ব্যালেন্সশীট ও কম-বেশী (Balance Sheet)', '#102a5c', '#e8f0fe'));
+                    content.push({
+                        table: {
+                            widths: ['*'],
+                            body: [[{ text: `কম-বেশী / মোট হিসাব: ${totalDisplay}`, fontSize: 10.5, bold: true, color: '#102a5c', fillColor: '#fef7e0', alignment: 'center', margin: [4, 4, 4, 4] }]]
+                        },
+                        layout: { hLineWidth: () => 0.8, vLineWidth: () => 0.8, hLineColor: () => '#000000', vLineColor: () => '#000000' },
+                        margin: [0, 0, 0, 8]
+                    });
                     const balTables = balSec.querySelectorAll('table');
                     if (balTables.length >= 2) {
                         const leftT = domTableToPdfMakeBody(balTables[0]);
                         const rightT = domTableToPdfMakeBody(balTables[1]);
                         content.push({
                             columns: [
-                                { width: '*', stack: [{ text: 'জমা / আয়ের সংক্ষিপ্ত বিবরণ (Income)', bold: true, fontSize: 11, color: '#15803d', margin: [0, 0, 0, 4] }, leftT] },
-                                { width: 15, text: '' },
-                                { width: '*', stack: [{ text: 'খরচ / ব্যয়ের সংক্ষিপ্ত বিবরণ (Expense)', bold: true, fontSize: 11, color: '#b91c1c', margin: [0, 0, 0, 4] }, rightT] }
+                                { width: '*', stack: [{ text: 'জমা / আয়ের সংক্ষিপ্ত বিবরণ (ক্লিক করে পেজে যান)', bold: true, fontSize: 10, color: '#0b3d1e', linkToDestination: 'dest_inc_sec', decoration: 'underline', margin: [0, 0, 0, 3] }, leftT] },
+                                { width: 14, text: '' },
+                                { width: '*', stack: [{ text: 'খরচ / ব্যয়ের সংক্ষিপ্ত বিবরণ (ক্লিক করে পেজে যান)', bold: true, fontSize: 10, color: '#5c0a0a', linkToDestination: 'dest_exp_sec', decoration: 'underline', margin: [0, 0, 0, 3] }, rightT] }
                             ],
-                            margin: [0, 0, 0, 10]
+                            margin: [0, 0, 0, 6]
                         });
                     }
                     content.push({ text: '', pageBreak: 'after' });
 
-                    // PAGE 2: INCOME SOURCE SUMMARY (চাঁদার উৎসের নাম - মোট চাঁদা)
+                    // ২য় পৃষ্ঠা: আয়ের সামারী
                     if (incSumSec) {
                         const sumTableEl = incSumSec.querySelector('table');
                         const sumPdfTable = domTableToPdfMakeBody(sumTableEl);
                         if (sumPdfTable) {
-                            content.push(...makeClubHeaderBlock('২য় পৃষ্ঠা: আয়ের সামারী (চাঁদার উৎসের নাম - মোট চাঁদা)'));
+                            content.push(...makeClubHeaderBlock('আয়ের সামারী (চাঁদার উৎসের নাম ও মোট চাঁদা)', '#0b3d1e', '#e6f4ea'));
                             content.push(sumPdfTable);
-                            content.push({ text: '', pageBreak: 'after' });
                         }
                     }
 
-                    // PAGE 3+: DETAILED INCOME REPORT (উৎস অনুযায়ী ক্যাশ, সামগ্রী ও অনলাইন বিভক্ত)
-                    content.push(...makeClubHeaderBlock('৩য় পৃষ্ঠা: ' + rawTitle));
+                    // আয়ের সামারী শেষ হলে ব্যয়ের সামারী (₹২০০০ টাকার উপরে ও খুচরো খরচা)
+                    if (expSumSec) {
+                        const expSumTableEl = expSumSec.querySelector('table');
+                        const expSumPdfTable = domTableToPdfMakeBody(expSumTableEl);
+                        if (expSumPdfTable) {
+                            content.push({ text: '', margin: [0, 12, 0, 0] });
+                            content.push(...makeClubHeaderBlock('ব্যয়ের সামারী (₹২,০০০ টাকার উপরে ও খুচরো খরচা)', '#5c0a0a', '#fce8e6'));
+                            content.push(expSumPdfTable);
+                        }
+                    }
+
+                    content.push({ text: '', pageBreak: 'after' });
+
+                    // তারপর তারিখ/উৎস অনুযায়ী আয়ের বিস্তারিত
+                    content.push(...makeClubHeaderBlock('আয়ের বিস্তারিত বিবরণ', '#0b3d1e', '#e6f4ea', 'dest_inc_sec'));
                     const mainPdfTable = domTableToPdfMakeBody(table);
                     if (mainPdfTable) content.push(mainPdfTable);
 
-                    // NEXT PAGE+: EXPENSE REPORT (আয়ের রিপোর্ট শেষ হলে ব্যয়ের রিপোর্ট শুরু)
+                    // তারপর তারিখ অনুযায়ী ব্যয়ের বিস্তারিত
                     const expDetailTableEl = document.getElementById('repExpenseDetailTable');
                     if (expDetailTableEl) {
                         const expPdfTable = domTableToPdfMakeBody(expDetailTableEl);
                         if (expPdfTable) {
                             content.push({ text: '', pageBreak: 'after' });
-                            content.push(...makeClubHeaderBlock('ব্যয়ের বিস্তারিত রিপোর্ট (Expense Report)'));
+                            content.push(...makeClubHeaderBlock('ব্যয়ের বিস্তারিত বিবরণ (তারিখ অনুযায়ী)', '#5c0a0a', '#fce8e6', 'dest_exp_sec'));
                             content.push(expPdfTable);
                         }
                     }
                 } else {
-                    // For Income or Due List: Page 1 is Income Source Summary (চাঁদার উৎসের নাম - মোট চাঁদা), Page 2+ is Detailed Breakdown
                     if (incSumSec) {
                         const sumTableEl = incSumSec.querySelector('table');
                         const sumPdfTable = domTableToPdfMakeBody(sumTableEl);
                         if (sumPdfTable) {
-                            content.push(...makeClubHeaderBlock('আয়ের সামারী (চাঁদার উৎসের নাম - মোট চাঁদা)'));
+                            content.push(...makeClubHeaderBlock('আয়ের সামারী (চাঁদার উৎসের নাম ও মোট চাঁদা)', '#0b3d1e', '#e6f4ea'));
                             content.push(sumPdfTable);
                             content.push({ text: '', pageBreak: 'after' });
                         }
                     }
-                    content.push(...makeClubHeaderBlock(rawTitle));
+                    const isExpOnly = repType === 'expense';
+                    content.push(...makeClubHeaderBlock(rawTitle, isExpOnly ? '#5c0a0a' : '#0b3d1e', isExpOnly ? '#fce8e6' : '#e6f4ea', 'dest_inc_sec'));
                     const mainPdfTable = domTableToPdfMakeBody(table);
                     if (mainPdfTable) content.push(mainPdfTable);
                 }
@@ -5898,53 +7207,80 @@ function handleReportUI() {
                 const docDefinition = {
                     pageSize: 'A4',
                     pageOrientation: 'landscape',
-                    pageMargins: [24, 24, 24, 30],
+                    pageMargins: [24, 22, 24, 86],
                     defaultStyle: {
-                        font: 'HindSiliguri',
-                        fontSize: 10
+                        font: mainFont,
+                        fontSize: 9.5,
+                        color: '#000000'
                     },
+                    // প্রতি পাতায় উপরে ২ জন (বা সক্রিয়) সিগনেচার এবং তার ঠিক নীচে বাম-মাঝ-ডান ফুটার
                     footer: function(currentPage, pageCount) {
                         return {
-                            columns: [
-                                { text: 'মডার্ণ স্পোর্টিং ক্লাব (' + activePuja + ')', alignment: 'left', fontSize: 8.5, color: '#6b7280', margin: [24, 0, 0, 0] },
-                                { text: 'পৃষ্ঠা নং - ' + currentPage + ' / ' + pageCount, alignment: 'right', fontSize: 8.5, bold: true, color: '#374151', margin: [0, 0, 24, 0] }
+                            margin: [24, 4, 24, 0],
+                            stack: [
+                                buildDigitalSignaturePdfMake(svgText, mainFont),
+                                { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 794, y2: 0, lineWidth: 0.5, lineColor: '#000000' }], margin: [0, 3, 0, 2] },
+                                {
+                                    columns: [
+                                        { width: 'auto', text: 'পৃষ্ঠা নং - ' + enToBnDigits(currentPage) + ' / ' + enToBnDigits(pageCount), alignment: 'left', fontSize: 7.5, bold: true, color: '#000000' },
+                                        { width: '*', text: generatedOnStr, alignment: 'center', fontSize: 7.2, color: '#000000' },
+                                        { width: 'auto', text: totalDisplay, alignment: 'right', fontSize: 7.5, bold: true, color: '#000000' }
+                                    ]
+                                }
                             ]
                         };
                     },
                     content: content
                 };
 
-                pdfMake.createPdf(docDefinition).getBlob((blob) => {
-                    triggerDirectPdfDownload(blob, fileName);
-                    btn.innerHTML = oldHtml;
-                    safeCreateIcons();
+                const blob = await new Promise((resolve, reject) => {
+                    try { pdfMake.createPdf(docDefinition).getBlob(resolve); } catch (e) { reject(e); }
                 });
-                return;
+                return { blob, fileName };
             }
         } catch (err) {
             console.error("Vector OCR PDF Error, using fallback:", err);
         }
 
-        // Fallback if offline
+        // Offline fallback
         const element = document.getElementById('reportResultArea');
         const opt = {
-            margin:       [0.35, 0.35, 0.35, 0.35], 
+            margin:       [0.35, 0.35, 0.35, 0.35],
             filename:     fileName,
             image:        { type: 'jpeg', quality: 0.98 },
             html2canvas:  { scale: 2, useCORS: true },
             jsPDF:        { unit: 'in', format: 'a4', orientation: 'landscape' },
-            pagebreak:    { mode: ['css', 'legacy'], avoid: 'tr' } 
+            pagebreak:    { mode: ['css', 'legacy'], avoid: 'tr' }
         };
+        const blob = await html2pdf().set(opt).from(element).output('blob');
+        return { blob, fileName };
+    }
 
-        html2pdf().set(opt).from(element).output('blob').then((blob) => {
-            triggerDirectPdfDownload(blob, fileName);
-            btn.innerHTML = oldHtml;
-            safeCreateIcons();
-        }).catch(() => {
+    async function downloadReportPDF() {
+        const table = document.getElementById('exportableTable');
+        if (!table || table.getElementsByTagName('tr').length <= 1) {
+            showPopup("ডাউনলোড করার মতো কোনো ডাটা নেই!");
+            return;
+        }
+
+        const btn = document.getElementById('pdfBtn');
+        const oldHtml = btn.innerHTML;
+        btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin inline mr-1"></i> Vector PDF...';
+        safeCreateIcons();
+
+        try {
+            const res = await generateReportPdfBlob();
+            if (res && res.blob) {
+                triggerDirectPdfDownload(res.blob, res.fileName);
+            } else {
+                showPopup("PDF ডাউনলোড করতে সমস্যা হয়েছে।");
+            }
+        } catch (e) {
             showPopup("PDF ডাউনলোড করতে সমস্যা হয়েছে।");
+        } finally {
             btn.innerHTML = oldHtml;
             safeCreateIcons();
-        });
+        }
     }
 
     // ৩. OCR / Selectable Text Print (Includes Club Name, Page 1 Balance Sheet, Page 2 Source Summary & Details)
@@ -5973,15 +7309,23 @@ function handleReportUI() {
                     <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
                     <script src="https://cdn.tailwindcss.com"><\/script>
                     <style>
-                        body { font-family: 'Hind Siliguri', sans-serif; padding: 20px; color: #1f2937; background: #fff; }
-                        .club-header { text-align: center; border-bottom: 2px solid #b91c1c; padding-bottom: 10px; margin-bottom: 16px; }
-                        .club-header h1 { color: #D9381E; font-size: 24px; font-weight: 800; margin: 0; }
-                        .club-header p { color: #4b5563; font-size: 12px; margin: 2px 0 6px 0; font-weight: 600; }
-                        .puja-badge { display: inline-block; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 3px 12px; border-radius: 6px; font-weight: 700; font-size: 14px; }
-                        .total-box { text-align: right; font-weight: bold; margin-bottom: 10px; font-size: 15px; border-bottom: 2px solid #e5e7eb; padding-bottom: 8px; }
+                        @font-face { font-family: 'ShonarBangla'; src: url('./Shonarb.ttf') format('truetype'), url('https://mscport.github.io/msc/Shonarb.ttf') format('truetype'); }
+                        body, body * { color: #000000 !important; border-color: #000000 !important; }
+                        body { font-family: 'Hind Siliguri', sans-serif; padding: 20px; color: #000000; background: #fff; }
+                        .club-header { text-align: center; border-bottom: 2px solid #000000; padding-bottom: 10px; margin-bottom: 16px; }
+                        .club-header h1 { color: #000000; font-size: 24px; font-weight: 800; margin: 0; }
+                        .club-header p { color: #000000; font-size: 12px; margin: 2px 0 6px 0; font-weight: 600; }
+                        .puja-badge { display: inline-block; background: #ffffff; border: 1px solid #000000; color: #000000; padding: 3px 12px; border-radius: 4px; font-weight: 700; font-size: 14px; }
+                        .total-box { text-align: right; font-weight: bold; margin-bottom: 10px; font-size: 15px; border-bottom: 2px solid #000000; padding-bottom: 8px; }
                         table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12.5px; }
-                        th, td { border: 1px solid #cbd5e1; padding: 7px 8px; text-align: left; }
-                        th { background-color: #f3f4f6; font-weight: 700; }
+                        th, td { border: 1px solid #000000; padding: 7px 8px; text-align: left; color: #000000; }
+                        th { background-color: #efefef !important; font-weight: 700; }
+                        .donor-details-sub { display: block; font-size: 10px; line-height: 1.3; margin-top: 2px; }
+                        .dsc-stamp-box { position: relative; display: inline-block; text-align: left; font-family: 'ShonarBangla', 'Hind Siliguri', sans-serif; padding: 4px 6px; min-width: 195px; line-height: 1.28; }
+                        .dsc-stamp-title { font-size: 16px; font-weight: 800; margin: 0 0 3px 0; }
+                        .dsc-stamp-body { position: relative; z-index: 1; font-size: 11px; font-weight: 600; }
+                        .dsc-stamp-body p { margin: 0; }
+                        .dsc-stamp-tick { position: absolute; z-index: 0; }
                         tr { page-break-inside: avoid !important; break-inside: avoid !important; }
                         thead { display: table-header-group !important; }
                         .page-break-after { page-break-after: always !important; break-after: page !important; margin-bottom: 24px; }
@@ -6012,6 +7356,7 @@ function handleReportUI() {
                         </div>
                         ${document.getElementById('repExpenseDetailSection').innerHTML}
                     ` : ''}
+                    <div style="margin-top:24px; display:flex; justify-content:flex-end;">${buildDigitalSignatureHtml()}</div>
                 </body>
             </html>
         `);
@@ -6317,37 +7662,115 @@ function handleReportUI() {
         });
     }
 
-    function handleRemarksSuggest(input, boxId) {
+    let remarksSuggestSeq = 0;
+
+    async function handleRemarksSuggest(input, boxId) {
         const box = document.getElementById(boxId);
         if (!box) return;
-        const val = safeTrim(input.value).toLowerCase();
-        const allRems = getAllPastRemarks();
-        const matches = val ? allRems.filter(r => r.toLowerCase().includes(val)) : allRems;
+        const currentSeq = ++remarksSuggestSeq;
+        const rawVal = safeTrim(input.value);
+        const valLower = rawVal.toLowerCase();
+        const allRems = getAllPastRemarks().map(r => stripDonorDetailsTag(r)).filter(Boolean);
+        const matches = rawVal ? allRems.filter(r => r.toLowerCase().includes(valLower)) : allRems;
 
-        if (matches.length === 0) {
-            box.classList.add('hidden');
-            return;
-        }
+        const renderRows = (extraTranslations = []) => {
+            if (currentSeq !== remarksSuggestSeq) return;
+            box.innerHTML = '';
+            const seen = new Set();
+            let count = 0;
 
-        box.innerHTML = '';
-        box.classList.remove('hidden');
-        matches.slice(0, 6).forEach(rem => {
-            const div = document.createElement('div');
-            div.className = 'suggestion-item suggestion-past text-xs sm:text-sm py-2 px-3 cursor-pointer flex justify-between items-center';
-            div.innerHTML = `<span class="font-bold text-gray-800">${rem}</span><span class="text-[10px] text-green-700 font-bold">পূর্বের মন্তব্য</span>`;
-            const pick = (e) => {
-                if (e) e.preventDefault();
-                input.value = rem;
-                box.classList.add('hidden');
+            const addRow = (textVal, badgeText, badgeCls, rowCls) => {
+                const clean = safeTrim(textVal);
+                if (!clean || seen.has(clean.toLowerCase())) return;
+                seen.add(clean.toLowerCase());
+                count++;
+                const div = document.createElement('div');
+                div.className = `suggestion-item ${rowCls} text-xs sm:text-sm py-2 px-3 cursor-pointer flex justify-between items-center gap-2`;
+                const leftSpan = document.createElement('span');
+                leftSpan.className = 'font-bold text-gray-800';
+                leftSpan.innerText = clean;
+                const rightSpan = document.createElement('span');
+                rightSpan.className = `text-[10px] font-bold shrink-0 ${badgeCls}`;
+                rightSpan.innerText = badgeText;
+                div.appendChild(leftSpan);
+                div.appendChild(rightSpan);
+                const pick = (e) => {
+                    if (e) e.preventDefault();
+                    input.value = clean;
+                    box.classList.add('hidden');
+                };
+                div.onmousedown = pick;
+                div.ontouchstart = pick;
+                box.appendChild(div);
             };
-            div.onmousedown = pick;
-            div.ontouchstart = pick;
-            box.appendChild(div);
-        });
+
+            extraTranslations.forEach(item => {
+                addRow(item.text, item.badge, 'text-purple-700', 'bg-purple-50 border-l-4 border-purple-500');
+            });
+
+            matches.slice(0, 6).forEach(rem => {
+                addRow(rem, 'পূর্বের মন্তব্য', 'text-green-700', 'suggestion-past');
+            });
+
+            if (count === 0) box.classList.add('hidden');
+            else box.classList.remove('hidden');
+        };
+
+        // 1. Instant local transliteration + past remarks
+        const localItems = [];
+        if (rawVal.length >= 2) {
+            if (!isBangla(rawVal)) {
+                const bnLocal = proEnglishToBengali(rawVal);
+                if (bnLocal && bnLocal !== rawVal) {
+                    localItems.push({ text: bnLocal, badge: 'বাংলা বানান' });
+                }
+            } else {
+                const enLocal = safeTransliterate(rawVal);
+                if (enLocal && enLocal !== rawVal) {
+                    localItems.push({ text: enLocal, badge: 'English' });
+                }
+            }
+        }
+        renderRows(localItems);
 
         input.onblur = () => {
-            setTimeout(() => box.classList.add('hidden'), 200);
+            setTimeout(() => box.classList.add('hidden'), 220);
         };
+
+        // 2. Live bidirectional EN <-> BN Google Translate / InputTools suggestions
+        if (rawVal.length < 2) return;
+        try {
+            const fromBn = isBangla(rawVal);
+            const sl = fromBn ? 'bn' : 'en';
+            const tl = fromBn ? 'en' : 'bn';
+            const liveItems = [...localItems];
+
+            const trUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sl}&tl=${tl}&dt=t&q=${encodeURIComponent(rawVal)}`;
+            const trRes = await fetch(trUrl);
+            if (trRes.ok) {
+                const trJson = await trRes.json();
+                const translated = Array.isArray(trJson) && Array.isArray(trJson[0])
+                    ? trJson[0].map(p => p && p[0] ? p[0] : '').join('').trim()
+                    : '';
+                if (translated && translated.toLowerCase() !== valLower) {
+                    liveItems.unshift({ text: translated, badge: fromBn ? 'English অনুবাদ' : 'বাংলা অনুবাদ' });
+                }
+            }
+
+            if (!fromBn) {
+                const itUrl = `https://inputtools.google.com/request?text=${encodeURIComponent(rawVal)}&itc=bn-t-i0-und&num=3&cp=0&cs=1&ie=utf-8&oe=utf-8`;
+                const itRes = await fetch(itUrl);
+                if (itRes.ok) {
+                    const itJson = await itRes.json();
+                    if (itJson && itJson[0] === 'SUCCESS' && itJson[1] && itJson[1][0] && Array.isArray(itJson[1][0][1])) {
+                        itJson[1][0][1].slice(0, 2).forEach(cand => {
+                            if (cand) liveItems.push({ text: cand, badge: 'বাংলা ফোনেটিক' });
+                        });
+                    }
+                }
+            }
+            renderRows(liveItems);
+        } catch (e) {}
     }
 
 </script>
