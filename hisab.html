@@ -20,7 +20,7 @@
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-        tailwind.config = {
+        if (typeof tailwind !== 'undefined') tailwind.config = {
             theme: {
                 extend: {
                     fontFamily: { siliguri: ['"Hind Siliguri"', 'sans-serif'], },
@@ -417,7 +417,7 @@
                             <div class="relative">
                                 <label class="block text-sm font-bold mb-1 text-blue-800">গাড়ীর নম্বর</label>
                                 <div class="relative flex items-center">
-    <input type="text" id="carNumberInput" oninput="formatCarNumberDisplay(this)" autocapitalize="characters" class="w-full border-2 border-blue-200 focus:border-blue-500 p-3 sm:p-4 rounded text-xl sm:text-2xl uppercase font-mono pr-12" placeholder="WB11 G 1111">
+    <input type="text" id="carNumberInput" oninput="formatCarNumberDisplay(this, false)" onfocus="formatCarNumberDisplay(this, true)" autocomplete="off" autocapitalize="characters" class="w-full border-2 border-blue-200 focus:border-blue-500 p-3 sm:p-4 rounded text-xl sm:text-2xl uppercase font-mono pr-12" placeholder="WB11 G 1111">
     <button id="clearCarBtn" onclick="clearCarInput()" class="absolute right-3 hidden text-gray-500 hover:text-red-600 bg-gray-100 hover:bg-red-100 p-1.5 rounded-full transition-colors">
         <i data-lucide="x" class="w-5 h-5"></i>
     </button>
@@ -5227,109 +5227,202 @@ function saveDuplicateBillUpdate() {
     // ==========================================
     // 9. CAR MODULE
     // ==========================================
-function formatCarNumberDisplay(input) {
+    function escapeHtml(str) {
+        return String(str == null ? '' : str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function normalizeCarNumber(str) {
+        return bnToEnDigits(String(str || '')).toUpperCase().replace(/[^A-Z0-9]/g, '');
+    }
+
+    function getActiveCarYear() {
+        const activePuja = document.getElementById('pujaSelect') ? document.getElementById('pujaSelect').value : '';
+        const carDate = document.getElementById('carEntryDate') ? document.getElementById('carEntryDate').value : '';
+        return extractEntryYear({ puja: activePuja, date: carDate });
+    }
+
+    function formatCarNumberDisplay(input, isFocusEvent = false) {
+        if (!input) return;
         // --- নতুন 'x' বাটনের লজিক ---
         const clearBtn = document.getElementById('clearCarBtn');
-        if(clearBtn) {
-            if(input.value.length > 0) clearBtn.classList.remove('hidden');
+        if (clearBtn) {
+            if (input.value.length > 0) clearBtn.classList.remove('hidden');
             else clearBtn.classList.add('hidden');
         }
         // ---------------------------
 
-        let val = input.value.toUpperCase().replace(/\s/g, ''); 
-        if (val.length >= 8) { 
-            const matchLong = val.match(/^([A-Z]{2})(\d{2})([A-Z]{1,2})(\d{4})$/); 
-            const matchShort = val.match(/^([A-Z]{2})(\d{2})(\d{4})$/); 
-            if (matchLong) input.value = `${matchLong[1]} ${matchLong[2]} ${matchLong[3]} ${matchLong[4]}`; 
-            else if (matchShort) input.value = `${matchShort[1]} ${matchShort[2]} ${matchShort[3]}`; 
+        const rawBefore = input.value;
+        const curPos = (typeof input.selectionStart === 'number') ? input.selectionStart : rawBefore.length;
+        const enRaw = bnToEnDigits(rawBefore).toUpperCase();
+        const normVal = enRaw.replace(/[^A-Z0-9]/g, '');
+
+        // Auto-format full Indian vehicle number while preserving cursor position
+        if (!isFocusEvent && normVal.length >= 8) {
+            const matchLong = normVal.match(/^([A-Z]{2})(\d{2})([A-Z]{1,2})(\d{4})$/);
+            const matchShort = normVal.match(/^([A-Z]{2})(\d{2})(\d{4})$/);
+            let formatted = null;
+            if (matchLong) formatted = `${matchLong[1]} ${matchLong[2]} ${matchLong[3]} ${matchLong[4]}`;
+            else if (matchShort) formatted = `${matchShort[1]} ${matchShort[2]} ${matchShort[3]}`;
+
+            if (formatted && input.value !== formatted) {
+                const alphaBeforeCursor = bnToEnDigits(rawBefore.slice(0, curPos)).toUpperCase().replace(/[^A-Z0-9]/g, '').length;
+                input.value = formatted;
+                let newCursorPos = formatted.length;
+                if (alphaBeforeCursor === 0) {
+                    newCursorPos = 0;
+                } else {
+                    let count = 0;
+                    for (let i = 0; i < formatted.length; i++) {
+                        if (/[A-Z0-9]/.test(formatted[i])) {
+                            count++;
+                            if (count === alphaBeforeCursor) {
+                                newCursorPos = i + 1;
+                                break;
+                            }
+                        }
+                    }
+                }
+                try { input.setSelectionRange(newCursorPos, newCursorPos); } catch (e) {}
+            }
+        } else if (!isFocusEvent && rawBefore !== enRaw) {
+            input.value = enRaw;
+            try { input.setSelectionRange(curPos, curPos); } catch (e) {}
         }
-        
-        const box = document.getElementById('carNumberSuggestions'); 
-        box.innerHTML = '';
+
+        const box = document.getElementById('carNumberSuggestions');
         const refBox = document.getElementById('carRefInfo');
-        
-        if(val.length >= 4) { 
-            const last4 = val.slice(-4); 
-            const allCars = store.getCar(); 
-            const matches = allCars.filter(c => c.carNumber.replace(/\s/g, '').endsWith(last4)); 
-            
-            if(matches.length > 0) { 
-                const activePuja = document.getElementById('pujaSelect').value;
+        if (box) box.innerHTML = '';
+
+        if (normVal.length >= 3) {
+            // ONLY search vehicle records from store.getCar() (never general donor names)
+            const allCars = (store.getCar() || []).filter(c => c && normalizeCarNumber(c.carNumber).length >= 3);
+            const matches = allCars.filter(c => {
+                const normCar = normalizeCarNumber(c.carNumber);
+                return normCar === normVal || normCar.endsWith(normVal) || normCar.includes(normVal);
+            });
+
+            if (matches.length > 0) {
+                const activePuja = document.getElementById('pujaSelect') ? document.getElementById('pujaSelect').value : '';
+                const activeYear = getActiveCarYear();
+
                 // Group matches by normalized carNumber
                 const groupedByCar = {};
                 matches.forEach(c => {
-                    const normNo = c.carNumber.replace(/\s/g, '').toUpperCase();
+                    const normNo = normalizeCarNumber(c.carNumber);
                     if (!groupedByCar[normNo]) groupedByCar[normNo] = [];
                     groupedByCar[normNo].push(c);
+                });
+
+                // Rank exact match -> endsWith match -> includes match
+                const sortedKeys = Object.keys(groupedByCar).sort((a, b) => {
+                    const score = (k) => (k === normVal ? 0 : (k.endsWith(normVal) ? 1 : 2));
+                    const diff = score(a) - score(b);
+                    return diff !== 0 ? diff : a.localeCompare(b);
                 });
 
                 const buildYearLinesHtml = (carRecords) => {
                     const sortedRecs = [...carRecords].sort((a, b) => extractEntryYear(a) - extractEntryYear(b));
                     return sortedRecs.map(rec => {
                         const yr = extractEntryYear(rec);
+                        const isCurYr = (yr === activeYear || isSamePuja(getPuja(rec), activePuja));
                         const cleanRem = extractCleanRemark(rec.remarks);
-                        const remHtml = cleanRem ? ` <span class="text-red-600 font-semibold ml-1">${cleanRem}</span>` : '';
-                        return `<div class="whitespace-nowrap overflow-x-auto scrollbar-hide text-xs sm:text-sm py-0.5"><span class="font-bold text-blue-900">${yr}:</span> <span class="font-bold ${rec.paid === 0 ? 'text-red-600' : 'text-green-700'}">₹${rec.paid} টাকা</span> <span class="font-semibold text-gray-700">(বাকি : ${rec.due} টাকা )</span>${remHtml}</div>`;
+                        const remHtml = cleanRem ? ` <span class="text-red-600 font-semibold ml-1">(${escapeHtml(cleanRem)})</span>` : '';
+                        const yrBadge = isCurYr
+                            ? `<span class="font-bold text-amber-800 bg-amber-100 px-1 rounded">${yr} (চলতি বছর):</span>`
+                            : `<span class="font-bold text-blue-900">${yr}:</span>`;
+                        return `<div class="whitespace-nowrap overflow-x-auto scrollbar-hide text-xs sm:text-sm py-0.5">${yrBadge} <span class="font-bold ${rec.paid === 0 ? 'text-red-600' : 'text-green-700'}">₹${rec.paid} টাকা</span> <span class="font-semibold text-gray-700">(বাকি: ₹${rec.due})</span>${remHtml}</div>`;
                     }).join('');
                 };
 
-                // Display in carRefInfo for the first matched car number (all years chronological, 2027 below 2026)
-                const firstKey = Object.keys(groupedByCar)[0];
-                const firstGroup = groupedByCar[firstKey];
+                // Display full history in carRefInfo for the top matched car number
+                const firstGroup = groupedByCar[sortedKeys[0]];
                 if (refBox) {
-                    refBox.innerHTML = buildYearLinesHtml(firstGroup);
+                    const topCarNo = firstGroup[firstGroup.length - 1].carNumber;
+                    refBox.innerHTML = `<div class="font-bold text-blue-900 border-b border-blue-200 pb-1 mb-1 text-xs">গাড়ীর ইতিহাস (${escapeHtml(topCarNo)}):</div>` + buildYearLinesHtml(firstGroup);
                     refBox.classList.remove('hidden');
                 }
 
-                box.classList.remove('hidden'); 
-                Object.keys(groupedByCar).slice(0, 5).forEach(normKey => { 
-                    const group = groupedByCar[normKey];
-                    // Prefer the entry for current activePuja for "জমা নিন", otherwise latest record
-                    const currentPujaRec = group.find(r => isSamePuja(getPuja(r), activePuja));
-                    const targetRec = currentPujaRec || group[group.length - 1];
-                    
-                    let textColorClass = "";
-                    let hasCustomRemark = group.some(c => extractCleanRemark(c.remarks) !== '');
-                    
-                    if (targetRec.paid === 0 || hasCustomRemark) textColorClass = "text-red-600"; 
-                    else if (targetRec.due === 0 && targetRec.paid > 0) textColorClass = "text-green-700"; 
-                    else textColorClass = "text-black"; 
+                if (box) {
+                    box.classList.remove('hidden');
+                    sortedKeys.slice(0, 10).forEach(normKey => {
+                        const group = groupedByCar[normKey];
+                        const sameYearRec = group.find(r => extractEntryYear(r) === activeYear || isSamePuja(getPuja(r), activePuja));
+                        const targetRec = sameYearRec || group[group.length - 1];
 
-                    const yearLinesHtml = buildYearLinesHtml(group);
+                        let textColorClass = "text-black";
+                        const hasCustomRemark = group.some(c => extractCleanRemark(c.remarks) !== '');
+                        if (targetRec.paid === 0 || hasCustomRemark) textColorClass = "text-red-600";
+                        else if (targetRec.due === 0 && targetRec.paid > 0) textColorClass = "text-green-700";
 
-                    const div = document.createElement('div'); 
-                    div.className = 'suggestion-item hover:bg-green-50 border-b p-2 cursor-pointer flex justify-between items-center text-sm sm:text-base gap-2'; 
-                    div.innerHTML = `<div class="overflow-hidden flex-1"><span class="font-mono font-bold ${textColorClass}">${targetRec.carNumber}</span> <span class="text-xs text-gray-500">(${targetRec.type})</span><div class="mt-1 space-y-0.5">${yearLinesHtml}</div></div><span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded font-bold shrink-0">${currentPujaRec ? 'জমা নিন' : 'সিলেক্ট'}</span>`; 
-                    
-                    const triggerAction = function(e) { 
-                        if (e) e.preventDefault(); 
-                        input.blur(); 
-                        input.value = targetRec.carNumber; 
-                        box.classList.add('hidden'); 
-                        if (refBox) {
-                            refBox.innerHTML = yearLinesHtml;
-                            refBox.classList.remove('hidden');
-                        }
-                        if (currentPujaRec) {
-                            openCarPaymentModal(currentPujaRec.id); 
-                        } else {
-                            // Pre-fill type for new year entry
-                            const radio = document.querySelector(`input[name="carType"][value="${targetRec.type}"]`);
-                            if (radio) radio.checked = true;
-                            document.getElementById('carPaid').focus();
-                        }
-                    };
-                    div.onmousedown = triggerAction; 
-                    div.ontouchstart = triggerAction;
-                    box.appendChild(div); 
-                }); 
-            } else { 
-                box.classList.add('hidden'); 
-                if(refBox) refBox.classList.add('hidden');
-            } 
-        } else { 
-            box.classList.add('hidden'); 
-            if(refBox) refBox.classList.add('hidden');
+                        const yearLinesHtml = buildYearLinesHtml(group);
+                        const badgeHtml = sameYearRec
+                            ? `<span class="text-[11px] bg-amber-100 text-amber-800 border border-amber-300 px-2 py-1 rounded font-bold shrink-0">এই বছর আছে • আপডেট</span>`
+                            : `<span class="text-[11px] bg-blue-100 text-blue-700 border border-blue-200 px-2 py-1 rounded font-bold shrink-0">অন্য বছর • নতুন এন্ট্রি</span>`;
+
+                        const div = document.createElement('div');
+                        div.className = 'suggestion-item hover:bg-green-50 border-b p-2.5 cursor-pointer flex justify-between items-start text-sm sm:text-base gap-2';
+                        div.innerHTML = `<div class="overflow-hidden flex-1"><div class="flex items-center gap-1.5 flex-wrap"><span class="font-mono font-bold ${textColorClass}">${escapeHtml(targetRec.carNumber)}</span> <span class="text-xs text-gray-500">(${escapeHtml(targetRec.type || 'Coal')})</span></div><div class="mt-1 space-y-0.5">${yearLinesHtml}</div></div>${badgeHtml}`;
+
+                        div.onmousedown = function(e) {
+                            if (e) e.preventDefault();
+                        };
+                        div.onclick = function(e) {
+                            if (e) e.preventDefault();
+                            input.value = targetRec.carNumber;
+                            if (clearBtn) clearBtn.classList.remove('hidden');
+                            box.classList.add('hidden');
+                            if (refBox) {
+                                refBox.innerHTML = `<div class="font-bold text-blue-900 border-b border-blue-200 pb-1 mb-1 text-xs">গাড়ীর ইতিহাস (${escapeHtml(targetRec.carNumber)}):</div>` + yearLinesHtml;
+                                refBox.classList.remove('hidden');
+                            }
+                            if (sameYearRec) {
+                                // Same Year: open pop-up to update Amount & Remarks directly
+                                input.blur();
+                                openCarPaymentModal(sameYearRec.id);
+                            } else {
+                                // Other Year: only fill Car Number into input box; user enters Amount & Remarks to save as New
+                                const radio = document.querySelector(`input[name="carType"][value="${targetRec.type}"]`);
+                                if (radio) radio.checked = true;
+                                const paidEl = document.getElementById('carPaid');
+                                const remEl = document.getElementById('carRemarks');
+                                if (paidEl) paidEl.value = '';
+                                if (remEl) remEl.value = '';
+                                calcCarDue();
+                                if (paidEl) paidEl.focus();
+                            }
+                        };
+                        box.appendChild(div);
+                    });
+                }
+            } else {
+                if (box) box.classList.add('hidden');
+                // If user typed ONLY 4 digits and no match found -> move text cursor before the 1st character so they can type WB... at the front
+                const trimmedEn = enRaw.trim();
+                if (!isFocusEvent && /^\d{4}$/.test(trimmedEn) && curPos >= trimmedEn.length) {
+                    input.value = trimmedEn;
+                    try { input.setSelectionRange(0, 0); } catch (e) {}
+                    setTimeout(() => {
+                        try {
+                            input.focus();
+                            input.setSelectionRange(0, 0);
+                        } catch (e) {}
+                    }, 0);
+                    if (refBox) {
+                        refBox.innerHTML = `<div class="text-xs font-semibold text-amber-800">কোনো ম্যাচ পাওয়া যায়নি — সামনে থেকে <span class="font-mono font-bold">WB...</span> লিখে গাড়ীর নম্বর সম্পূর্ণ করুন।</div>`;
+                        refBox.classList.remove('hidden');
+                    }
+                } else if (refBox) {
+                    refBox.classList.add('hidden');
+                }
+            }
+        } else {
+            if (box) box.classList.add('hidden');
+            if (refBox) refBox.classList.add('hidden');
         }
     }
 
@@ -5358,15 +5451,25 @@ function formatCarNumberDisplay(input) {
     }
 
 function saveCarEntry() { 
-    const num = safeTrim(document.getElementById('carNumberInput').value); 
-    if(num.length < 4) { showPopup("Invalid Car Number"); return; } 
+    const num = safeTrim(bnToEnDigits(document.getElementById('carNumberInput').value)).toUpperCase(); 
+    const normNum = normalizeCarNumber(num);
+    if(normNum.length < 4) { showPopup("সঠিক গাড়ীর নম্বর দিন (কমপক্ষে ৪ অক্ষর)"); return; } 
     
     const activePuja = document.getElementById('pujaSelect').value; 
+    const activeYear = getActiveCarYear();
     
-    // NEW: Duplicate Check
-    const isDuplicate = globalData.car.some(c => safeTrim(c.carNumber).toUpperCase() === num.toUpperCase() && isSamePuja(getPuja(c), activePuja));
-    if (isDuplicate) {
-        showPopup(`দুঃখিত! ${num} নম্বরটি এই পূজায় আগেই সেভ করা হয়েছে। আপনি চাইলে লিস্ট থেকে এডিট বা পেমেন্ট আপডেট করতে পারেন।`);
+    // Strict Same-Year, Same-Car-Number Restriction (normalized comparison)
+    const existingSameYear = (globalData.car || []).find(c =>
+        normalizeCarNumber(c.carNumber) === normNum &&
+        (extractEntryYear(c) === activeYear || isSamePuja(getPuja(c), activePuja))
+    );
+    if (existingSameYear) {
+        showConfirm(
+            `দুঃখিত! ${num} গাড়ীর নম্বরটি ${activeYear} সালে আগেই এন্ট্রি আছে। একই বছরে একই গাড়ীর নম্বর নতুন করে সেভ করা যাবে না। আপনি কি এর Amount ও Remarks আপডেট করতে চান?`,
+            function() {
+                openCarPaymentModal(existingSameYear.id);
+            }
+        );
         return;
     }
 
@@ -5529,7 +5632,7 @@ function changeCarPage(page) {
         if(!item) return; 
         const total = item.paid + item.due; 
         document.getElementById('carPayId').value = id; 
-        document.getElementById('carPayTitle').innerText = `${item.carNumber} (${item.type})`; 
+        document.getElementById('carPayTitle').innerText = `${item.carNumber} (${item.type}) — ${getPuja(item)}`; 
         document.getElementById('cpTotal').innerText = `₹${total}`; 
         document.getElementById('cpPaid').innerText = `₹${item.paid}`; 
         document.getElementById('cpDue').innerText = `₹${item.due}`; 
@@ -5611,6 +5714,10 @@ function changeCarPage(page) {
         setLocalTodayDate('carPayDate');
         document.getElementById('carPaymentModal').classList.remove('hidden'); 
         safeCreateIcons();
+        setTimeout(() => {
+            const payInput = document.getElementById('carNewPay');
+            if (payInput) payInput.focus();
+        }, 60);
     }
 
    
@@ -5676,8 +5783,21 @@ function saveCarPayment() {
         const id = document.getElementById('ceId').value; 
         const idx = globalData.car.findIndex(c => String(c.id) === String(id)); 
         if(idx !== -1) { 
-            globalData.car[idx].date = document.getElementById('ceDate').value; 
-            globalData.car[idx].carNumber = document.getElementById('ceNo').value; 
+            const newDate = document.getElementById('ceDate').value;
+            const newNo = safeTrim(bnToEnDigits(document.getElementById('ceNo').value)).toUpperCase();
+            const normNewNo = normalizeCarNumber(newNo);
+            const targetYear = extractEntryYear({ puja: globalData.car[idx].puja, date: newDate });
+            const dupEdit = (globalData.car || []).find(c =>
+                String(c.id) !== String(id) &&
+                normalizeCarNumber(c.carNumber) === normNewNo &&
+                (extractEntryYear(c) === targetYear || isSamePuja(getPuja(c), getPuja(globalData.car[idx])))
+            );
+            if (dupEdit) {
+                showPopup(`দুঃখিত! ${newNo} গাড়ীর নম্বরটি ${targetYear} সালে আগেই আছে। একই বছরে একই গাড়ীর নম্বর রাখা যাবে না।`);
+                return;
+            }
+            globalData.car[idx].date = newDate; 
+            globalData.car[idx].carNumber = newNo; 
             globalData.car[idx].type = document.getElementById('ceType').value; 
             const total = Number(document.getElementById('ceAmount').value); 
             const paid = Number(document.getElementById('cePaid').value); 
