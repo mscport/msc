@@ -111,7 +111,7 @@
         }
         .doc-watermark-bg {
             position: absolute;
-            top: 28px;
+            top: 108px;
             left: 0;
             right: 0;
             display: flex;
@@ -201,7 +201,21 @@
 <body class="text-gray-800 h-[100dvh] flex flex-col font-siliguri overflow-hidden w-full">
 
     <!-- LOGIN SCREEN -->
-    <div id="login-screen" class="fixed inset-0 bg-puja-light z-50 flex items-center justify-center p-4">
+    <div id="login-screen" class="fixed inset-0 bg-puja-light z-50 flex flex-col items-center justify-center p-4 overflow-y-auto">
+        <!-- PUBLIC DONOR SEARCH BAR ABOVE LOGIN -->
+        <div class="w-full max-w-md mb-4 relative">
+            <div class="bg-white p-3.5 rounded-xl shadow-lg border-t-4 border-purple-700">
+                <label for="publicDonorSearchInput" class="block text-xs sm:text-sm font-extrabold text-purple-900 mb-1.5 flex items-center gap-1.5">
+                    <i data-lucide="search" class="w-4 h-4 text-purple-700"></i> দাতার চাঁদার ইতিহাস খুঁজুন (Search Donor)
+                </label>
+                <div class="relative">
+                    <input type="text" id="publicDonorSearchInput" oninput="handlePublicDonorSearch(this)" onfocus="handlePublicDonorSearch(this)" autocomplete="off" class="w-full border-2 border-purple-200 focus:border-purple-600 rounded-lg px-3 py-2.5 pr-9 text-sm sm:text-base font-semibold outline-none" placeholder="নাম লিখুন (যেমন: সৌরভ বা Sourav)...">
+                    <button type="button" id="clearPublicSearchBtn" onclick="clearPublicDonorSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-red-600 p-1"><i data-lucide="x" class="w-4 h-4"></i></button>
+                </div>
+                <div id="publicDonorSuggestions" class="hidden mt-2 max-h-64 overflow-y-auto border border-purple-200 rounded-lg bg-white divide-y divide-gray-200 shadow-inner"></div>
+            </div>
+        </div>
+
         <div class="bg-white p-6 sm:p-8 rounded-xl shadow-2xl w-full max-w-md border-t-4 border-puja-red">
             <div class="flex items-center justify-center gap-2 mb-2">
                 <i data-lucide="flower-2" class="w-8 h-8 sm:w-9 sm:h-9 text-yellow-500"></i>
@@ -1190,6 +1204,27 @@
         </div>
     </div>
 
+    <!-- DONOR TRANSACTION HISTORY SCROLLABLE POPUP MODAL -->
+    <div id="donorHistoryModal" class="fixed inset-0 bg-black bg-opacity-75 hidden z-[10005] flex items-center justify-center p-3 sm:p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden border-t-4 border-purple-700">
+            <div class="bg-purple-50 px-4 sm:px-5 py-3.5 border-b border-purple-200 flex justify-between items-center shrink-0">
+                <div class="min-w-0">
+                    <h3 id="dhModalTitle" class="font-extrabold text-base sm:text-lg text-purple-900 truncate">দাতার লেনদেনের ইতিহাস</h3>
+                    <p id="dhModalSub" class="text-xs text-gray-600 font-semibold mt-0.5 truncate"></p>
+                </div>
+                <button type="button" onclick="closeModal('donorHistoryModal')" class="text-gray-500 hover:text-red-600 p-1 shrink-0"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div id="dhModalSummaryBar" class="px-4 sm:px-5 py-2.5 bg-white border-b flex flex-wrap gap-2 justify-between items-center text-xs sm:text-sm font-bold shrink-0"></div>
+            <div id="dhModalBody" class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-2.5 bg-gray-50"></div>
+            <div class="px-4 sm:px-5 py-3 bg-white border-t flex justify-end items-center gap-2.5 shrink-0">
+                <button type="button" id="btnDownloadDonorHistoryPdf" onclick="downloadDonorHistoryPDF(event)" class="bg-red-700 hover:bg-red-800 text-white px-4 sm:px-5 py-2 rounded-lg font-bold text-sm shadow flex items-center gap-1.5">
+                    <i data-lucide="file-down" class="w-4 h-4"></i> Download (Vector PDF)
+                </button>
+                <button type="button" onclick="closeModal('donorHistoryModal')" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 sm:px-5 py-2 rounded-lg font-bold text-sm">Close</button>
+            </div>
+        </div>
+    </div>
+
     <datalist id="remarksSuggestionList"></datalist>
 <div id="receiptPreviewModal" class="fixed inset-0 bg-black bg-opacity-70 hidden z-[9999] flex flex-col items-center justify-center p-4 backdrop-blur-sm">
         <div class="w-full max-w-lg bg-white rounded-lg overflow-hidden flex flex-col max-h-[90vh] shadow-2xl">
@@ -1435,6 +1470,7 @@
     }
     document.addEventListener('DOMContentLoaded', function() {
         safeCreateIcons();
+        preloadDataForPublicSearch();
     });
     window.addEventListener('load', function() {
         safeCreateIcons();
@@ -2603,9 +2639,9 @@ function parseParaData(p) {
         watermarkFiles: ['Msc Logoঁ.png', 'msc_logo.png', 'Msc Logo.png', 'MSC Logo.png', 'Msc_Logo.png', 'logo.png'],
         locationText: 'বসিরহাট, পশ্চিমবঙ্গ',
         clubText: 'মডার্ণ স্পোর্টিং ক্লাব',
-        // টিক চিহ্নটি শুধুমাত্র ৪ লাইনের বডি টেক্সটের উচ্চতার মধ্যে থাকবে (উপরে বা নিচে বেরোবে না)
+        // টিক চিহ্নটির সবুজ রঙের উচ্চতার মধ্যেই ৪ লাইনের সব তথ্য থাকবে (উপরেও উঠবে না, নিচেও নামবে না)
         htmlTick: { left: '18px', opacity: 0.92 },
-        pdfTick:  { left: 18, width: 35, height: 35 }
+        pdfTick:  { left: 16, width: 44, height: 42 }
     };
 
     let cachedWatermarkDataUrl = '';
@@ -2800,19 +2836,19 @@ function parseParaData(p) {
             width: 'auto',
             alignment: 'left',
             stack: [
-                { text: 'ডিজিটাল স্বাক্ষর সঠিক', font: sigFont, fontSize: 10.5, bold: true, color: '#000000', alignment: 'left', lineHeight: 1.05, margin: [0, 0, 0, 1.5], noWrap: true },
+                { text: 'ডিজিটাল স্বাক্ষর সঠিক', font: sigFont, fontSize: 10, bold: true, color: '#000000', alignment: 'left', lineHeight: 1.0, margin: [0, 0, 0, 1], noWrap: true },
                 {
-                    // ৪ লাইনের বডি টেক্সট — টিক চিহ্নটি fit দিয়ে ঠিক এই ৪ লাইনের উচ্চতার মধ্যে ফিট থাকবে
+                    // ৪ লাইনের বডি টেক্সট — উপরে ২pt প্যাডিং ও নিচে টিকের height: 42 থাকায় সব তথ্য সবুজ টিকের উচ্চতার মধ্যেই সীমাবদ্ধ থাকবে
                     stack: [
                         {
                             svg: svgText || DSC_FALLBACK_SVG,
                             fit: [tickPos.width, tickPos.height],
                             relativePosition: { x: tickPos.left, y: 0 }
                         },
-                        { text: `স্বাক্ষরকারীর নাম ও তথ্য : ${nameWithPrefix} ,`, font: sigFont, fontSize: 7.5, bold: true, color: '#000000', alignment: 'left', lineHeight: 1.16, noWrap: true },
-                        { text: `পদ : ${sig.desig} , ${DSC_CONFIG.clubText}`, font: sigFont, fontSize: 7.5, bold: true, color: '#000000', alignment: 'left', lineHeight: 1.16, noWrap: true },
-                        { text: `তারিখ : ${dt.dateBn} , সময় : ${dt.timeBn} ${dt.periodBn} , স্থান:`, font: sigFont, fontSize: 7.5, bold: true, color: '#000000', alignment: 'left', lineHeight: 1.16, noWrap: true },
-                        { text: `${DSC_CONFIG.locationText} (Developed by MSC)`, font: sigFont, fontSize: 7.5, bold: true, color: '#000000', alignment: 'left', lineHeight: 1.16, noWrap: true }
+                        { text: `স্বাক্ষরকারীর নাম ও তথ্য : ${nameWithPrefix} ,`, font: sigFont, fontSize: 6.8, bold: true, color: '#000000', alignment: 'left', lineHeight: 1.08, margin: [0, 2, 0, 0], noWrap: true },
+                        { text: `পদ : ${sig.desig} , ${DSC_CONFIG.clubText}`, font: sigFont, fontSize: 6.8, bold: true, color: '#000000', alignment: 'left', lineHeight: 1.08, noWrap: true },
+                        { text: `তারিখ : ${dt.dateBn} , সময় : ${dt.timeBn} ${dt.periodBn} , স্থান:`, font: sigFont, fontSize: 6.8, bold: true, color: '#000000', alignment: 'left', lineHeight: 1.08, noWrap: true },
+                        { text: `${DSC_CONFIG.locationText} (Developed by MSC)`, font: sigFont, fontSize: 6.8, bold: true, color: '#000000', alignment: 'left', lineHeight: 1.08, margin: [0, 0, 0, 4], noWrap: true }
                     ]
                 }
             ]
@@ -3274,7 +3310,7 @@ function parseParaData(p) {
                             return {
                                 image: wmDataUrl,
                                 width: wmW,
-                                absolutePosition: { x: Math.round((pageSize.width - wmW) / 2), y: 42 }
+                                absolutePosition: { x: Math.round((pageSize.width - wmW) / 2), y: 108 }
                             };
                         }
                     } : {}),
@@ -3401,7 +3437,7 @@ function parseParaData(p) {
                             return {
                                 image: wmDataUrl,
                                 width: wmW,
-                                absolutePosition: { x: Math.round((pageSize.width - wmW) / 2), y: 42 }
+                                absolutePosition: { x: Math.round((pageSize.width - wmW) / 2), y: 108 }
                             };
                         }
                     } : {}),
@@ -7175,14 +7211,13 @@ function handleReportUI() {
                 const pdfId = cell.getAttribute('data-pdf-id');
                 const pdfLink = cell.getAttribute('data-pdf-link');
 
-                // প্রিন্ট-ফ্রেন্ডলি হাই-কন্ট্রাস্ট কালার (সাদাকালো প্রিন্টে একদম কালো ও স্পষ্ট আসবে)
+                // কোনো ব্যাকগ্রাউন্ড হাইলাইট কালার থাকবে না (যাতে ওয়াটারমার্ক পরিষ্কার দেখা যায়), শুধু হেডিং/গ্রুপ টেক্সটে লাল/নীল ফন্ট কালার
                 let fillColor = null;
-                if (cls.includes('bg-green-100') || trCls.includes('bg-green-100')) fillColor = '#e6f4ea';
-                else if (cls.includes('bg-red-100') || trCls.includes('bg-red-100')) fillColor = '#fce8e6';
-                else if (cls.includes('bg-blue-100')) fillColor = '#e8f0fe';
-                else if (cls.includes('bg-yellow-100') || trCls.includes('bg-yellow-100')) fillColor = '#fef7e0';
-                else if (isHeaderRow || cls.includes('bg-gray-100')) fillColor = '#eeeeee';
-                else if (cls.includes('bg-purple-50') || cls.includes('bg-orange-50') || cls.includes('bg-green-50') || cls.includes('bg-blue-50') || cls.includes('bg-red-50') || cls.includes('bg-amber-50')) fillColor = '#f6f6f6';
+                let textColor = '#000000';
+                if (isHeaderRow) textColor = '#1E3A8A';
+                else if (cls.includes('bg-blue-100')) textColor = '#1E3A8A';
+                else if (cls.includes('bg-red-100') || trCls.includes('bg-red-100')) textColor = '#B91C1C';
+                else if (cls.includes('bg-yellow-100') || trCls.includes('bg-yellow-100')) textColor = '#B91C1C';
 
                 // নামের নিচে ছোট ফন্টে ব্র্যাকেটে ব্যক্তিগত/দোকানের বিবরণ থাকলে তা আলাদা লাইনে ছোট আকারে দেখানো
                 const subDetailEl = cell.querySelector('.donor-details-sub');
@@ -7206,7 +7241,7 @@ function handleReportUI() {
                         text: text || '-',
                         bold: isBold,
                         alignment: isRight ? 'right' : (isCenter ? 'center' : 'left'),
-                        color: '#000000',
+                        color: textColor,
                         fontSize: isHeaderRow ? 10 : 9.5,
                         margin: [3, 3, 3, 3]
                     };
@@ -7265,7 +7300,7 @@ function handleReportUI() {
         const fileName = `মডার্ণ_স্পোর্টিং_ক্লাব_${activePuja.replace(/\s+/g, '_')}_${rawTitle.replace(/\s+/g, '_')}_${dateStr}.pdf`;
 
         try {
-            const [fontReady, svgText] = await Promise.all([ensureBengaliPdfFont(), getDscSvgText()]);
+            const [fontReady, svgText, wmDataUrl] = await Promise.all([ensureBengaliPdfFont(), getDscSvgText(), getWatermarkLogoDataUrl()]);
             if (fontReady && window.pdfMake) {
                 const mainFont = getPrimaryPdfFontName();
                 const content = [];
@@ -7273,18 +7308,12 @@ function handleReportUI() {
                 const genDt = formatBengaliDateTimeNow();
                 const generatedOnStr = `Generated on: ${genDt.dateBn}, ${genDt.periodBn} ${genDt.timeBn}`;
 
-                // প্রিন্ট-ফ্রেন্ডলি হাই-কন্ট্রাস্ট সেকশন হেডার (রঙিন দেখাবে কিন্তু সাদাকালো প্রিন্টে কালোই আসবে)
-                const makeClubHeaderBlock = (subHeading, accentColor = '#102a5c', badgeFill = '#e8f0fe', sectionDestId = null) => [
-                    { text: 'মডার্ণ স্পোর্টিং ক্লাব', fontSize: 17, bold: true, color: '#000000', alignment: 'center', margin: [0, 0, 0, 1], ...(sectionDestId ? { id: sectionDestId } : {}) },
-                    { text: 'ঠিকানা: ধলতিথা, বসিরহাট, উত্তর ২৪ পরগনা, ৭৪৩৪১২', fontSize: 9, color: '#000000', alignment: 'center', margin: [0, 0, 0, 3] },
-                    {
-                        table: {
-                            widths: ['*'],
-                            body: [[{ text: `${activePuja} — ${subHeading}`, fontSize: 11.5, bold: true, color: accentColor, alignment: 'center', fillColor: badgeFill, margin: [4, 3, 4, 3] }]]
-                        },
-                        layout: { hLineWidth: () => 0.8, vLineWidth: () => 0.8, hLineColor: () => '#000000', vLineColor: () => '#000000' },
-                        margin: [0, 0, 0, 6]
-                    }
+                // হেডিং লাল/নীল ফন্ট কালারে (কোনো ব্যাকগ্রাউন্ড হাইলাইট কালার নেই)
+                const makeClubHeaderBlock = (subHeading, accentColor = '#1E3A8A', sectionDestId = null) => [
+                    { text: 'মডার্ণ স্পোর্টিং ক্লাব', fontSize: 17, bold: true, color: '#B91C1C', alignment: 'center', margin: [0, 0, 0, 1], ...(sectionDestId ? { id: sectionDestId } : {}) },
+                    { text: 'ঠিকানা: ধলতিথা, বসিরহাট, উত্তর ২৪ পরগনা, ৭৪৩৪১২', fontSize: 9, color: '#000000', alignment: 'center', margin: [0, 0, 0, 2] },
+                    { text: `${activePuja} — ${subHeading}`, fontSize: 12, bold: true, color: accentColor, alignment: 'center', margin: [0, 0, 0, 3] },
+                    { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 794, y2: 0, lineWidth: 1, lineColor: '#000000' }], margin: [0, 0, 0, 6] }
                 ];
 
                 const balSec = document.getElementById('repBalanceSheetSection');
@@ -7293,24 +7322,17 @@ function handleReportUI() {
 
                 if (repType === 'summary' && balSec) {
                     // ১ম পৃষ্ঠা: ব্যালেন্সশীট ও কম-বেশী
-                    content.push(...makeClubHeaderBlock('১ম পৃষ্ঠা: ব্যালেন্সশীট ও কম-বেশী (Balance Sheet)', '#102a5c', '#e8f0fe'));
-                    content.push({
-                        table: {
-                            widths: ['*'],
-                            body: [[{ text: `কম-বেশী / মোট হিসাব: ${totalDisplay}`, fontSize: 10.5, bold: true, color: '#102a5c', fillColor: '#fef7e0', alignment: 'center', margin: [4, 4, 4, 4] }]]
-                        },
-                        layout: { hLineWidth: () => 0.8, vLineWidth: () => 0.8, hLineColor: () => '#000000', vLineColor: () => '#000000' },
-                        margin: [0, 0, 0, 8]
-                    });
+                    content.push(...makeClubHeaderBlock('১ম পৃষ্ঠা: ব্যালেন্সশীট ও কম-বেশী (Balance Sheet)', '#1E3A8A'));
+                    content.push({ text: `কম-বেশী / মোট হিসাব: ${totalDisplay}`, fontSize: 10.5, bold: true, color: '#B91C1C', alignment: 'center', margin: [0, 0, 0, 8] });
                     const balTables = balSec.querySelectorAll('table');
                     if (balTables.length >= 2) {
                         const leftT = domTableToPdfMakeBody(balTables[0]);
                         const rightT = domTableToPdfMakeBody(balTables[1]);
                         content.push({
                             columns: [
-                                { width: '*', stack: [{ text: 'জমা / আয়ের সংক্ষিপ্ত বিবরণ (ক্লিক করে পেজে যান)', bold: true, fontSize: 10, color: '#0b3d1e', linkToDestination: 'dest_inc_sec', decoration: 'underline', margin: [0, 0, 0, 3] }, leftT] },
+                                { width: '*', stack: [{ text: 'জমা / আয়ের সংক্ষিপ্ত বিবরণ (ক্লিক করে পেজে যান)', bold: true, fontSize: 10, color: '#1E3A8A', linkToDestination: 'dest_inc_sec', decoration: 'underline', margin: [0, 0, 0, 3] }, leftT] },
                                 { width: 14, text: '' },
-                                { width: '*', stack: [{ text: 'খরচ / ব্যয়ের সংক্ষিপ্ত বিবরণ (ক্লিক করে পেজে যান)', bold: true, fontSize: 10, color: '#5c0a0a', linkToDestination: 'dest_exp_sec', decoration: 'underline', margin: [0, 0, 0, 3] }, rightT] }
+                                { width: '*', stack: [{ text: 'খরচ / ব্যয়ের সংক্ষিপ্ত বিবরণ (ক্লিক করে পেজে যান)', bold: true, fontSize: 10, color: '#B91C1C', linkToDestination: 'dest_exp_sec', decoration: 'underline', margin: [0, 0, 0, 3] }, rightT] }
                             ],
                             margin: [0, 0, 0, 6]
                         });
@@ -7322,7 +7344,7 @@ function handleReportUI() {
                         const sumTableEl = incSumSec.querySelector('table');
                         const sumPdfTable = domTableToPdfMakeBody(sumTableEl);
                         if (sumPdfTable) {
-                            content.push(...makeClubHeaderBlock('আয়ের সামারী (চাঁদার উৎসের নাম ও মোট চাঁদা)', '#0b3d1e', '#e6f4ea'));
+                            content.push(...makeClubHeaderBlock('আয়ের সামারী (চাঁদার উৎসের নাম ও মোট চাঁদা)', '#1E3A8A'));
                             content.push(sumPdfTable);
                         }
                     }
@@ -7333,7 +7355,7 @@ function handleReportUI() {
                         const expSumPdfTable = domTableToPdfMakeBody(expSumTableEl);
                         if (expSumPdfTable) {
                             content.push({ text: '', margin: [0, 12, 0, 0] });
-                            content.push(...makeClubHeaderBlock('ব্যয়ের সামারী (₹২,০০০ টাকার উপরে ও খুচরো খরচা)', '#5c0a0a', '#fce8e6'));
+                            content.push(...makeClubHeaderBlock('ব্যয়ের সামারী (₹২,০০০ টাকার উপরে ও খুচরো খরচা)', '#B91C1C'));
                             content.push(expSumPdfTable);
                         }
                     }
@@ -7341,7 +7363,7 @@ function handleReportUI() {
                     content.push({ text: '', pageBreak: 'after' });
 
                     // তারপর তারিখ/উৎস অনুযায়ী আয়ের বিস্তারিত
-                    content.push(...makeClubHeaderBlock('আয়ের বিস্তারিত বিবরণ', '#0b3d1e', '#e6f4ea', 'dest_inc_sec'));
+                    content.push(...makeClubHeaderBlock('আয়ের বিস্তারিত বিবরণ', '#1E3A8A', 'dest_inc_sec'));
                     const mainPdfTable = domTableToPdfMakeBody(table);
                     if (mainPdfTable) content.push(mainPdfTable);
 
@@ -7351,7 +7373,7 @@ function handleReportUI() {
                         const expPdfTable = domTableToPdfMakeBody(expDetailTableEl);
                         if (expPdfTable) {
                             content.push({ text: '', pageBreak: 'after' });
-                            content.push(...makeClubHeaderBlock('ব্যয়ের বিস্তারিত বিবরণ (তারিখ অনুযায়ী)', '#5c0a0a', '#fce8e6', 'dest_exp_sec'));
+                            content.push(...makeClubHeaderBlock('ব্যয়ের বিস্তারিত বিবরণ (তারিখ অনুযায়ী)', '#B91C1C', 'dest_exp_sec'));
                             content.push(expPdfTable);
                         }
                     }
@@ -7360,13 +7382,13 @@ function handleReportUI() {
                         const sumTableEl = incSumSec.querySelector('table');
                         const sumPdfTable = domTableToPdfMakeBody(sumTableEl);
                         if (sumPdfTable) {
-                            content.push(...makeClubHeaderBlock('আয়ের সামারী (চাঁদার উৎসের নাম ও মোট চাঁদা)', '#0b3d1e', '#e6f4ea'));
+                            content.push(...makeClubHeaderBlock('আয়ের সামারী (চাঁদার উৎসের নাম ও মোট চাঁদা)', '#1E3A8A'));
                             content.push(sumPdfTable);
                             content.push({ text: '', pageBreak: 'after' });
                         }
                     }
                     const isExpOnly = repType === 'expense';
-                    content.push(...makeClubHeaderBlock(rawTitle, isExpOnly ? '#5c0a0a' : '#0b3d1e', isExpOnly ? '#fce8e6' : '#e6f4ea', 'dest_inc_sec'));
+                    content.push(...makeClubHeaderBlock(rawTitle, isExpOnly ? '#B91C1C' : '#1E3A8A', 'dest_inc_sec'));
                     const mainPdfTable = domTableToPdfMakeBody(table);
                     if (mainPdfTable) content.push(mainPdfTable);
                 }
@@ -7374,12 +7396,25 @@ function handleReportUI() {
                 const docDefinition = {
                     pageSize: 'A4',
                     pageOrientation: 'landscape',
-                    pageMargins: [24, 22, 24, 86],
+                    pageMargins: [24, 22, 24, 88],
                     defaultStyle: {
                         font: mainFont,
                         fontSize: 9.5,
                         color: '#000000'
                     },
+                    ...(wmDataUrl ? {
+                        background: function(currentPage, pageSize) {
+                            const wmW = 240;
+                            return {
+                                image: wmDataUrl,
+                                width: wmW,
+                                absolutePosition: {
+                                    x: Math.round((pageSize.width - wmW) / 2),
+                                    y: Math.round((pageSize.height - wmW) / 2)
+                                }
+                            };
+                        }
+                    } : {}),
                     // প্রতি পাতায় উপরে ২ জন (বা সক্রিয়) সিগনেচার এবং তার ঠিক নীচে বাম-মাঝ-ডান ফুটার
                     footer: function(currentPage, pageCount) {
                         return {
@@ -7940,6 +7975,372 @@ function handleReportUI() {
         } catch (e) {}
     }
 
+
+    // ==========================================
+    // 16. PUBLIC DONOR SEARCH (ABOVE LOGIN) & TRANSACTION HISTORY VECTOR PDF
+    // ==========================================
+    let activeDonorHistoryGroup = null;
+
+    function preloadDataForPublicSearch() {
+        try {
+            const cached = safeGetStorage('pujaDataCache');
+            if (cached) {
+                const parsed = JSON.parse(cached);
+                if (parsed && Array.isArray(parsed.income)) {
+                    globalData = { ...globalData, ...parsed };
+                    globalData.income = (globalData.income || []).map(normalizeIncomeItem).filter(Boolean);
+                    globalData.expense = (globalData.expense || []).map(normalizeExpenseItem).filter(Boolean);
+                    globalData.car = (globalData.car || []).map(normalizeCarItem).filter(Boolean);
+                }
+            }
+        } catch (e) {}
+        // লগইন স্ক্রিনে থাকাকালীন ব্যাকগ্রাউন্ডে সার্ভার থেকে তাজা ডাটা নিয়ে নেবে (পপ-আপ এরর না দেখিয়ে)
+        try {
+            const fetchUrl = SCRIPT_URL + (SCRIPT_URL.includes('?') ? '&' : '?') + 't=' + Date.now();
+            fetch(fetchUrl, { method: 'GET', redirect: 'follow', cache: 'no-store' })
+                .then(r => r.ok ? r.text() : null)
+                .then(txt => {
+                    if (!txt) return;
+                    const data = JSON.parse(txt);
+                    if (!data) return;
+                    globalData.income = (data.income || []).map((item, idx) => normalizeIncomeItem(item, idx)).filter(Boolean);
+                    globalData.expense = (data.expense || []).map((item, idx) => normalizeExpenseItem(item, idx)).filter(Boolean);
+                    globalData.car = (data.car || []).map((item, idx) => normalizeCarItem(item, idx)).filter(Boolean);
+                    if (Array.isArray(data.signatures) && data.signatures.length > 0) {
+                        globalData.signatures = data.signatures.map(s => ({
+                            name: String(s.name ?? ''),
+                            desig: String(s.desig ?? ''),
+                            isActive: s.isActive === 'Yes' || s.isActive === true
+                        }));
+                    }
+                    safeSetStorage('pujaDataCache', JSON.stringify(globalData));
+                    const inp = document.getElementById('publicDonorSearchInput');
+                    if (inp && safeTrim(inp.value)) handlePublicDonorSearch(inp);
+                })
+                .catch(() => {});
+        } catch (e) {}
+    }
+
+    function clearPublicDonorSearch() {
+        const inp = document.getElementById('publicDonorSearchInput');
+        const box = document.getElementById('publicDonorSuggestions');
+        const clr = document.getElementById('clearPublicSearchBtn');
+        if (inp) { inp.value = ''; inp.focus(); }
+        if (box) { box.innerHTML = ''; box.classList.add('hidden'); }
+        if (clr) clr.classList.add('hidden');
+    }
+
+    function getPublicDonorGroupedMatches(queryStr) {
+        const q = cleanSpaceText(queryStr).toLowerCase();
+        if (!q) return [];
+        const qBn = !isBangla(q) ? cleanSpaceText(proEnglishToBengali(q)).toLowerCase() : '';
+        const qEn = isBangla(q) ? cleanSpaceText(safeTransliterate(q)).toLowerCase() : '';
+
+        const allInc = (globalData.income || []).filter(item => {
+            const bn = cleanSpaceText(item.bengali_name || '').toLowerCase();
+            const en = cleanSpaceText(item.english_name || '').toLowerCase();
+            return (bn && bn.includes(q)) ||
+                   (en && en.includes(q)) ||
+                   (qBn && bn && bn.includes(qBn)) ||
+                   (qEn && en && en.includes(qEn));
+        });
+
+        const groupMap = new Map();
+        allInc.forEach(item => {
+            const bn = cleanSpaceText(item.bengali_name || '');
+            const en = cleanSpaceText(item.english_name || '');
+            const key = (bn || en).toLowerCase() + '||' + (en || bn).toLowerCase();
+            if (!groupMap.has(key)) {
+                groupMap.set(key, {
+                    key,
+                    bengali_name: bn || en,
+                    english_name: en || bn,
+                    records: []
+                });
+            }
+            groupMap.get(key).records.push(item);
+        });
+
+        const groups = Array.from(groupMap.values());
+        groups.forEach(g => {
+            g.records.sort((a, b) => {
+                const yDiff = extractEntryYear(a) - extractEntryYear(b);
+                if (yDiff !== 0) return yDiff;
+                return compareDatesSafe(a.date, b.date, false);
+            });
+        });
+        return groups.slice(0, 12);
+    }
+
+    function formatDonationValueShort(rec) {
+        const mInfo = parsePaymentModeFromItem(rec);
+        const paid = parseNumericAmount(rec.paid);
+        if (mInfo.mode === 'samagri') {
+            return (paid > 0 ? `${enToBnDigits(paid)} টাকা + ` : '') + (mInfo.detail || 'সামগ্রী');
+        }
+        return `${enToBnDigits(paid)} টাকা`;
+    }
+
+    function formatPujaNameOnly(pujaStr) {
+        return cleanSpaceText(String(pujaStr || 'পূজা')).replace(/[০-৯0-9]{4}/g, '').trim() || 'পূজা';
+    }
+
+    let lastPublicDonorGroups = [];
+
+    function handlePublicDonorSearch(input) {
+        const box = document.getElementById('publicDonorSuggestions');
+        const clr = document.getElementById('clearPublicSearchBtn');
+        if (!box) return;
+        const val = safeTrim(input.value);
+        if (clr) {
+            if (val) clr.classList.remove('hidden');
+            else clr.classList.add('hidden');
+        }
+        if (!val) {
+            box.innerHTML = '';
+            box.classList.add('hidden');
+            return;
+        }
+
+        const groups = getPublicDonorGroupedMatches(val);
+        lastPublicDonorGroups = groups;
+
+        if (groups.length === 0) {
+            box.innerHTML = `<div class="p-3 text-xs text-center text-gray-500 font-semibold">কোনো দাতার নাম পাওয়া যায়নি</div>`;
+            box.classList.remove('hidden');
+            return;
+        }
+
+        box.innerHTML = '';
+        groups.forEach((g, idx) => {
+            const card = document.createElement('div');
+            card.className = 'p-3 hover:bg-purple-50 cursor-pointer transition text-left';
+            const titleName = g.bengali_name + (g.english_name && g.english_name !== g.bengali_name ? ` (${g.english_name})` : '');
+            const linesHtml = g.records.map(r => {
+                const yr = extractEntryYear(r);
+                const valTxt = formatDonationValueShort(r);
+                const pName = formatPujaNameOnly(getPuja(r));
+                return `<div class="text-xs text-gray-700 leading-snug"><span class="font-bold text-purple-900">${yr}:</span> <span class="font-bold text-green-700">${valTxt}</span> <span class="text-gray-400">•</span> <span class="font-semibold text-gray-800">${pName}</span></div>`;
+            }).join('');
+            card.innerHTML = `
+                <div class="flex items-center justify-between gap-2 mb-1">
+                    <div class="font-extrabold text-sm text-gray-900">${titleName}</div>
+                    <span class="text-[10px] bg-purple-100 text-purple-800 px-2 py-0.5 rounded-full font-bold shrink-0">ইতিহাস দেখুন</span>
+                </div>
+                <div class="space-y-0.5">${linesHtml}</div>
+            `;
+            card.onclick = () => openDonorHistoryPopup(idx);
+            box.appendChild(card);
+        });
+        box.classList.remove('hidden');
+    }
+
+    function openDonorHistoryPopup(groupIdx) {
+        const g = lastPublicDonorGroups[groupIdx];
+        if (!g) return;
+        activeDonorHistoryGroup = g;
+
+        const titleName = g.bengali_name + (g.english_name && g.english_name !== g.bengali_name ? ` (${g.english_name})` : '');
+        document.getElementById('dhModalTitle').innerText = titleName;
+
+        // Gather any donor details from records
+        let detailsStr = '';
+        for (let i = g.records.length - 1; i >= 0; i--) {
+            const d = formatDonorDetailsBracket(parseDonorDetailsFromRemarks(g.records[i].remarks));
+            if (d) { detailsStr = d; break; }
+        }
+        document.getElementById('dhModalSub').innerText = detailsStr || `মোট ${enToBnDigits(g.records.length)} টি লেনদেন পাওয়া গেছে`;
+
+        let totalPaid = 0;
+        let samagriCount = 0;
+        g.records.forEach(r => {
+            totalPaid += parseNumericAmount(r.paid);
+            if (parsePaymentModeFromItem(r).mode === 'samagri') samagriCount++;
+        });
+
+        document.getElementById('dhModalSummaryBar').innerHTML = `
+            <span class="text-green-800 bg-green-50 border border-green-200 px-2.5 py-1 rounded">সর্বমোট জমা: ₹${enToBnDigits(totalPaid)}</span>
+            ${samagriCount > 0 ? `<span class="text-orange-800 bg-orange-50 border border-orange-200 px-2.5 py-1 rounded">সামগ্রী: ${enToBnDigits(samagriCount)} বার</span>` : ''}
+            <span class="text-purple-800 bg-purple-50 border border-purple-200 px-2.5 py-1 rounded">মোট এন্ট্রি: ${enToBnDigits(g.records.length)} টি</span>
+        `;
+
+        const bodyEl = document.getElementById('dhModalBody');
+        bodyEl.innerHTML = '';
+        g.records.forEach((r, idx) => {
+            const yr = extractEntryYear(r);
+            const dateDisp = formatDisplayDate(r.date) || '-';
+            const pujaDisp = getPuja(r);
+            const valDisp = formatDonationValueShort(r);
+            const mInfo = parsePaymentModeFromItem(r);
+            const cleanRem = stripDonorDetailsTag(r.remarks || '');
+            const dueVal = mInfo.mode === 'samagri' ? 0 : parseNumericAmount(r.due);
+
+            const itemCard = document.createElement('div');
+            itemCard.className = 'bg-white border border-gray-200 rounded-lg p-3 shadow-sm';
+            itemCard.innerHTML = `
+                <div class="flex flex-wrap justify-between items-center gap-1 border-b border-gray-100 pb-1.5 mb-1.5">
+                    <span class="font-extrabold text-sm text-purple-900">${enToBnDigits(idx + 1)}। ${pujaDisp} (${yr})</span>
+                    <span class="text-xs font-bold text-gray-600 bg-gray-100 px-2 py-0.5 rounded">তারিখ: ${dateDisp}</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-xs sm:text-sm">
+                    <div><span class="text-gray-500 font-semibold">উৎস / পাড়া:</span> <strong class="text-gray-800">${r.para || '-'}</strong></div>
+                    <div><span class="text-gray-500 font-semibold">প্রদান:</span> <strong class="text-green-700">${valDisp}</strong>${dueVal > 0 ? ` <span class="text-red-600 font-bold">(বাকী: ₹${enToBnDigits(dueVal)})</span>` : ''}</div>
+                </div>
+                <div class="mt-1.5 text-xs text-gray-700 bg-gray-50 px-2.5 py-1.5 rounded border border-gray-100">
+                    <span class="font-bold text-gray-600">মন্তব্য:</span> ${cleanRem || '-'}
+                </div>
+            `;
+            bodyEl.appendChild(itemCard);
+        });
+
+        document.getElementById('donorHistoryModal').classList.remove('hidden');
+        safeCreateIcons();
+    }
+
+    async function downloadDonorHistoryPDF(event) {
+        if (!activeDonorHistoryGroup) return;
+        const g = activeDonorHistoryGroup;
+        const btn = event && event.currentTarget ? event.currentTarget : document.getElementById('btnDownloadDonorHistoryPdf');
+        const oldHtml = btn ? btn.innerHTML : '';
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> তৈরি হচ্ছে...';
+            safeCreateIcons();
+        }
+
+        try {
+            const [fontReady, svgText, wmDataUrl] = await Promise.all([
+                ensureBengaliPdfFont(),
+                getDscSvgText(),
+                getWatermarkLogoDataUrl()
+            ]);
+            if (!fontReady || !window.pdfMake) {
+                showPopup("ভেক্টর PDF ফন্ট লোড করা যায়নি। ইন্টারনেট সংযোগ চেক করুন।");
+                return;
+            }
+
+            const mainFont = getPrimaryPdfFontName();
+            const titleName = g.bengali_name + (g.english_name && g.english_name !== g.bengali_name ? ` (${g.english_name})` : '');
+            let detailsStr = '';
+            for (let i = g.records.length - 1; i >= 0; i--) {
+                const d = formatDonorDetailsBracket(parseDonorDetailsFromRemarks(g.records[i].remarks));
+                if (d) { detailsStr = d; break; }
+            }
+
+            let totalPaid = 0;
+            let samagriCount = 0;
+            const tableBody = [
+                [
+                    { text: 'ক্রমিক', bold: true, color: '#1E3A8A', alignment: 'center', fontSize: 9.5, margin: [3, 4, 3, 4] },
+                    { text: 'তারিখ', bold: true, color: '#1E3A8A', alignment: 'center', fontSize: 9.5, margin: [3, 4, 3, 4] },
+                    { text: 'পূজা ও সাল', bold: true, color: '#1E3A8A', alignment: 'left', fontSize: 9.5, margin: [3, 4, 3, 4] },
+                    { text: 'পাড়া / উৎস', bold: true, color: '#1E3A8A', alignment: 'left', fontSize: 9.5, margin: [3, 4, 3, 4] },
+                    { text: 'জমা / সামগ্রী', bold: true, color: '#1E3A8A', alignment: 'right', fontSize: 9.5, margin: [3, 4, 3, 4] },
+                    { text: 'মন্তব্য (Remarks)', bold: true, color: '#1E3A8A', alignment: 'left', fontSize: 9.5, margin: [3, 4, 3, 4] }
+                ]
+            ];
+
+            g.records.forEach((r, idx) => {
+                const mInfo = parsePaymentModeFromItem(r);
+                const paid = parseNumericAmount(r.paid);
+                totalPaid += paid;
+                if (mInfo.mode === 'samagri') samagriCount++;
+                const valDisp = formatDonationValueShort(r);
+                const cleanRem = stripDonorDetailsTag(r.remarks || '') || '-';
+                tableBody.push([
+                    { text: enToBnDigits(idx + 1), alignment: 'center', fontSize: 9, color: '#000000', margin: [3, 3, 3, 3] },
+                    { text: formatDisplayDate(r.date) || '-', alignment: 'center', fontSize: 9, color: '#000000', margin: [3, 3, 3, 3] },
+                    { text: getPuja(r), alignment: 'left', fontSize: 9, color: '#000000', margin: [3, 3, 3, 3] },
+                    { text: r.para || '-', alignment: 'left', fontSize: 9, color: '#000000', margin: [3, 3, 3, 3] },
+                    { text: valDisp, bold: true, alignment: 'right', fontSize: 9, color: '#000000', margin: [3, 3, 3, 3] },
+                    { text: cleanRem, alignment: 'left', fontSize: 8.5, color: '#000000', margin: [3, 3, 3, 3] }
+                ]);
+            });
+
+            tableBody.push([
+                { text: 'সর্বমোট জমা :-', colSpan: 4, bold: true, alignment: 'right', color: '#B91C1C', fontSize: 10, margin: [3, 4, 3, 4] },
+                {}, {}, {},
+                { text: `₹${enToBnDigits(totalPaid)}/-` + (samagriCount > 0 ? ` (+${enToBnDigits(samagriCount)} সামগ্রী)` : ''), colSpan: 2, bold: true, alignment: 'left', color: '#B91C1C', fontSize: 10, margin: [3, 4, 3, 4] },
+                {}
+            ]);
+
+            const genDt = formatBengaliDateTimeNow();
+            const generatedOnStr = `Generated on: ${genDt.dateBn}, ${genDt.periodBn} ${genDt.timeBn}`;
+            const fileName = `Transaction_History_${g.bengali_name.replace(/\s+/g, '_')}.pdf`;
+
+            const docDef = {
+                pageSize: 'A4',
+                pageOrientation: 'portrait',
+                pageMargins: [28, 24, 28, 88],
+                defaultStyle: { font: mainFont, fontSize: 9.5, color: '#000000' },
+                ...(wmDataUrl ? {
+                    background: function(currentPage, pageSize) {
+                        const wmW = 220;
+                        return {
+                            image: wmDataUrl,
+                            width: wmW,
+                            absolutePosition: {
+                                x: Math.round((pageSize.width - wmW) / 2),
+                                y: Math.round((pageSize.height - wmW) / 2)
+                            }
+                        };
+                    }
+                } : {}),
+                footer: function(currentPage, pageCount) {
+                    return {
+                        margin: [28, 4, 28, 0],
+                        stack: [
+                            buildDigitalSignaturePdfMake(svgText, mainFont),
+                            { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 539, y2: 0, lineWidth: 0.5, lineColor: '#000000' }], margin: [0, 3, 0, 2] },
+                            {
+                                columns: [
+                                    { width: 'auto', text: 'পৃষ্ঠা নং - ' + enToBnDigits(currentPage) + ' / ' + enToBnDigits(pageCount), alignment: 'left', fontSize: 7.5, bold: true, color: '#000000' },
+                                    { width: '*', text: generatedOnStr, alignment: 'center', fontSize: 7.2, color: '#000000' },
+                                    { width: 'auto', text: `মোট: ₹${enToBnDigits(totalPaid)}`, alignment: 'right', fontSize: 7.5, bold: true, color: '#000000' }
+                                ]
+                            }
+                        ]
+                    };
+                },
+                content: [
+                    { text: 'মডার্ণ স্পোর্টিং ক্লাব', fontSize: 18, bold: true, color: '#B91C1C', alignment: 'center', margin: [0, 0, 0, 2] },
+                    { text: 'ঠিকানা: ধলতিথা, বসিরহাট, উত্তর ২৪ পরগনা, ৭৪৩৪১২', fontSize: 9, color: '#000000', alignment: 'center', margin: [0, 0, 0, 3] },
+                    { text: 'চাঁদা প্রদানের সম্পূর্ণ ইতিহাস (Transaction History)', fontSize: 12, bold: true, color: '#1E3A8A', alignment: 'center', margin: [0, 0, 0, 4] },
+                    { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 539, y2: 0, lineWidth: 1, lineColor: '#000000' }], margin: [0, 0, 0, 8] },
+                    { text: `দাতার নাম: ${titleName}`, fontSize: 11, bold: true, color: '#000000', margin: [0, 0, 0, 2] },
+                    ...(detailsStr ? [{ text: detailsStr, fontSize: 8.5, color: '#000000', margin: [0, 0, 0, 6] }] : [{ text: '', margin: [0, 0, 0, 4] }]),
+                    {
+                        table: {
+                            headerRows: 1,
+                            dontBreakRows: true,
+                            widths: [30, 65, 95, 80, 85, '*'],
+                            body: tableBody
+                        },
+                        layout: {
+                            hLineWidth: () => 0.75,
+                            vLineWidth: () => 0.75,
+                            hLineColor: () => '#000000',
+                            vLineColor: () => '#000000'
+                        }
+                    }
+                ]
+            };
+
+            const blob = await new Promise((resolve, reject) => {
+                try { pdfMake.createPdf(docDef).getBlob(resolve); } catch (e) { reject(e); }
+            });
+            triggerDirectPdfDownload(blob, fileName);
+        } catch (err) {
+            console.error("Donor History PDF Error:", err);
+            showPopup("PDF তৈরি করতে সমস্যা হয়েছে।");
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = oldHtml;
+                safeCreateIcons();
+            }
+        }
+    }
 </script>
 </body>
 </html>
