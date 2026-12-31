@@ -530,7 +530,7 @@
                             </div>
                             <div>
                                 <label class="text-xs font-bold text-blue-900">Backend URL (Google Apps Script / Firebase Cloud Function)</label>
-                                <input type="url" id="set-backendUrl" class="input-field border-blue-300 mt-1" value="https://script.google.com/macros/s/AKfycbwtwWJgPwdbpGGTQNVBpcB1sYMIHsMskCDm0jY4a4VV5c6MGQOP_Mh9aoe565veSlVI/exec" placeholder="https://script.google.com/macros/s/.../exec">
+                                <input type="url" id="set-backendUrl" class="input-field border-blue-300 mt-1" value="https://script.google.com/macros/s/AKfycby3UrbQnh4cy0A8Yset8ypF2z5ZLXWOoQQNhMcwhIzvhnAfM-JAhQusg_e53F7sHH0D/exec" placeholder="https://script.google.com/macros/s/.../exec">
                             </div>
                         </div>
                         <p class="text-xs text-blue-700 font-medium">* <b>Secret Key</b> Google Apps Script-এর Script Properties বা <code>Settings_Config</code> শিটে সেভ করুন; HTML-এ শুধুমাত্র <b>Key ID</b> ও <b>Backend URL</b> দেবেন।</p>
@@ -1610,7 +1610,7 @@
                 if (!cached || typeof cached !== 'object') return false;
                 if (cached.settings) {
                     const preservedKey = (cached.settings.razorpayKeyId && String(cached.settings.razorpayKeyId).trim()) || State.settings.razorpayKeyId || window.safeGetStorage('msc_rzp_key_id') || '';
-                    const preservedBackend = (cached.settings.backendUrl && String(cached.settings.backendUrl).trim()) || State.settings.backendUrl || DEFAULT_GAS_BACKEND_URL;
+                    const rawCachedBackend = (cached.settings.backendUrl && String(cached.settings.backendUrl).trim()) || ''; const preservedBackend = (rawCachedBackend.indexOf('AKfycby3UrbQnh4cy0A8Yset8ypF2z5ZLXWOoQQNhMcwhIzvhnAfM-JAhQusg_e53F7sHH0D') !== -1) ? rawCachedBackend : DEFAULT_GAS_BACKEND_URL;
                     State.settings = { ...State.settings, ...cached.settings, razorpayKeyId: preservedKey, backendUrl: preservedBackend };
                     State.settings.rules = cached.settings.rules || [];
                     updateSettingsUI();
@@ -1689,7 +1689,7 @@
                 maxOversPerBowler: 2, totalOvers: 10, teamLimit: 16, date: '2026-12-25T09:00', 
                 venue: 'মডার্ণ স্পোর্টিং ক্লাব ময়দান, ধলতিথা, বসিরহাট',
                 razorpayKeyId: '',
-                backendUrl: 'https://script.google.com/macros/s/AKfycbwtwWJgPwdbpGGTQNVBpcB1sYMIHsMskCDm0jY4a4VV5c6MGQOP_Mh9aoe565veSlVI/exec',
+                backendUrl: 'https://script.google.com/macros/s/AKfycby3UrbQnh4cy0A8Yset8ypF2z5ZLXWOoQQNhMcwhIzvhnAfM-JAhQusg_e53F7sHH0D/exec',
                 enableUpiQr: true,
                 enableRazorpay: true,
                 registrationOpen: true,
@@ -1770,7 +1770,7 @@
             msc: { apiKey: "AIzaSyBQA2IeTFdmIquz_KIqrHWf54w9c8vjZjc", authDomain: "modern-sporting-club.firebaseapp.com", databaseURL: "https://modern-sporting-club-default-rtdb.firebaseio.com", projectId: "modern-sporting-club" },
             khela: { apiKey: "AIzaSyBQA2IeTFdmIquz_KIqrHWf54w9c8vjZjc", authDomain: "khela-9a467.firebaseapp.com", databaseURL: "https://khela-9a467-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "khela-9a467" }
         };
-        const DEFAULT_GAS_BACKEND_URL = "https://script.google.com/macros/s/AKfycbwtwWJgPwdbpGGTQNVBpcB1sYMIHsMskCDm0jY4a4VV5c6MGQOP_Mh9aoe565veSlVI/exec";
+        const DEFAULT_GAS_BACKEND_URL = "https://script.google.com/macros/s/AKfycby3UrbQnh4cy0A8Yset8ypF2z5ZLXWOoQQNhMcwhIzvhnAfM-JAhQusg_e53F7sHH0D/exec";
 
         window.safeGetStorage = function(k, defVal = '') { try { return localStorage.getItem(k) || defVal; } catch(e) { return defVal; } };
         window.safeSetStorage = function(k, v) { try { localStorage.setItem(k, v); } catch(e) {} };
@@ -1841,7 +1841,7 @@
             if (data.system && data.system.settings) {
                 const val = data.system.settings;
                 const preservedKey = (val.razorpayKeyId && String(val.razorpayKeyId).trim()) || State.settings.razorpayKeyId || window.safeGetStorage('msc_rzp_key_id') || '';
-                const preservedBackend = (val.backendUrl && String(val.backendUrl).trim()) || State.settings.backendUrl || DEFAULT_GAS_BACKEND_URL;
+                const rawFbBackend = (val.backendUrl && String(val.backendUrl).trim()) || ''; const preservedBackend = (rawFbBackend.indexOf('AKfycby3UrbQnh4cy0A8Yset8ypF2z5ZLXWOoQQNhMcwhIzvhnAfM-JAhQusg_e53F7sHH0D') !== -1) ? rawFbBackend : DEFAULT_GAS_BACKEND_URL;
                 State.settings = { ...State.settings, ...val, razorpayKeyId: preservedKey, backendUrl: preservedBackend };
                 State.settings.rules = val.rules || [];
                 updateSettingsUI();
@@ -2510,7 +2510,7 @@
             window.generateCustomUpiQRWithAmount(team.regNo, entryFee);
         };
 
-        // Razorpay-ONLY Dynamic QR (Uses Razorpay API via Code.gs; regeneratable after timeout; PDF on Razorpay Success Token)
+        // Razorpay-ONLY Dynamic QR (Uses Razorpay API via Code.gs; 18s timeout + retry; clear error reporting)
         window.generateRazorpayOnlyQR = async function(regNumber, amount, autoScroll = false) {
             window.stopAllPaymentTimers();
             const qrBox = document.getElementById('rzp-qr-box');
@@ -2527,47 +2527,69 @@
             const backendUrl = window.getEffectiveBackendUrl();
             const team = window.getActivePendingTeam() || { regNo: regNumber, name: '', head: '', phone: '' };
             let rzpQrUrl = '';
+            let lastQrErr = '';
 
             if (backendUrl) {
-                try {
-                    const ctrl = new AbortController();
-                    const tId = setTimeout(() => ctrl.abort(), 9000);
-                    const res = await fetch(backendUrl, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                        body: JSON.stringify({
-                            action: 'createDynamicQr',
-                            amount: amount,
-                            regNo: regNumber,
-                            teamName: team.name,
-                            teamHead: team.head,
-                            phone: team.phone
-                        }),
-                        signal: ctrl.signal
-                    });
-                    clearTimeout(tId);
-                    if (res.ok) {
-                        const data = await res.json();
-                        const foundKey = (data.razorpayKeyId || data.key_id || data.RAZORPAY_KEY_ID || data.keyId || '').trim();
-                        if (foundKey) { State.settings.razorpayKeyId = foundKey; window.safeSetStorage('msc_rzp_key_id', foundKey); }
-                        if (data.qr_image_url) {
-                            rzpQrUrl = window.sanitizeImageDataUrl(data.qr_image_url);
-                            activeQrId = data.qr_id || null;
-                            if (activeQrId && team && (team.regNo || team.id)) {
-                                const tk = team.regNo || team.id;
-                                team.lastQrId = activeQrId;
-                                safeFirebaseCall(update(ref(db, `teams/${tk}`), { lastQrId: activeQrId }));
+                for (let attempt = 1; attempt <= 2; attempt++) {
+                    try {
+                        const ctrl = new AbortController();
+                        const tId = setTimeout(() => ctrl.abort(), 18000);
+                        const res = await fetch(backendUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                            body: JSON.stringify({
+                                action: 'createDynamicQr',
+                                amount: amount,
+                                regNo: regNumber,
+                                teamName: team.name,
+                                teamHead: team.head,
+                                phone: team.phone,
+                                order_id: (activeOrderRegNo === regNumber && activeOrderAmount === amount) ? (activeOrderId || '') : ''
+                            }),
+                            signal: ctrl.signal
+                        });
+                        clearTimeout(tId);
+                        if (res.ok) {
+                            const txt = await res.text();
+                            let data = null;
+                            try { data = JSON.parse(txt); } catch (pErr) {
+                                lastQrErr = 'Apps Script Deployment-এ "Who has access: Anyone" সেট করা নেই (JSON-এর বদলে HTML এসেছে)।';
+                                break;
                             }
+                            const foundKey = (data.razorpayKeyId || data.key_id || data.RAZORPAY_KEY_ID || data.keyId || '').trim();
+                            if (foundKey) { State.settings.razorpayKeyId = foundKey; window.safeSetStorage('msc_rzp_key_id', foundKey); }
+                            const rawQr = data.qr_image_url || data.image_url || '';
+                            if (rawQr) {
+                                rzpQrUrl = window.sanitizeImageDataUrl(rawQr);
+                                activeQrId = data.qr_id || data.id || null;
+                                if (activeQrId && team && (team.regNo || team.id)) {
+                                    const tk = team.regNo || team.id;
+                                    team.lastQrId = activeQrId;
+                                    safeFirebaseCall(update(ref(db, `teams/${tk}`), { lastQrId: activeQrId }));
+                                }
+                            } else if (data.error || data.qr_error) {
+                                lastQrErr = String(data.error || data.qr_error);
+                            }
+                            if (data.order_id || data.id) { activeOrderId = data.order_id || data.id; activeOrderRegNo = regNumber; activeOrderAmount = amount; }
+                            if (rzpQrUrl) break;
+                        } else {
+                            lastQrErr = 'Server HTTP ' + res.status;
                         }
-                        if (data.order_id || data.id) { activeOrderId = data.order_id || data.id; activeOrderRegNo = regNumber; activeOrderAmount = amount; }
+                    } catch (e) {
+                        lastQrErr = (e && e.name === 'AbortError') ? 'সার্ভার রেসপন্স টাইমআউট হয়েছে।' : 'সার্ভারের সাথে সংযোগ ব্যর্থ হয়েছে।';
                     }
-                } catch (e) {}
+                    if (attempt < 2) await new Promise(r => setTimeout(r, 600));
+                }
             }
 
             if (!rzpQrUrl) {
+                const errDetailHtml = lastQrErr
+                    ? `<div class="text-[11px] font-bold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">${window.escapeHTML(lastQrErr)}</div>`
+                    : '';
                 qrBox.innerHTML = `
                     <div class="border border-amber-300 bg-amber-50 rounded-xl p-4 text-center space-y-2">
                         <p class="text-xs font-bold text-amber-900">Razorpay Dynamic QR তৈরি করতে উপরে <b>Pay via Razorpay UPI App</b> ব্যবহার করুন অথবা নিচে আবার QR তৈরি করুন:</p>
+                        ${errDetailHtml}
                         <button type="button" onclick="payByGenerateQRCode()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-lg shadow">QR-টি আবার তৈরি করুন</button>
                     </div>`;
                 return;
@@ -2582,7 +2604,7 @@
                     <div id="qr-image-container" class="text-center">
                         <p class="text-xs text-gray-600 mb-2 font-bold">যেকোনো UPI অ্যাপ দিয়ে স্ক্যান করে ₹${window.escapeHTML(amount)} পেমেন্ট করুন:</p>
                         <div class="inline-block p-3 bg-white rounded-xl border-2 border-indigo-500 shadow-md">
-                            <img id="dynamic-qr-img" crossorigin="anonymous" src="${rzpQrUrl}" class="mx-auto w-52 h-52 object-contain" alt="Razorpay QR Code">
+                            <img id="dynamic-qr-img" src="${rzpQrUrl}" class="mx-auto w-52 h-52 object-contain" alt="Razorpay QR Code">
                         </div>
                         <div class="mt-2 text-[11px] font-bold text-indigo-700"><i class="ph-fill ph-shield-check"></i> Razorpay Verified Dynamic QR</div>
                         <div class="mt-2 text-xs font-bold text-emerald-700 flex items-center justify-center gap-1.5">
@@ -5154,8 +5176,13 @@
         };
 
         window.getEffectiveBackendUrl = function() {
+            const activeDeploymentId = 'AKfycby3UrbQnh4cy0A8Yset8ypF2z5ZLXWOoQQNhMcwhIzvhnAfM-JAhQusg_e53F7sHH0D';
             let url = (State.settings.backendUrl || window.safeGetStorage('msc_sheet_backend_url') || DEFAULT_GAS_BACKEND_URL || '').trim();
-            if (!url) { url = DEFAULT_GAS_BACKEND_URL; window.safeSetStorage('msc_sheet_backend_url', url); }
+            if (!url || url.indexOf(activeDeploymentId) === -1) {
+                url = DEFAULT_GAS_BACKEND_URL;
+                State.settings.backendUrl = url;
+                window.safeSetStorage('msc_sheet_backend_url', url);
+            }
             return url;
         };
 
