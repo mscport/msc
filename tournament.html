@@ -325,8 +325,8 @@
                         <button type="button" onclick="selectClientPaymentMethod('razorpay')" class="w-full p-4 rounded-xl border-2 border-indigo-200 hover:border-indigo-600 bg-indigo-50/40 hover:bg-indigo-50 transition flex items-center gap-3 text-left">
                             <div class="w-11 h-11 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-2xl shrink-0"><i class="ph-fill ph-lightning"></i></div>
                             <div>
-                                <div class="font-extrabold text-indigo-900 text-sm">Razorpay পেমেন্ট (তাৎক্ষণিক PDF)</div>
-                                <div class="text-[11px] text-gray-600 font-medium">সরাসরি UPI অ্যাপ ও Razorpay QR — পেমেন্ট সফল হলেই সাথে সাথে PDF ডাউনলোড</div>
+                                <div class="font-extrabold text-indigo-900 text-sm">অনলাইন UPI / QR পেমেন্ট (তাৎক্ষণিক PDF)</div>
+                                <div class="text-[11px] text-gray-600 font-medium">Pay by UPI App বা Pay by QR — পেমেন্ট সফল হলেই সাথে সাথে PDF ডাউনলোড</div>
                             </div>
                         </button>
                         <button type="button" onclick="selectClientPaymentMethod('upi_screenshot')" class="w-full p-4 rounded-xl border-2 border-emerald-200 hover:border-emerald-600 bg-emerald-50/40 hover:bg-emerald-50 transition flex items-center gap-3 text-left">
@@ -346,18 +346,16 @@
 
                     <!-- MODE 1: RAZORPAY ONLY (Strictly Razorpay Documentation Flow; NO Custom UPI Shown) -->
                     <div id="razorpay-interface-section" class="hidden">
-                        <div id="rzp-gateway-status" class="mb-3 text-center">
-                            <span class="text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full text-[11px] font-bold inline-flex items-center gap-1"><i class="ph ph-spinner animate-spin"></i> Razorpay Gateway যাচাই হচ্ছে...</span>
-                        </div>
+                        <div id="rzp-gateway-status" class="hidden mb-3 text-center"></div>
                         <div id="razorpay-pay-box" class="space-y-3 mb-4">
-                            <button type="button" id="rzp-pay-btn" onclick="payByAnyUpiApp()" class="w-full bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold py-3.5 px-4 rounded-xl shadow-lg flex justify-center items-center gap-2 transition cursor-pointer">
-                                <i class="ph-fill ph-credit-card text-xl"></i> Pay via Razorpay UPI App (GPay / PhonePe / Paytm)
+                            <button type="button" id="rzp-pay-btn" onclick="payByAnyUpiApp()" class="w-full bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold py-3.5 px-4 rounded-xl shadow-lg flex justify-center items-center gap-2.5 text-base transition cursor-pointer">
+                                <i class="ph-fill ph-device-mobile text-xl"></i> Pay by UPI App
                             </button>
-                            <button type="button" id="rzp-qr-gen-btn" onclick="payByGenerateQRCode()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold py-3.5 px-4 rounded-xl shadow-lg flex justify-center items-center gap-2 transition cursor-pointer">
-                                <i class="ph-fill ph-qr-code text-xl"></i> Generate Razorpay QR Code (৪৫ সেকেন্ড)
+                            <button type="button" id="rzp-qr-gen-btn" onclick="payByGenerateQRCode()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold py-3.5 px-4 rounded-xl shadow-lg flex justify-center items-center gap-2.5 text-base transition cursor-pointer">
+                                <i class="ph-fill ph-qr-code text-xl"></i> Pay by QR
                             </button>
                         </div>
-                        <div id="rzp-qr-box" class="space-y-3"></div>
+                        <div id="rzp-qr-box" class="hidden space-y-3"></div>
                     </div>
 
                     <!-- MODE 2: CUSTOM UPI (@idbi) ONLY + MANDATORY SCREENSHOT UPLOAD (NO Razorpay Shown) -->
@@ -1250,6 +1248,144 @@
     </footer>
     
     <script>
+    // =========================================================================
+    // SAFE DOM ENGINE (XSS-Hardened, Table/Select Fragment-Safe, Zero Raw HTML Injection)
+    // =========================================================================
+    window.clearEl = function(el) {
+        if (!el) return;
+        if (typeof el.replaceChildren === 'function') {
+            el.replaceChildren();
+        } else {
+            while (el.firstChild) el.removeChild(el.firstChild);
+        }
+    };
+    window.snapshotElNodes = function(el) {
+        if (!el) return [];
+        return Array.from(el.childNodes).map(n => n.cloneNode(true));
+    };
+    window.restoreElNodes = function(el, nodes, fallbackText) {
+        if (!el) return;
+        window.clearEl(el);
+        if (Array.isArray(nodes) && nodes.length > 0) {
+            nodes.forEach(n => el.appendChild(n.cloneNode(true)));
+        } else if (fallbackText !== undefined && fallbackText !== null) {
+            el.textContent = String(fallbackText);
+        }
+    };
+    window.parseSafeFragmentNodes = function(targetEl, markup) {
+        const str = String(markup ?? '');
+        if (!str) return [];
+        const tag = (targetEl && targetEl.tagName) ? targetEl.tagName.toUpperCase() : 'DIV';
+        let wrapped = str;
+        let containerPath = null;
+        if (tag === 'TBODY' || tag === 'THEAD' || tag === 'TFOOT') {
+            wrapped = '<table><tbody>' + str + '</tbody></table>';
+            containerPath = 'tbody';
+        } else if (tag === 'TABLE') {
+            wrapped = '<table>' + str + '</table>';
+            containerPath = 'table';
+        } else if (tag === 'TR') {
+            wrapped = '<table><tbody><tr>' + str + '</tr></tbody></table>';
+            containerPath = 'tr';
+        } else if (tag === 'SELECT' || tag === 'OPTGROUP') {
+            wrapped = '<select>' + str + '</select>';
+            containerPath = 'select';
+        }
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(wrapped, 'text/html');
+        const root = containerPath ? doc.querySelector(containerPath) : doc.body;
+        if (!root) return [];
+        root.querySelectorAll('script, iframe, object, embed, applet, base, meta, link').forEach(bad => bad.remove());
+        root.querySelectorAll('*').forEach(node => {
+            Array.from(node.attributes || []).forEach(attr => {
+                const name = attr.name.toLowerCase();
+                const val = String(attr.value || '').trim().toLowerCase();
+                if ((name === 'href' || name === 'src' || name === 'action' || name === 'formaction') &&
+                    (val.startsWith('javascript:') || val.startsWith('vbscript:') || val.startsWith('data:text/html'))) {
+                    node.removeAttribute(attr.name);
+                }
+            });
+        });
+        return Array.from(root.childNodes).map(n => document.importNode(n, true));
+    };
+    window.setSafeHTML = function(el, markup) {
+        if (!el) return;
+        const str = String(markup ?? '');
+        if (!str) { window.clearEl(el); return; }
+        const nodes = window.parseSafeFragmentNodes(el, str);
+        if (typeof el.replaceChildren === 'function') {
+            el.replaceChildren(...nodes);
+        } else {
+            window.clearEl(el);
+            nodes.forEach(n => el.appendChild(n));
+        }
+    };
+    window.appendSafeHTML = function(el, markup) {
+        if (!el) return;
+        const str = String(markup ?? '');
+        if (!str) return;
+        const nodes = window.parseSafeFragmentNodes(el, str);
+        nodes.forEach(n => el.appendChild(n));
+    };
+    window.buildPureQrOnlyCard = function(qrBox, rzpQrUrl) {
+        window.clearEl(qrBox);
+        const wrapper = document.createElement('div');
+        wrapper.id = 'qr-active-wrapper';
+        wrapper.className = 'mt-3 p-4 bg-white border border-gray-200 rounded-2xl shadow-sm text-center relative flex flex-col items-center';
+
+        const timerBar = document.createElement('div');
+        timerBar.id = 'qr-timer-display';
+        timerBar.className = 'mb-3 inline-flex items-center gap-1.5 bg-red-50 text-red-600 border border-red-200 px-3 py-1 rounded-full text-xs font-mono font-black';
+        const timerIcon = document.createElement('i');
+        timerIcon.className = 'ph-fill ph-timer text-sm';
+        const countdownSpan = document.createElement('span');
+        countdownSpan.id = 'qr-countdown';
+        countdownSpan.textContent = '00:45';
+        timerBar.appendChild(timerIcon);
+        timerBar.appendChild(countdownSpan);
+
+        const imgContainer = document.createElement('div');
+        imgContainer.id = 'qr-image-container';
+        imgContainer.className = 'mx-auto w-[230px] h-[230px] overflow-hidden relative rounded-xl bg-white border border-gray-200 shadow-inner flex items-center justify-center';
+
+        const img = document.createElement('img');
+        img.id = 'dynamic-qr-img';
+        img.alt = 'QR Code';
+        img.src = rzpQrUrl;
+        img.className = 'w-full h-full object-contain';
+        img.addEventListener('load', function() {
+            if (img.naturalWidth > 0 && img.naturalHeight > 0 && (img.naturalHeight / img.naturalWidth) > 1.5) {
+                img.className = 'block select-none pointer-events-none';
+                img.style.position = 'absolute';
+                img.style.width = '165.602%';
+                img.style.height = 'auto';
+                img.style.maxWidth = 'none';
+                img.style.left = '-32.432%';
+                img.style.top = '-158.231%';
+            }
+        });
+        imgContainer.appendChild(img);
+
+        const regenContainer = document.createElement('div');
+        regenContainer.id = 'qr-regenerate-container';
+        regenContainer.className = 'hidden text-center py-5';
+        const regenBtn = document.createElement('button');
+        regenBtn.type = 'button';
+        regenBtn.className = 'bg-emerald-600 text-white px-5 py-2.5 rounded-xl font-bold shadow hover:bg-emerald-700 transition inline-flex items-center gap-2';
+        const regenIcon = document.createElement('i');
+        regenIcon.className = 'ph ph-arrows-clockwise';
+        regenBtn.appendChild(regenIcon);
+        regenBtn.appendChild(document.createTextNode(' Pay by QR'));
+        regenBtn.addEventListener('click', function() { window.payByGenerateQRCode(); });
+        regenContainer.appendChild(regenBtn);
+
+        wrapper.appendChild(timerBar);
+        wrapper.appendChild(imgContainer);
+        wrapper.appendChild(regenContainer);
+        qrBox.appendChild(wrapper);
+    };
+    </script>
+    <script>
     // Enhanced Universal Location Autocomplete & Multi-Fallback GPS Locator
     (function() {
         let locDebounce = null;
@@ -1287,9 +1423,9 @@
 
             async function searchLocations(rawQuery) {
                 const query = rawQuery.trim();
-                if (query.length < 1) { sugBox.classList.add('hidden'); sugBox.innerHTML = ''; return; }
+                if (query.length < 1) { sugBox.classList.add('hidden'); window.clearEl(sugBox); return; }
                 sugBox.classList.remove('hidden');
-                sugBox.innerHTML = '<div class="px-3 py-2.5 text-xs font-semibold text-indigo-600 flex items-center gap-2"><i class="ph ph-spinner animate-spin"></i> লোকেশন সাজেশন খোঁজা হচ্ছে...</div>';
+                window.setSafeHTML(sugBox, '<div class="px-3 py-2.5 text-xs font-semibold text-indigo-600 flex items-center gap-2"><i class="ph ph-spinner animate-spin"></i> লোকেশন সাজেশন খোঁজা হচ্ছে...</div>');
                 if (activeAbortCtrl) { try { activeAbortCtrl.abort(); } catch(e) {} }
                 activeAbortCtrl = new AbortController();
                 const signal = activeAbortCtrl.signal;
@@ -1333,7 +1469,7 @@
                 await Promise.allSettled([photonPromise, nominatimPromise]);
                 if (signal.aborted) return;
 
-                sugBox.innerHTML = '';
+                window.clearEl(sugBox);
                 if (results.length === 0) {
                     const customItem = document.createElement('div');
                     customItem.className = 'px-3 py-2.5 text-sm text-emerald-700 hover:bg-emerald-50 cursor-pointer flex items-center gap-2 font-semibold';
@@ -1351,7 +1487,7 @@
                 results.slice(0, 10).forEach(entry => {
                     const item = document.createElement('div');
                     item.className = 'px-3 py-2.5 text-sm text-gray-800 hover:bg-indigo-50 hover:text-indigo-700 cursor-pointer border-b border-gray-100 flex items-start justify-between gap-2 transition';
-                    item.innerHTML = `<div class="flex items-start gap-2"><i class="ph-fill ph-map-pin text-indigo-600 mt-0.5 shrink-0"></i><span class="leading-snug">${window.escapeHTML(entry.label)}</span></div><span class="text-[10px] bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded uppercase shrink-0">${window.escapeHTML(entry.type)}</span>`;
+                    window.setSafeHTML(item, `<div class="flex items-start gap-2"><i class="ph-fill ph-map-pin text-indigo-600 mt-0.5 shrink-0"></i><span class="leading-snug">${window.escapeHTML(entry.label)}</span></div><span class="text-[10px] bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded uppercase shrink-0">${window.escapeHTML(entry.type)}</span>`);
                     item.onclick = () => { input.value = entry.label; sugBox.classList.add('hidden'); };
                     sugBox.appendChild(item);
                 });
@@ -1362,11 +1498,11 @@
                 if (input.value.trim().length >= 1) searchLocations(input.value);
                 else {
                     sugBox.classList.remove('hidden');
-                    sugBox.innerHTML = '<div class="px-3 py-1.5 text-[11px] font-bold text-gray-400 bg-gray-50 border-b">জনপ্রিয় ও নিকটবর্তী লোকেশন:</div>';
+                    window.setSafeHTML(sugBox, '<div class="px-3 py-1.5 text-[11px] font-bold text-gray-400 bg-gray-50 border-b">জনপ্রিয় ও নিকটবর্তী লোকেশন:</div>');
                     LOCAL_PLACES_DB.slice(0, 6).forEach(place => {
                         const item = document.createElement('div');
                         item.className = 'px-3 py-2 text-sm text-gray-700 hover:bg-indigo-50 cursor-pointer border-b border-gray-100 flex items-start gap-2';
-                        item.innerHTML = `<i class="ph-fill ph-map-pin text-emerald-600 mt-0.5 shrink-0"></i><span>${window.escapeHTML(place)}</span>`;
+                        window.setSafeHTML(item, `<i class="ph-fill ph-map-pin text-emerald-600 mt-0.5 shrink-0"></i><span>${window.escapeHTML(place)}</span>`);
                         item.onclick = () => { input.value = place; sugBox.classList.add('hidden'); };
                         sugBox.appendChild(item);
                     });
@@ -1396,12 +1532,12 @@
 
     window.getCurrentGoogleLocation = function(ev) {
         const btn = (ev && ev.currentTarget) ? ev.currentTarget : null;
-        const originalText = btn ? btn.innerHTML : '<i class="ph-fill ph-crosshair"></i> Use My Current Location';
+        const originalNodes = btn ? window.snapshotElNodes(btn) : null;
         const input = document.getElementById('reg-address');
-        if (btn) { btn.innerHTML = '<i class="ph ph-spinner animate-spin"></i> GPS চালু হচ্ছে...'; btn.disabled = true; }
-        const restoreBtn = () => { if (btn) { btn.innerHTML = originalText; btn.disabled = false; } };
+        if (btn) { window.setSafeHTML(btn, '<i class="ph ph-spinner animate-spin"></i> GPS চালু হচ্ছে...'); btn.disabled = true; }
+        const restoreBtn = () => { if (btn) { window.restoreElNodes(btn, originalNodes, 'Use My Current Location'); btn.disabled = false; } };
         const applyCoords = async (pos) => {
-            if (btn) btn.innerHTML = '<i class="ph ph-spinner animate-spin"></i> ঠিকানা খোঁজা হচ্ছে...';
+            if (btn) window.setSafeHTML(btn, '<i class="ph ph-spinner animate-spin"></i> ঠিকানা খোঁজা হচ্ছে...');
             const addr = await window.reverseGeocodeCoords(pos.coords.latitude, pos.coords.longitude);
             if (input) input.value = addr;
             restoreBtn();
@@ -1419,7 +1555,7 @@
     <!-- MAIN APP & FIREBASE LOGIC -->
     <script>
         // =====================================================================
-        // SECURITY SANITIZERS (Strict XSS Protection for all innerHTML usage)
+        // SECURITY SANITIZERS (Strict XSS Protection for Safe DOM Rendering)
         // =====================================================================
         window.escapeHTML = function(str) {
             return String(str ?? '')
@@ -1494,7 +1630,7 @@
         window.renderNoLiveMatchPublic = function() {
             const el = document.getElementById('public-live-scoreboard');
             if (!el) return;
-            el.innerHTML = `
+            window.setSafeHTML(el, `
                 <div class="py-10 px-4 text-center relative">
                     <div class="flex justify-end mb-2">
                         <div id="pub-live-fs-anchor" class="relative inline-block">
@@ -1504,7 +1640,7 @@
                     <i class="ph ph-broadcast text-5xl text-gray-300 mb-3 inline-block"></i>
                     <h2 class="text-xl font-bold text-gray-800">বর্তমানে কোনো লাইভ ম্যাচ চলছে না</h2>
                     <p class="text-sm text-gray-500 mt-1 font-medium">ম্যাচ শুরু হলে এখানে সরাসরি লাইভ স্কোরবোর্ড দেখা যাবে।</p>
-                </div>`;
+                </div>`);
             if (typeof window.updateFrontLiveScoreBanner === 'function') window.updateFrontLiveScoreBanner();
             if (typeof window.maybeShowLiveFullscreenHint === 'function') window.maybeShowLiveFullscreenHint();
         };
@@ -1571,7 +1707,7 @@
             const hint = document.createElement('div');
             hint.id = 'live-fs-hint-callout';
             hint.className = 'fs-hint-callout absolute right-0 top-full mt-2.5 z-50 w-64 sm:w-72 bg-amber-400 text-slate-950 rounded-xl shadow-2xl border-2 border-amber-200 px-3.5 py-2.5 text-left';
-            hint.innerHTML = `
+            window.setSafeHTML(hint, `
                 <div class="absolute -top-2 right-6 w-3.5 h-3.5 bg-amber-400 border-l-2 border-t-2 border-amber-200 rotate-45"></div>
                 <div class="flex items-start justify-between gap-2">
                     <button type="button" onclick="dismissLiveFullscreenHint(); toggleFullscreen();" class="text-left flex items-center gap-2 text-xs font-black text-slate-950 hover:underline leading-snug">
@@ -1581,7 +1717,7 @@
                     <button type="button" onclick="dismissLiveFullscreenHint()" aria-label="Close" class="text-slate-900 hover:text-red-700 bg-amber-300/80 hover:bg-amber-200 rounded-md p-0.5 shrink-0 transition">
                         <i class="ph-bold ph-x text-sm"></i>
                     </button>
-                </div>`;
+                </div>`);
             fsAnchor.appendChild(hint);
 
             if (_liveFsHintTimer) clearTimeout(_liveFsHintTimer);
@@ -1716,11 +1852,11 @@
             const iconDiv = document.getElementById('confirm-icon');
             if(isSuccess) {
                 iconDiv.className = "w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl";
-                iconDiv.innerHTML = '<i class="ph ph-trophy"></i>';
+                window.setSafeHTML(iconDiv, '<i class="ph ph-trophy"></i>');
                 document.getElementById('confirm-ok-btn').className = "px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition";
             } else {
                 iconDiv.className = "w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl";
-                iconDiv.innerHTML = '<i class="ph ph-warning-circle"></i>';
+                window.setSafeHTML(iconDiv, '<i class="ph ph-warning-circle"></i>');
                 document.getElementById('confirm-ok-btn').className = "px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg transition";
             }
             document.getElementById('confirmModal').classList.remove('hidden');
@@ -1901,7 +2037,7 @@
                         window.safeSetStorage('msc_rzp_key_id', foundKey);
                         const kInp = document.getElementById('set-razorpayKey');
                         if (kInp && !kInp.value) kInp.value = foundKey;
-                        if (rzpStatus) rzpStatus.innerHTML = `<span class="text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full text-[11px] font-bold inline-flex items-center gap-1"><i class="ph-fill ph-shield-check"></i> Razorpay Connected (${window.escapeHTML(foundKey.slice(0, 12))}...)</span>`;
+                        if (rzpStatus) { window.clearEl(rzpStatus); rzpStatus.classList.add("hidden"); }
                     }
                 }
             } catch (e) {}
@@ -1922,7 +2058,7 @@
         function markCloudSyncOffline() {
             const syncEl = document.getElementById('sync-status'); const callout = document.getElementById('sync-callout');
             if (syncEl) { syncEl.classList.remove('sync-active'); syncEl.classList.add('sync-offline'); }
-            if (callout) { callout.style.display = 'flex'; callout.innerHTML = '<i class="ph ph-wifi-slash"></i> অফলাইন / রিকানেক্ট হচ্ছে...'; }
+            if (callout) { callout.style.display = 'flex'; window.setSafeHTML(callout, '<i class="ph ph-wifi-slash"></i> অফলাইন / রিকানেক্ট হচ্ছে...'); }
         }
 
         async function initFirebase(isManualRetry = false) {
@@ -2093,7 +2229,7 @@
                 frontCta.classList.remove('hidden');
                 if (labelEl) {
                     if (State.liveMatch && State.liveMatch.batTeam && State.liveMatch.bowlTeam) {
-                        labelEl.innerHTML = `${window.escapeHTML(State.liveMatch.batTeam.name)} <span class="text-yellow-300 score-digit">(${State.liveMatch.score}/${State.liveMatch.wickets})</span> vs ${window.escapeHTML(State.liveMatch.bowlTeam.name)}`;
+                        window.setSafeHTML(labelEl, `${window.escapeHTML(State.liveMatch.batTeam.name)} <span class="text-yellow-300 score-digit">(${State.liveMatch.score}/${State.liveMatch.wickets})</span> vs ${window.escapeHTML(State.liveMatch.bowlTeam.name)}`);
                     } else {
                         const liveM = (State.matches || []).find(m => m.status === 'Live');
                         labelEl.textContent = liveM ? `${liveM.team1.name} vs ${liveM.team2.name} — সরাসরি চলছে` : 'সরাসরি খেলার স্কোর আপডেট দেখতে ক্লিক করুন';
@@ -2121,9 +2257,9 @@
                 const activeCnt = (State.teams || []).filter(t => !['Rejected', 'Reject', 'Revoked', 'Disqualified'].includes(String(t.status || ''))).length;
                 const lim = parseInt(State.settings.teamLimit) || 0;
                 if (status.open) {
-                    adminLiveEl.innerHTML = `<span class="inline-block bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-1 rounded-lg">✅ Public Entry ফর্ম চালু আছে (Teams: ${activeCnt}${lim > 0 ? ' / ' + lim : ''})</span>`;
+                    window.setSafeHTML(adminLiveEl, `<span class="inline-block bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-1 rounded-lg">✅ Public Entry ফর্ম চালু আছে (Teams: ${activeCnt}${lim > 0 ? ' / ' + lim : ''})</span>`);
                 } else {
-                    adminLiveEl.innerHTML = `<span class="inline-block bg-red-100 text-red-800 border border-red-300 px-2.5 py-1 rounded-lg">⛔ Public Entry ফর্ম বন্ধ আছে: ${window.escapeHTML(status.reason)}</span>`;
+                    window.setSafeHTML(adminLiveEl, `<span class="inline-block bg-red-100 text-red-800 border border-red-300 px-2.5 py-1 rounded-lg">⛔ Public Entry ফর্ম বন্ধ আছে: ${window.escapeHTML(status.reason)}</span>`);
                 }
             }
 
@@ -2137,7 +2273,7 @@
                     if (titleEl) titleEl.textContent = 'খেলা চলছে — রেজিস্ট্রেশন বন্ধ';
                     if (iconWrap) {
                         iconWrap.className = 'w-20 h-20 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4 text-4xl shadow-inner animate-pulse';
-                        iconWrap.innerHTML = '<i class="ph-fill ph-broadcast"></i>';
+                        window.setSafeHTML(iconWrap, '<i class="ph-fill ph-broadcast"></i>');
                     }
                     if (liveBtn) liveBtn.classList.remove('hidden');
                 } else {
@@ -2145,7 +2281,7 @@
                     if (titleEl) titleEl.textContent = 'Coming Soon...';
                     if (iconWrap) {
                         iconWrap.className = 'w-20 h-20 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto mb-4 text-4xl shadow-inner';
-                        iconWrap.innerHTML = '<i class="ph-fill ph-hourglass-high"></i>';
+                        window.setSafeHTML(iconWrap, '<i class="ph-fill ph-hourglass-high"></i>');
                     }
                     if (liveBtn) liveBtn.classList.add('hidden');
                 }
@@ -2159,14 +2295,14 @@
         window.renderAdminRules = function() {
             const list = document.getElementById('admin-rules-list');
             if(!list) return;
-            list.innerHTML = '';
+            window.clearEl(list);
             (State.settings.rules || []).forEach((r, i) => {
-                list.innerHTML += `
+                window.appendSafeHTML(list, `
                 <div class="flex items-center gap-2 bg-gray-50 p-3 rounded-lg border border-gray-200 shadow-sm">
                     <span class="w-6 h-6 flex items-center justify-center bg-gray-200 rounded-full text-xs font-bold text-gray-500">${i+1}</span>
                     <span class="flex-1 text-sm font-semibold text-gray-800">${window.escapeHTML(r)}</span>
                     <button type="button" onclick="removeAdminRule(${i})" class="text-red-500 bg-red-50 p-2 rounded-lg hover:bg-red-100 hover:text-red-700 transition" title="Delete Rule"><i class="ph ph-trash text-lg"></i></button>
-                </div>`;
+                </div>`);
             });
         };
 
@@ -2196,8 +2332,8 @@
             const fee = parseInt(State.settings.entryFee) || 0;
             const submitBtn = document.getElementById('submitRegBtn');
             if(submitBtn) {
-                if (fee === 0) submitBtn.innerHTML = `<span>Submit Registration (Free)</span><i class="ph ph-check-circle"></i>`;
-                else submitBtn.innerHTML = `<span>Save & Proceed to Pay ₹<span id="ui-entryFeeBtn">${fee}</span></span><i class="ph ph-arrow-right"></i>`;
+                if (fee === 0) window.setSafeHTML(submitBtn, `<span>Submit Registration (Free)</span><i class="ph ph-check-circle"></i>`);
+                else window.setSafeHTML(submitBtn, `<span>Save & Proceed to Pay ₹<span id="ui-entryFeeBtn">${fee}</span></span><i class="ph ph-arrow-right"></i>`);
             }
 
             if(document.getElementById('set-fee')) document.getElementById('set-fee').value = State.settings.entryFee;
@@ -2256,11 +2392,11 @@
             window.updateEntryRegistrationAvailability();
             window.saveFirebaseQuickCache();
             let btn = (e && e.currentTarget) ? e.currentTarget : (e && e.target && e.target.closest ? e.target.closest('button') : null);
-            if(btn) btn.innerHTML = '<i class="ph ph-spinner animate-spin text-xl"></i> Saving...';
+            if(btn) window.setSafeHTML(btn, '<i class="ph ph-spinner animate-spin text-xl"></i> Saving...');
             await safeFirebaseCall(set(ref(db, 'system/settings'), State.settings));
             window.updateEntryRegistrationAvailability();
             window.saveFirebaseQuickCache();
-            if(btn) btn.innerHTML = 'Save All Settings to Cloud <i class="ph ph-cloud-arrow-up text-xl"></i>';
+            if(btn) window.setSafeHTML(btn, 'Save All Settings to Cloud <i class="ph ph-cloud-arrow-up text-xl"></i>');
             showToast("Settings and Rules Saved successfully");
         };
 
@@ -2268,20 +2404,20 @@
             const cb = document.getElementById('reg-agree-checkbox');
             if (cb.checked) {
                 cb.checked = false;
-                document.getElementById('custom-checkbox-ui').innerHTML = '';
+                window.clearEl(document.getElementById('custom-checkbox-ui'));
                 document.getElementById('custom-checkbox-ui').classList.remove('bg-emerald-600', 'border-emerald-600');
                 document.getElementById('custom-checkbox-ui').classList.add('bg-white', 'border-gray-400');
                 return;
             }
             const container = document.getElementById('modal-rules-container');
-            container.innerHTML = '';
+            window.clearEl(container);
             let combinedRules = ["টুর্ণামেন্ট সব নিয়ম মেনে চলবো", ...(State.settings.rules && State.settings.rules.length > 0 ? State.settings.rules : ["কোনো নিয়মাবলি সেভ করা নেই।"])];
             combinedRules.forEach((rule) => {
-                container.innerHTML += `
+                window.appendSafeHTML(container, `
                 <label class="flex items-start gap-4 p-4 bg-white hover:bg-gray-50 border border-gray-200 rounded-xl cursor-pointer transition shadow-sm">
                     <input type="checkbox" class="rule-cb mt-1 w-5 h-5 text-amber-600 rounded focus:ring-amber-500 border-gray-300" onchange="checkAllRulesAccepted()">
                     <span class="text-sm font-semibold text-gray-800 leading-snug">${window.escapeHTML(rule)}</span>
-                </label>`;
+                </label>`);
             });
             const btn = document.getElementById('accept-rules-btn');
             btn.disabled = true;
@@ -2300,7 +2436,7 @@
         window.acceptRegistrationRules = function() {
             document.getElementById('rulesModal').classList.add('hidden');
             document.getElementById('reg-agree-checkbox').checked = true;
-            document.getElementById('custom-checkbox-ui').innerHTML = '<i class="ph-bold ph-check text-white text-sm"></i>';
+            window.setSafeHTML(document.getElementById('custom-checkbox-ui'), '<i class="ph-bold ph-check text-white text-sm"></i>');
             document.getElementById('custom-checkbox-ui').classList.remove('bg-white', 'border-gray-400');
             document.getElementById('custom-checkbox-ui').classList.add('bg-emerald-600', 'border-emerald-600');
         };
@@ -2308,7 +2444,7 @@
         window.cancelRegistrationRules = function() {
             document.getElementById('rulesModal').classList.add('hidden');
             document.getElementById('reg-agree-checkbox').checked = false;
-            document.getElementById('custom-checkbox-ui').innerHTML = '';
+            window.clearEl(document.getElementById('custom-checkbox-ui'));
             document.getElementById('custom-checkbox-ui').classList.remove('bg-emerald-600', 'border-emerald-600');
             document.getElementById('custom-checkbox-ui').classList.add('bg-white', 'border-gray-400');
             document.getElementById('registrationForm').reset();
@@ -2327,19 +2463,19 @@
                 const reqBadge = document.getElementById('reg-players-req-badge');
                 if (reqBadge) reqBadge.innerText = `${toBengaliDigits(reqCount)} জন বাধ্যতামূলক`;
             }
-            list.innerHTML = '';
+            window.clearEl(list);
             State.formPlayers.forEach((p, i) => {
                 let pName = typeof p === 'string' ? p : (p.name || '');
                 let isHidden = typeof p === 'string' ? false : (p.isHidden || false);
                 const canRemove = mode === 'edit' ? (i >= 1) : (i >= reqCount);
-                list.innerHTML += `<div class="flex items-center gap-2">
+                window.appendSafeHTML(list, `<div class="flex items-center gap-2">
                     <span class="w-6 text-xs font-bold text-gray-400">${i+1}.</span>
                     <input type="text" value="${window.escapeHTML(pName)}" oninput="updateFormPlayer(${i}, this.value, '${mode}')" required class="flex-1 input-field !py-1.5 text-sm" placeholder="খেলোয়াড় ${i+1} এর নাম *">
                     <button type="button" onclick="togglePlayerHide(${i}, '${mode}')" class="p-1.5 rounded border ${isHidden ? 'bg-amber-100 text-amber-700 border-amber-300' : 'bg-gray-100 text-gray-400 border-gray-300'} transition" title="${isHidden ? 'Unhide' : 'Hide'}">
                         <i class="ph ${isHidden ? 'ph-eye-closed' : 'ph-eye'} text-lg"></i>
                     </button>
                     ${canRemove ? `<button type="button" onclick="removeFormPlayer(${i}, '${mode}')" class="text-red-500 p-1 hover:text-red-700 transition"><i class="ph ph-x-circle text-lg"></i></button>` : `<div class="w-6"></div>`}
-                </div>`;
+                </div>`);
             });
         };
 
@@ -2491,13 +2627,11 @@
             if (rzpPayBox) rzpPayBox.classList.remove('hidden');
 
             const rzpStatusEl = document.getElementById('rzp-gateway-status');
-            const curKey = (State.settings.razorpayKeyId || window.safeGetStorage('msc_rzp_key_id') || '').trim();
-            if (rzpStatusEl && curKey) {
-                rzpStatusEl.innerHTML = `<span class="text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full text-[11px] font-bold inline-flex items-center gap-1"><i class="ph-fill ph-shield-check"></i> Razorpay Connected (${window.escapeHTML(curKey.slice(0, 12))}...)</span>`;
-            }
+            if (rzpStatusEl) { window.clearEl(rzpStatusEl); rzpStatusEl.classList.add('hidden'); }
+            const qrBox = document.getElementById('rzp-qr-box');
+            if (qrBox) { window.clearEl(qrBox); qrBox.classList.add('hidden'); }
             window.syncConfigFromGasBackend();
             window.prefetchPaymentOrder(team, entryFee);
-            window.generateRazorpayOnlyQR(team.regNo, entryFee, false);
         };
 
         window.activateCustomUpiOnlyUI = function(team, entryFee, canSwitch) {
@@ -2515,14 +2649,19 @@
             window.stopAllPaymentTimers();
             const qrBox = document.getElementById('rzp-qr-box');
             if (!qrBox) return;
+            qrBox.classList.remove('hidden');
             activeQrId = null;
-
-            qrBox.innerHTML = `
-                <div class="border-2 border-indigo-200 rounded-xl p-4 bg-indigo-50/40 text-center">
-                    <div class="text-xs font-bold text-indigo-700 flex items-center justify-center gap-2 py-4">
-                        <i class="ph ph-spinner animate-spin text-lg"></i> Razorpay Official QR Code তৈরি হচ্ছে...
-                    </div>
-                </div>`;
+            window.clearEl(qrBox);
+            const _ldBox = document.createElement('div');
+            _ldBox.className = 'border border-indigo-200 rounded-2xl p-5 bg-indigo-50/40 text-center';
+            const _ldRow = document.createElement('div');
+            _ldRow.className = 'text-xs font-bold text-indigo-700 flex items-center justify-center gap-2 py-3';
+            const _ldSp = document.createElement('i');
+            _ldSp.className = 'ph ph-spinner animate-spin text-lg';
+            _ldRow.appendChild(_ldSp);
+            _ldRow.appendChild(document.createTextNode(' QR Code তৈরি হচ্ছে...'));
+            _ldBox.appendChild(_ldRow);
+            qrBox.appendChild(_ldBox);
 
             const backendUrl = window.getEffectiveBackendUrl();
             const team = window.getActivePendingTeam() || { regNo: regNumber, name: '', head: '', phone: '' };
@@ -2583,40 +2722,30 @@
             }
 
             if (!rzpQrUrl) {
-                const errDetailHtml = lastQrErr
-                    ? `<div class="text-[11px] font-bold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">${window.escapeHTML(lastQrErr)}</div>`
-                    : '';
-                qrBox.innerHTML = `
-                    <div class="border border-amber-300 bg-amber-50 rounded-xl p-4 text-center space-y-2">
-                        <p class="text-xs font-bold text-amber-900">Razorpay Dynamic QR তৈরি করতে উপরে <b>Pay via Razorpay UPI App</b> ব্যবহার করুন অথবা নিচে আবার QR তৈরি করুন:</p>
-                        ${errDetailHtml}
-                        <button type="button" onclick="payByGenerateQRCode()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-lg shadow">QR-টি আবার তৈরি করুন</button>
-                    </div>`;
+                window.clearEl(qrBox);
+                const errWrap = document.createElement('div');
+                errWrap.className = 'border border-amber-300 bg-amber-50 rounded-xl p-4 text-center space-y-2';
+                const errP = document.createElement('p');
+                errP.className = 'text-xs font-bold text-amber-900';
+                errP.textContent = 'QR তৈরি করতে সমস্যা হয়েছে। উপরে Pay by UPI App ব্যবহার করুন অথবা নিচে আবার চেষ্টা করুন:';
+                errWrap.appendChild(errP);
+                if (lastQrErr) {
+                    const errDetail = document.createElement('div');
+                    errDetail.className = 'text-[11px] font-bold text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2';
+                    errDetail.textContent = String(lastQrErr);
+                    errWrap.appendChild(errDetail);
+                }
+                const retryBtn = document.createElement('button');
+                retryBtn.type = 'button';
+                retryBtn.className = 'bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-lg shadow';
+                retryBtn.textContent = 'QR-টি আবার তৈরি করুন';
+                retryBtn.addEventListener('click', function() { window.payByGenerateQRCode(); });
+                errWrap.appendChild(retryBtn);
+                qrBox.appendChild(errWrap);
                 return;
             }
 
-            qrBox.innerHTML = `
-                <div id="qr-active-wrapper" class="mt-2 border-2 border-indigo-200 rounded-xl p-4 bg-indigo-50/40 relative">
-                    <div id="qr-timer-display" class="text-sm text-red-700 font-bold mb-3 text-center bg-red-100 py-1.5 px-3 rounded-lg flex items-center justify-center gap-2">
-                        <i class="ph-fill ph-timer text-lg animate-spin"></i>
-                        <span>Razorpay QR বন্ধ হবে: <span id="qr-countdown" class="font-mono text-base font-black">00:45</span> সেকেন্ডে</span>
-                    </div>
-                    <div id="qr-image-container" class="text-center">
-                        <p class="text-xs text-gray-600 mb-2 font-bold">যেকোনো UPI অ্যাপ দিয়ে স্ক্যান করে ₹${window.escapeHTML(amount)} পেমেন্ট করুন:</p>
-                        <div class="inline-block p-3 bg-white rounded-xl border-2 border-indigo-500 shadow-md">
-                            <img id="dynamic-qr-img" src="${rzpQrUrl}" class="mx-auto w-52 h-52 object-contain" alt="Razorpay QR Code">
-                        </div>
-                        <div class="mt-2 text-[11px] font-bold text-indigo-700"><i class="ph-fill ph-shield-check"></i> Razorpay Verified Dynamic QR</div>
-                        <div class="mt-2 text-xs font-bold text-emerald-700 flex items-center justify-center gap-1.5">
-                            <span class="h-2 w-2 rounded-full bg-emerald-600 animate-ping"></span> Razorpay পেমেন্ট সাকসেস টোকেন যাচাই হচ্ছে...
-                        </div>
-                    </div>
-                    <div id="qr-regenerate-container" class="hidden text-center py-6 bg-white rounded-lg border border-dashed border-gray-300">
-                        <i class="ph ph-clock-countdown text-3xl text-red-500 mb-2"></i>
-                        <p class="text-sm text-gray-700 mb-3 font-bold">সময় শেষ (Time Over)! পুনরায় QR তৈরি করুন।</p>
-                        <button type="button" onclick="payByGenerateQRCode()" class="bg-emerald-600 text-white px-5 py-2.5 rounded-lg font-bold shadow hover:bg-emerald-700 transition inline-flex items-center gap-2"><i class="ph ph-arrows-clockwise"></i> QR-টি আবার তৈরি করুন</button>
-                    </div>
-                </div>`;
+            window.buildPureQrOnlyCard(qrBox, rzpQrUrl);
 
             if (autoScroll) qrBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
             startQRTimer(45, regNumber);
@@ -2631,7 +2760,7 @@
             const primaryQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(upiLink)}`;
             const fallbackQrUrl = `https://quickchart.io/qr?size=250&text=${encodeURIComponent(upiLink)}`;
 
-            initBox.innerHTML = `
+            window.setSafeHTML(initBox, `
                 <div class="border-2 border-emerald-200 rounded-xl p-4 bg-emerald-50/40 text-center">
                     <p class="text-xs text-gray-700 mb-2 font-bold">যেকোনো UPI অ্যাপ দিয়ে নিচের QR স্ক্যান করে <span class="text-emerald-700 font-black">₹${window.escapeHTML(amount)}</span> পেমেন্ট করুন:</p>
                     <div class="inline-block p-3 bg-white rounded-xl border-2 border-emerald-500 shadow-md">
@@ -2643,7 +2772,7 @@
                             <i class="ph ph-download-simple"></i> QR সেভ করুন (Gallery থেকে স্ক্যান)
                         </button>
                     </div>
-                </div>`;
+                </div>`);
         };
 
         window.payViaCustomUpiApp = function(appType) {
@@ -2729,8 +2858,8 @@
 
             const optUtr = (document.getElementById('custom-upi-utr-optional')?.value || '').replace(/[^0-9]/g, '').trim();
             const btn = document.getElementById('submit-screenshot-btn');
-            const origHtml = btn ? btn.innerHTML : '';
-            if (btn) { btn.innerHTML = '<i class="ph ph-spinner animate-spin text-lg"></i> স্ক্রিনশট জমা হচ্ছে...'; btn.disabled = true; }
+            const origNodes = btn ? window.snapshotElNodes(btn) : null;
+            if (btn) { window.setSafeHTML(btn, '<i class="ph ph-spinner animate-spin text-lg"></i> স্ক্রিনশট জমা হচ্ছে...'); btn.disabled = true; }
 
             const refCode = optUtr ? `UPI-SS-${optUtr}` : `UPI-SS-${Date.now().toString().slice(-6)}`;
             const patch = {
@@ -2751,7 +2880,7 @@
             window.syncAllTeamDependents();
 
             lastSubmittedStatusPhone = team.phone || '';
-            if (btn) { btn.innerHTML = origHtml; btn.disabled = false; }
+            if (btn) { window.restoreElNodes(btn, origNodes, 'Submit'); btn.disabled = false; }
 
             // Reset form & return to Entry view, then show Check Payment Status popup
             document.getElementById('registrationForm').reset();
@@ -2858,10 +2987,10 @@
                 return;
             }
             const btn = document.getElementById('admin-sync-gas-btn');
-            if (force && btn) { btn.innerHTML = '<i class="ph ph-spinner animate-spin"></i> Syncing...'; btn.disabled = true; }
+            if (force && btn) { window.setSafeHTML(btn, '<i class="ph ph-spinner animate-spin"></i> Syncing...'); btn.disabled = true; }
             const results = await Promise.allSettled(pendingList.map(t => window.syncTeamPaymentFromGasBridge(t)));
             const syncedCount = results.filter(r => r.status === 'fulfilled' && r.value === true).length;
-            if (force && btn) { btn.innerHTML = '<i class="ph ph-arrows-clockwise"></i> Sync GAS Payments'; btn.disabled = false; }
+            if (force && btn) { window.setSafeHTML(btn, '<i class="ph ph-arrows-clockwise"></i> Sync GAS Payments'); btn.disabled = false; }
             if (syncedCount > 0) showToast(`${toBengaliDigits(syncedCount)}টি দলের পেমেন্ট GAS সার্ভার থেকে ভেরিফাই হয়ে Approved হয়েছে!`);
             else if (force) showToast("GAS সার্ভারে নতুন কোনো পেন্ডিং পেমেন্ট পাওয়া যায়নি।");
         };
@@ -2873,7 +3002,7 @@
                 ? `<div class="p-2 bg-indigo-50 border border-indigo-200 rounded-lg text-[11px] font-bold text-indigo-700 flex items-center justify-center gap-1.5"><i class="ph ph-spinner animate-spin"></i> সার্ভার থেকে পেমেন্ট ও টোকেন যাচাই হচ্ছে...</div>`
                 : '';
 
-            resBox.innerHTML = syncBanner + matched.map(t => {
+            window.setSafeHTML(resBox, syncBanner + matched.map(t => {
                 const rawSt = String(t.status || 'Pending');
                 const isApproved = rawSt === 'Approved' || rawSt.includes('Paid') || rawSt === 'Eliminated';
                 const isRejected = rawSt === 'Rejected' || rawSt === 'Reject' || rawSt === 'Revoked' || rawSt === 'Disqualified';
@@ -2919,7 +3048,7 @@
                     ${proofHtml}
                     ${actionBtnHtml}
                 </div>`;
-            }).join('');
+            }).join(''));
         };
 
         window.searchTeamPaymentStatus = async function() {
@@ -2933,7 +3062,7 @@
 
             const matched = State.teams.filter(t => String(t.phone || '').replace(/[^0-9]/g, '').endsWith(phone));
             if (matched.length === 0) {
-                resBox.innerHTML = `<div class="p-4 bg-red-50 border border-red-200 rounded-xl text-center text-red-700 font-bold text-xs">এই মোবাইল নম্বরে কোনো দলের রেজিস্ট্রেশন পাওয়া যায়নি।</div>`;
+                window.setSafeHTML(resBox, `<div class="p-4 bg-red-50 border border-red-200 rounded-xl text-center text-red-700 font-bold text-xs">এই মোবাইল নম্বরে কোনো দলের রেজিস্ট্রেশন পাওয়া যায়নি।</div>`);
                 return;
             }
 
@@ -3101,6 +3230,9 @@
         window.payByAnyUpiApp = async function() {
             const team = window.getActivePendingTeam();
             if (!team) return showToast("প্রথমে রেজিস্ট্রেশন ফর্ম সাবমিট করুন!", true);
+            window.stopAllPaymentTimers();
+            const qrBox = document.getElementById('rzp-qr-box');
+            if (qrBox) { window.clearEl(qrBox); qrBox.classList.add('hidden'); }
             waitingForUpiAppReturn = true;
             await window.payWithRazorpay('upi');
         };
@@ -3128,15 +3260,15 @@
             if (document.getElementById('r2-address')) document.getElementById('r2-address').innerText = team.address;
             document.getElementById('r-fee-container').style.display = team.status.includes('Paid') || State.settings.entryFee == 0 ? 'flex' : 'none';
             
-            const rp = document.getElementById('r-playersList'); rp.innerHTML = '';
-            team.players.forEach((p, i) => rp.innerHTML += `<div><span class="text-gray-500 text-xs">${i+1}.</span> ${window.escapeHTML(getDisplayName(p, team))}</div>`);
+            const rp = document.getElementById('r-playersList'); window.clearEl(rp);
+            team.players.forEach((p, i) => window.appendSafeHTML(rp, `<div><span class="text-gray-500 text-xs">${i+1}.</span> ${window.escapeHTML(getDisplayName(p, team))}</div>`));
 
             const rulesList = document.getElementById('r2-rules-list'); 
             if(rulesList) {
-                rulesList.innerHTML = '';
+                window.clearEl(rulesList);
                 let combinedRules = ["টুর্ণামেন্ট সব নিয়ম মেনে চলবো", ...(State.settings.rules && State.settings.rules.length > 0 ? State.settings.rules : ["কোনো নিয়মাবলি সেভ করা নেই।"])];
                 combinedRules.forEach((r, i) => {
-                    rulesList.innerHTML += `<li class="mb-2 text-[15px] font-semibold text-black leading-snug"><span class="mr-2">${i+1}.</span>${window.escapeHTML(r)}</li>`;
+                    window.appendSafeHTML(rulesList, `<li class="mb-2 text-[15px] font-semibold text-black leading-snug"><span class="mr-2">${i+1}.</span>${window.escapeHTML(r)}</li>`);
                 });
             }
             document.getElementById('r2-teamHead-sign').innerText = team.head;
@@ -3179,7 +3311,7 @@
             }
             
             const btn = document.getElementById('submitRegBtn');
-            btn.innerHTML = '<i class="ph ph-spinner animate-spin"></i> Processing...';
+            window.setSafeHTML(btn, '<i class="ph ph-spinner animate-spin"></i> Processing...');
             btn.disabled = true;
 
             const regNumber = 'T' + Math.floor(1000 + Math.random() * 9000);
@@ -3217,7 +3349,7 @@
                 document.getElementById('public-view').classList.add('hidden');
                 document.getElementById('receipt-view').style.display = 'block';
                 window.scrollTo(0,0);
-                btn.innerHTML = `<span>Submit Registration (Free)</span><i class="ph ph-check-circle"></i>`; btn.disabled = false;
+                window.setSafeHTML(btn, `<span>Submit Registration (Free)</span><i class="ph ph-check-circle"></i>`); btn.disabled = false;
                 generateCricketVectorPDF(team);
                 showToast("Registration Successful! PDF সরাসরি ডাউনলোড হয়েছে।");
                 document.getElementById('registrationForm').reset();
@@ -3233,7 +3365,7 @@
             window.renderPaymentInterfaceBySettings(State.pendingRegistration, entryFee);
             window.scrollTo({ top: 0, behavior: 'smooth' });
 
-            btn.innerHTML = `<span>Save & Proceed to Pay ₹${entryFee}</span><i class="ph ph-arrow-right"></i>`;
+            window.setSafeHTML(btn, `<span>Save & Proceed to Pay ₹${entryFee}</span><i class="ph ph-arrow-right"></i>`);
             btn.disabled = false;
         };
 
@@ -3367,16 +3499,16 @@
             const backendUrl = window.getEffectiveBackendUrl();
             let keyId = (State.settings.razorpayKeyId || window.safeGetStorage('msc_rzp_key_id') || '').trim();
             const payBtn = document.getElementById('rzp-pay-btn');
-            const origPayHtml = payBtn ? payBtn.innerHTML : '';
+            const origPayNodes = payBtn ? window.snapshotElNodes(payBtn) : null;
 
             const needFreshOrder = !activeOrderId || activeOrderRegNo !== team.regNo || activeOrderAmount !== entryFee;
             if (backendUrl && (!keyId || needFreshOrder)) {
                 _rzpOpening = true;
-                if (payBtn) { payBtn.innerHTML = '<i class="ph ph-spinner animate-spin text-xl"></i> নিরাপদ Razorpay অর্ডার তৈরি হচ্ছে...'; payBtn.disabled = true; }
+                if (payBtn) { window.setSafeHTML(payBtn, '<i class="ph ph-spinner animate-spin text-xl"></i> পেমেন্ট চালু হচ্ছে...'); payBtn.disabled = true; }
                 if (!keyId) await window.syncConfigFromGasBackend();
                 await window.prefetchPaymentOrder(team, entryFee, needFreshOrder);
                 keyId = (State.settings.razorpayKeyId || '').trim();
-                if (payBtn) { payBtn.innerHTML = origPayHtml; payBtn.disabled = false; }
+                if (payBtn) { window.restoreElNodes(payBtn, origPayNodes, 'Pay by UPI App'); payBtn.disabled = false; }
                 _rzpOpening = false;
             }
 
@@ -3402,7 +3534,8 @@
                                 _lastUnverifiedRzpResponse = response;
                                 const rzpStatus = document.getElementById('rzp-gateway-status');
                                 if (rzpStatus && !check.fatal) {
-                                    rzpStatus.innerHTML = `<button type="button" onclick="retryPendingRazorpayVerification()" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow">🔄 পেমেন্ট (${window.escapeHTML(response.razorpay_payment_id)}) পুনরায় যাচাই করুন</button>`;
+                                    rzpStatus.classList.remove('hidden');
+                                    window.setSafeHTML(rzpStatus, `<button type="button" onclick="retryPendingRazorpayVerification()" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow">🔄 পেমেন্ট (${window.escapeHTML(response.razorpay_payment_id)}) পুনরায় যাচাই করুন</button>`);
                                 }
                                 return showToast(check.reason, true);
                             }
@@ -3421,7 +3554,7 @@
                     return;
                 } catch (rzpErr) { _rzpOpening = false; }
             }
-            showToast("Razorpay Gateway সংযোগ হতে সমস্যা হয়েছে! অনুগ্রহ করে ইন্টারনেট চেক করে আবার চেষ্টা করুন।", true);
+            showToast("পেমেন্ট সংযোগ হতে সমস্যা হয়েছে! অনুগ্রহ করে ইন্টারনেট চেক করে আবার চেষ্টা করুন।", true);
         };
 
         window.verifyPayment = async function() {
@@ -3444,8 +3577,8 @@
             if (!backendUrl) return showToast("সার্ভার লিংক পাওয়া যায়নি!", true);
 
             const btn = document.getElementById('verify-btn');
-            const originalText = btn ? btn.innerHTML : 'Verify & Complete';
-            if (btn) { btn.innerHTML = '<i class="ph ph-spinner animate-spin"></i> যাচাই করা হচ্ছে...'; btn.disabled = true; }
+            const originalNodes = btn ? window.snapshotElNodes(btn) : null;
+            if (btn) { window.setSafeHTML(btn, '<i class="ph ph-spinner animate-spin"></i> যাচাই করা হচ্ছে...'); btn.disabled = true; }
 
             let serverApproved = false;
             try {
@@ -3462,7 +3595,7 @@
                     if (vData && (vData.verified === true || vData.success === true)) serverApproved = true;
                 }
             } catch (e) {}
-            if (btn) { btn.innerHTML = originalText; btn.disabled = false; }
+            if (btn) { window.restoreElNodes(btn, originalNodes, 'Verify & Complete'); btn.disabled = false; }
             if (!serverApproved) return showToast("UTR যাচাই ব্যর্থ হয়েছে!", true);
             await window.completePaymentAndDownloadVectorPDF(team, 'UTR-' + utr, 'UPI App (' + utr + ')');
         };
@@ -3513,10 +3646,10 @@
                 if (t1Sel && t2Sel) {
                     const prev1 = t1Sel.value; const prev2 = t2Sel.value;
                     const approvedTeams = State.teams.filter(t => t.status === 'Approved' || String(t.status || '').includes('Paid'));
-                    t1Sel.innerHTML = ''; t2Sel.innerHTML = '';
+                    window.clearEl(t1Sel); window.clearEl(t2Sel);
                     approvedTeams.forEach(t => {
                         const opt = `<option value="${window.escapeHTML(t.id)}">${window.escapeHTML(t.name)} (${window.escapeHTML(t.status)})</option>`;
-                        t1Sel.innerHTML += opt; t2Sel.innerHTML += opt;
+                        window.appendSafeHTML(t1Sel, opt); window.appendSafeHTML(t2Sel, opt);
                     });
                     if (approvedTeams.some(t => t.id === prev1)) t1Sel.value = prev1;
                     if (approvedTeams.some(t => t.id === prev2)) t2Sel.value = prev2;
@@ -3526,7 +3659,7 @@
 
         function renderTeamsTable() {
             const tb = document.getElementById('admin-teams-table'); if (!tb) return;
-            tb.innerHTML = '';
+            window.clearEl(tb);
             const cntEl = document.getElementById('team-count');
             if (cntEl) cntEl.innerText = State.teams.length;
             State.teams.forEach(t => {
@@ -3540,7 +3673,7 @@
                                   (st === 'Eliminated' ? 'text-gray-600 bg-gray-200' :
                                   (isRevokedOrDis ? 'text-red-600 bg-red-50' : 'text-amber-600 bg-amber-50')));
                 const safeIdJs = window.escapeJsString(t.id);
-                tb.innerHTML += `<tr class="border-b hover:bg-gray-50 ${isRevokedOrDis ? 'opacity-70' : ''}">
+                window.appendSafeHTML(tb, `<tr class="border-b hover:bg-gray-50 ${isRevokedOrDis ? 'opacity-70' : ''}">
                     <td class="p-3 font-bold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer transition" onclick="showAdminTeamDetails('${safeIdJs}')">${window.escapeHTML(t.name)}</td>
                     <td class="p-3">${window.escapeHTML(t.head)}</td><td class="p-3 font-mono text-xs">${window.escapeHTML(t.phone)}</td>
                     <td class="p-3">
@@ -3556,7 +3689,7 @@
                         <button onclick="openEditTeamModal('${safeIdJs}')" class="px-2 py-1 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded" title="Edit Data"><i class="ph ph-pencil-simple"></i></button>
                         ${!isRevokedOrDis ? `<button onclick="disqualifyTeam('${safeIdJs}')" class="px-2 py-1 bg-orange-100 hover:bg-orange-200 text-orange-700 rounded text-xs font-bold"><i class="ph ph-prohibit"></i> Revoke</button>` : `<button onclick="changeTeamStatus('${safeIdJs}', 'Approved')" class="px-2 py-1 bg-emerald-100 text-emerald-700 rounded text-xs font-bold">Restore</button>`}
                         <button onclick="deleteTeam('${safeIdJs}')" class="px-2 py-1 bg-red-100 hover:bg-red-200 text-red-700 rounded" title="Delete Permanent"><i class="ph ph-trash"></i></button>
-                    </td></tr>`;
+                    </td></tr>`);
             });
         }
 
@@ -3565,12 +3698,12 @@
             if (!team) return;
             const safeImg = window.sanitizeImageDataUrl(team.paymentScreenshot || '');
             if (!safeImg) return showToast("এই দলের কোনো পেমেন্ট স্ক্রিনশট নেই।", true);
-            document.getElementById('admin-ss-team-meta').innerHTML = `Team: <b>${window.escapeHTML(team.name)}</b> (${window.escapeHTML(team.regNo || team.id)}) &bull; Phone: <span class="font-mono">${window.escapeHTML(team.phone)}</span> &bull; Ref: <span class="font-mono">${window.escapeHTML(team.paymentId || '-')}</span>`;
+            window.setSafeHTML(document.getElementById('admin-ss-team-meta'), `Team: <b>${window.escapeHTML(team.name)}</b> (${window.escapeHTML(team.regNo || team.id)}) &bull; Phone: <span class="font-mono">${window.escapeHTML(team.phone)}</span> &bull; Ref: <span class="font-mono">${window.escapeHTML(team.paymentId || '-')}</span>`);
             document.getElementById('admin-ss-img').src = safeImg;
             const safeIdJs = window.escapeJsString(team.id);
-            document.getElementById('admin-ss-actions').innerHTML = `
+            window.setSafeHTML(document.getElementById('admin-ss-actions'), `
                 <button type="button" onclick="changeTeamStatus('${safeIdJs}', 'Approved'); document.getElementById('adminScreenshotModal').classList.add('hidden');" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-lg text-xs">Approve Payment</button>
-                <button type="button" onclick="rejectTeamPayment('${safeIdJs}'); document.getElementById('adminScreenshotModal').classList.add('hidden');" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-lg text-xs">Reject (পেমেন্ট করেনি)</button>`;
+                <button type="button" onclick="rejectTeamPayment('${safeIdJs}'); document.getElementById('adminScreenshotModal').classList.add('hidden');" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-lg text-xs">Reject (পেমেন্ট করেনি)</button>`);
             document.getElementById('adminScreenshotModal').classList.remove('hidden');
         };
 
@@ -3618,8 +3751,8 @@
             document.getElementById('v-team-address').innerText = team.address;
             const txnEl = document.getElementById('v-team-txn');
             if (txnEl) txnEl.innerText = window.resolveTeamTransactionNo(team) + (team.paidAt ? ' (' + window.formatPaymentDateTime(team.paidAt) + ')' : '');
-            const plist = document.getElementById('v-team-players'); plist.innerHTML = '';
-            team.players.forEach((p, i) => plist.innerHTML += `<div class="bg-white border p-1.5 rounded"><span class="text-gray-400 text-xs mr-1">${i+1}.</span> ${window.escapeHTML(getDisplayName(p, team))}</div>`);
+            const plist = document.getElementById('v-team-players'); window.clearEl(plist);
+            team.players.forEach((p, i) => window.appendSafeHTML(plist, `<div class="bg-white border p-1.5 rounded"><span class="text-gray-400 text-xs mr-1">${i+1}.</span> ${window.escapeHTML(getDisplayName(p, team))}</div>`));
             document.getElementById('adminTeamDetailsModal').classList.remove('hidden');
         };
         window.closeAdminTeamDetailsModal = () => document.getElementById('adminTeamDetailsModal').classList.add('hidden');
@@ -3706,9 +3839,9 @@
         function renderAdminSchedules() {
             const list = document.getElementById('admin-matches-list');
             if (!list) return;
-            list.innerHTML = '';
+            window.clearEl(list);
             if (State.matches.length === 0) {
-                list.innerHTML = '<div class="text-center text-gray-400 text-sm font-semibold py-6 border border-dashed border-gray-200 rounded-lg">এখনো কোনো ম্যাচ তৈরি করা হয়নি। উপরে টিম সিলেক্ট করে Create Match ক্লিক করুন।</div>';
+                window.setSafeHTML(list, '<div class="text-center text-gray-400 text-sm font-semibold py-6 border border-dashed border-gray-200 rounded-lg">এখনো কোনো ম্যাচ তৈরি করা হয়নি। উপরে টিম সিলেক্ট করে Create Match ক্লিক করুন।</div>');
                 return;
             }
             const liveCnt = State.matches.filter(m => m.status === 'Live').length;
@@ -3777,7 +3910,7 @@
                     </tr>`;
                 }).join('');
 
-            list.innerHTML = legendBar + `
+            window.setSafeHTML(list, legendBar + `
                 <div class="overflow-x-auto rounded-xl border border-gray-200 shadow-sm">
                     <table class="w-full text-left border-collapse min-w-[760px]">
                         <thead>
@@ -3791,7 +3924,7 @@
                         </thead>
                         <tbody class="text-sm">${rowsHtml}</tbody>
                     </table>
-                </div>`;
+                </div>`);
         }
 
         window.deleteMatch = function(matchId) {
@@ -3817,10 +3950,10 @@
             State.editMatchId = matchId; 
             const t1Select = document.getElementById('edit-match-team1');
             const t2Select = document.getElementById('edit-match-team2');
-            t1Select.innerHTML = ''; t2Select.innerHTML = '';
+            window.clearEl(t1Select); window.clearEl(t2Select);
             State.teams.forEach(t => {
                 const opt = `<option value="${window.escapeHTML(t.id)}">${window.escapeHTML(t.name)} (${window.escapeHTML(t.status)})</option>`;
-                t1Select.innerHTML += opt; t2Select.innerHTML += opt;
+                window.appendSafeHTML(t1Select, opt); window.appendSafeHTML(t2Select, opt);
             });
             t1Select.value = match.team1.id; t2Select.value = match.team2.id;
             document.getElementById('editMatchModal').classList.remove('hidden');
@@ -3845,9 +3978,9 @@
         function renderPublicFixtures() {
             const list = document.getElementById('public-fixtures-list');
             if (!list) return;
-            list.innerHTML = '';
+            window.clearEl(list);
             if (State.matches.length === 0) {
-                list.innerHTML = `<p class="text-gray-500 text-center py-6 font-semibold">খেলার সূচি (Schedules) শীঘ্রই প্রকাশ করা হবে।</p>`;
+                window.setSafeHTML(list, `<p class="text-gray-500 text-center py-6 font-semibold">খেলার সূচি (Schedules) শীঘ্রই প্রকাশ করা হবে।</p>`);
                 return;
             }
             const liveCnt = State.matches.filter(m => m.status === 'Live').length;
@@ -3907,7 +4040,7 @@
                     </tr>`;
                 }).join('');
 
-            list.innerHTML = legendBar + `
+            window.setSafeHTML(list, legendBar + `
                 <div class="overflow-x-auto rounded-xl border border-gray-200 shadow-sm">
                     <table class="w-full text-left border-collapse min-w-[640px]">
                         <thead>
@@ -3921,7 +4054,7 @@
                         </thead>
                         <tbody class="text-sm">${rowsHtml}</tbody>
                     </table>
-                </div>`;
+                </div>`);
         }
 
         window.showPublicTeam = function(matchId, teamIndex) {
@@ -3930,11 +4063,11 @@
             document.getElementById('pub-modal-teamName').innerText = team.name;
             document.getElementById('pub-modal-address').innerText = team.address;
             document.getElementById('pub-modal-head').innerText = team.head;
-            document.getElementById('pub-modal-players').innerHTML = team.players.map(p => {
+            window.setSafeHTML(document.getElementById('pub-modal-players'), team.players.map(p => {
                 let displayName = getDisplayName(p, team);
                 let bgClass = displayName === 'XXXXXX' ? 'bg-gray-100 text-gray-500 border-gray-200' : 'bg-emerald-50 text-emerald-800 border-emerald-100';
                 return `<div class="${bgClass} px-2 py-1 rounded text-xs font-bold border">${window.escapeHTML(displayName)}</div>`;
-            }).join('');
+            }).join(''));
             document.getElementById('publicTeamModal').classList.remove('hidden');
         };
 
@@ -4013,13 +4146,13 @@
             if (confirmBox) confirmBox.classList.add('hidden');
 
             const btnsWrap = document.getElementById('abandoned-manual-btns');
-            btnsWrap.innerHTML = `
+            window.setSafeHTML(btnsWrap, `
                 <button type="button" onclick="selectAbandonedTossWinner('${window.escapeJsString(t1.id)}')" class="p-3 bg-indigo-50 hover:bg-indigo-100 border-2 border-indigo-300 rounded-xl font-extrabold text-xs text-indigo-950 transition">
                     <i class="ph-fill ph-trophy text-amber-500"></i> ${window.escapeHTML(t1.name)}
                 </button>
                 <button type="button" onclick="selectAbandonedTossWinner('${window.escapeJsString(t2.id)}')" class="p-3 bg-indigo-50 hover:bg-indigo-100 border-2 border-indigo-300 rounded-xl font-extrabold text-xs text-indigo-950 transition">
                     <i class="ph-fill ph-trophy text-amber-500"></i> ${window.escapeHTML(t2.name)}
-                </button>`;
+                </button>`);
 
             document.getElementById('abandonedTossModal').classList.remove('hidden');
         };
@@ -4144,7 +4277,7 @@
 
             const btnsWrap = document.getElementById('walkover-team-btns');
             if (btnsWrap) {
-                btnsWrap.innerHTML = `
+                window.setSafeHTML(btnsWrap, `
                     <button type="button" id="wo-btn-${window.escapeHtmlAttr(t1.id)}" onclick="selectWalkoverWinner('${window.escapeJsString(t1.id)}')" class="p-3.5 bg-purple-50 hover:bg-purple-100 border-2 border-purple-300 rounded-xl font-extrabold text-xs text-purple-950 transition flex flex-col items-center gap-1">
                         <i class="ph-fill ph-trophy text-amber-500 text-2xl"></i>
                         <span>${window.escapeHTML(t1.name)}</span>
@@ -4154,7 +4287,7 @@
                         <i class="ph-fill ph-trophy text-amber-500 text-2xl"></i>
                         <span>${window.escapeHTML(t2.name)}</span>
                         <span class="text-[10px] font-bold text-purple-600">Walkover জয়ী</span>
-                    </button>`;
+                    </button>`);
             }
             document.getElementById('walkoverModal').classList.remove('hidden');
         };
@@ -4243,9 +4376,9 @@
             const sel = document.getElementById('score-match-select');
             if (!sel) return;
             const prevVal = sel.value;
-            sel.innerHTML = '<option value="">Select a match...</option>';
+            window.setSafeHTML(sel, '<option value="">Select a match...</option>');
             State.matches.filter(m => m.status !== 'Completed').forEach(m => {
-                sel.innerHTML += `<option value="${window.escapeHTML(m.id)}">${window.escapeHTML(m.team1.name)} vs ${window.escapeHTML(m.team2.name)}</option>`;
+                window.appendSafeHTML(sel, `<option value="${window.escapeHTML(m.id)}">${window.escapeHTML(m.team1.name)} vs ${window.escapeHTML(m.team2.name)}</option>`);
             });
             if (prevVal && State.matches.some(m => m.id === prevVal && m.status !== 'Completed')) sel.value = prevVal;
             else if (prevVal) setupMatchContext();
@@ -4257,11 +4390,11 @@
             if (!t1Sel || !t2Sel) return;
             const prev1 = t1Sel.value; const prev2 = t2Sel.value;
             const approvedTeams = State.teams.filter(t => t.status === 'Approved' || String(t.status || '').includes('Paid'));
-            t1Sel.innerHTML = '<option value="">টিম ১ সিলেক্ট করুন...</option>';
-            t2Sel.innerHTML = '<option value="">টিম ২ সিলেক্ট করুন...</option>';
+            window.setSafeHTML(t1Sel, '<option value="">টিম ১ সিলেক্ট করুন...</option>');
+            window.setSafeHTML(t2Sel, '<option value="">টিম ২ সিলেক্ট করুন...</option>');
             approvedTeams.forEach(t => {
                 const opt = `<option value="${window.escapeHTML(t.id)}">${window.escapeHTML(t.name)}</option>`;
-                t1Sel.innerHTML += opt; t2Sel.innerHTML += opt;
+                window.appendSafeHTML(t1Sel, opt); window.appendSafeHTML(t2Sel, opt);
             });
             if (prev1 && approvedTeams.some(t => t.id === prev1)) t1Sel.value = prev1;
             if (prev2 && approvedTeams.some(t => t.id === prev2)) t2Sel.value = prev2;
@@ -4276,9 +4409,9 @@
             const prevW = wSel.value;
             const team1 = State.teams.find(t => t.id === t1Id);
             const team2 = State.teams.find(t => t.id === t2Id);
-            wSel.innerHTML = '<option value="">টসে জয়ী দল নির্বাচন করুন...</option>';
-            if (team1) wSel.innerHTML += `<option value="${window.escapeHTML(team1.id)}">${window.escapeHTML(team1.name)}</option>`;
-            if (team2 && team2.id !== t1Id) wSel.innerHTML += `<option value="${window.escapeHTML(team2.id)}">${window.escapeHTML(team2.name)}</option>`;
+            window.setSafeHTML(wSel, '<option value="">টসে জয়ী দল নির্বাচন করুন...</option>');
+            if (team1) window.appendSafeHTML(wSel, `<option value="${window.escapeHTML(team1.id)}">${window.escapeHTML(team1.name)}</option>`);
+            if (team2 && team2.id !== t1Id) window.appendSafeHTML(wSel, `<option value="${window.escapeHTML(team2.id)}">${window.escapeHTML(team2.name)}</option>`);
             if (prevW && (prevW === t1Id || prevW === t2Id)) wSel.value = prevW;
             window.updateManualTossDisplay();
         };
@@ -4288,9 +4421,9 @@
             const banner = document.getElementById('toss-result-banner');
             if (!wSel || !banner) return;
             const winId = wSel.value;
-            if (!winId) { banner.innerHTML = 'দুটি টিম সিলেক্ট করে টসে জয়ী দল ম্যানুয়ালি নির্বাচন করুন।'; return; }
+            if (!winId) { window.setSafeHTML(banner, 'দুটি টিম সিলেক্ট করে টসে জয়ী দল ম্যানুয়ালি নির্বাচন করুন।'); return; }
             const winName = wSel.options[wSel.selectedIndex]?.text || '';
-            banner.innerHTML = `<span class="text-emerald-700 font-black text-base">টসে জয়ী : ${window.escapeHTML(winName)}</span>`;
+            window.setSafeHTML(banner, `<span class="text-emerald-700 font-black text-base">টসে জয়ী : ${window.escapeHTML(winName)}</span>`);
             if (State.isLoggedIn && db) {
                 const t1Id = document.getElementById('toss-team1')?.value || '';
                 const t2Id = document.getElementById('toss-team2')?.value || '';
@@ -4307,14 +4440,14 @@
             const t1Sel = document.getElementById('toss-team1');
             const t2Sel = document.getElementById('toss-team2');
             if (t1Sel && t2Sel) {
-                if (!Array.from(t1Sel.options).some(o => o.value === match.team1.id)) t1Sel.innerHTML += `<option value="${window.escapeHTML(match.team1.id)}">${window.escapeHTML(match.team1.name)}</option>`;
-                if (!Array.from(t2Sel.options).some(o => o.value === match.team2.id)) t2Sel.innerHTML += `<option value="${window.escapeHTML(match.team2.id)}">${window.escapeHTML(match.team2.name)}</option>`;
+                if (!Array.from(t1Sel.options).some(o => o.value === match.team1.id)) window.appendSafeHTML(t1Sel, `<option value="${window.escapeHTML(match.team1.id)}">${window.escapeHTML(match.team1.name)}</option>`);
+                if (!Array.from(t2Sel.options).some(o => o.value === match.team2.id)) window.appendSafeHTML(t2Sel, `<option value="${window.escapeHTML(match.team2.id)}">${window.escapeHTML(match.team2.name)}</option>`);
                 t1Sel.value = match.team1.id; t2Sel.value = match.team2.id;
             }
             const wSel = document.getElementById('toss-winner');
             if (wSel) {
                 const prevWinner = wSel.value;
-                wSel.innerHTML = `<option value="">টসে জয়ী দল নির্বাচন করুন...</option><option value="${window.escapeHTML(match.team1.id)}">${window.escapeHTML(match.team1.name)}</option><option value="${window.escapeHTML(match.team2.id)}">${window.escapeHTML(match.team2.name)}</option>`;
+                window.setSafeHTML(wSel, `<option value="">টসে জয়ী দল নির্বাচন করুন...</option><option value="${window.escapeHTML(match.team1.id)}">${window.escapeHTML(match.team1.name)}</option><option value="${window.escapeHTML(match.team2.id)}">${window.escapeHTML(match.team2.name)}</option>`);
                 if (prevWinner && (prevWinner === match.team1.id || prevWinner === match.team2.id)) wSel.value = prevWinner;
             }
             window.updateManualTossDisplay();
@@ -4667,7 +4800,7 @@
             State.currentSummaryMatch = match;
             const host = document.getElementById('summary-a4-preview-host');
             if (host) {
-                host.innerHTML = window.buildMatchSummaryA4HTML(match);
+                window.setSafeHTML(host, window.buildMatchSummaryA4HTML(match));
                 window.fitElementInsideA4(host.querySelector('#a4-summary-border'), host.querySelector('#a4-summary-body'), host.querySelector('#a4-summary-footer'));
             }
             document.getElementById('admin-view').classList.add('hidden');
@@ -4693,7 +4826,7 @@
                 if (document.fonts && document.fonts.ready) await document.fonts.ready;
                 wrapper = document.createElement('div');
                 wrapper.style.position = 'fixed'; wrapper.style.left = '-99999px'; wrapper.style.top = '0';
-                wrapper.innerHTML = window.buildMatchSummaryA4HTML(match);
+                window.setSafeHTML(wrapper, window.buildMatchSummaryA4HTML(match));
                 document.body.appendChild(wrapper);
 
                 window.fitElementInsideA4(wrapper.querySelector('#a4-summary-border'), wrapper.querySelector('#a4-summary-body'), wrapper.querySelector('#a4-summary-footer'));
@@ -4950,8 +5083,8 @@
 
             if(document.getElementById('sc-total-score')) {
                 const sSel = document.getElementById('sc-striker-select'); const rSel = document.getElementById('sc-runner-select'); const bSel = document.getElementById('sc-bowler-select');
-                sSel.innerHTML = '<option value="">Select...</option>'; 
-                rSel.innerHTML = '<option value="">Select...</option>';
+                window.setSafeHTML(sSel, '<option value="">Select...</option>'); 
+                window.setSafeHTML(rSel, '<option value="">Select...</option>');
                 
                 batPlayers.forEach(p => { 
                     const isOut = !!(lm.batterStats && lm.batterStats[p] && lm.batterStats[p].isOut);
@@ -4961,15 +5094,15 @@
                     const pVal = window.escapeHtmlAttr(p);
                     if (isOut && !isStriker && !isRunner) {
                         const opt = `<option value="${pVal}" disabled class="text-red-500 bg-red-50 italic">${pDisp} (Out)</option>`; 
-                        sSel.innerHTML += opt; rSel.innerHTML += opt; 
+                        window.appendSafeHTML(sSel, opt); window.appendSafeHTML(rSel, opt); 
                     } else {
-                        sSel.innerHTML += `<option value="${pVal}" ${isRunner ? 'disabled' : ''}>${pDisp}${isRunner ? ' (Runner)' : ''}</option>`;
-                        rSel.innerHTML += `<option value="${pVal}" ${isStriker ? 'disabled' : ''}>${pDisp}${isStriker ? ' (Striker)' : ''}</option>`;
+                        window.appendSafeHTML(sSel, `<option value="${pVal}" ${isRunner ? 'disabled' : ''}>${pDisp}${isRunner ? ' (Runner)' : ''}</option>`);
+                        window.appendSafeHTML(rSel, `<option value="${pVal}" ${isStriker ? 'disabled' : ''}>${pDisp}${isStriker ? ' (Striker)' : ''}</option>`);
                     }
                 });
                 sSel.value = lm.striker.name || ''; rSel.value = lm.runner.name || '';
 
-                bSel.innerHTML = '<option value="">Select Bowler...</option>';
+                window.setSafeHTML(bSel, '<option value="">Select Bowler...</option>');
                 let bowlerRulesList = lm.isSuperOver ? [{bowlers: 11, overs: 1}] : ((Array.isArray(State.settings.bowlerRules) && State.settings.bowlerRules.length > 0) ? State.settings.bowlerRules : [{bowlers: 11, overs: 'unlimited'}]);
                 let allowedLimits = [];
                 bowlerRulesList.forEach(r => {
@@ -5003,8 +5136,8 @@
                     const isCurrentBowler = lm.bowler.name === p;
                     const pDisp = window.escapeHtmlAttr(getDisplayName(p, lm.bowlTeam));
                     const pVal = window.escapeHtmlAttr(p);
-                    if (!canBowl && !isCurrentBowler) bSel.innerHTML += `<option value="${pVal}" disabled class="text-gray-400 bg-gray-100 italic">${pDisp} (Limit Reached: ${Math.floor(bBalls/6)}.${bBalls%6} Ov)</option>`;
-                    else bSel.innerHTML += `<option value="${pVal}">${pDisp} (${Math.floor(bBalls/6)}.${bBalls%6} Ov)</option>`;
+                    if (!canBowl && !isCurrentBowler) window.appendSafeHTML(bSel, `<option value="${pVal}" disabled class="text-gray-400 bg-gray-100 italic">${pDisp} (Limit Reached: ${Math.floor(bBalls/6)}.${bBalls%6} Ov)</option>`);
+                    else window.appendSafeHTML(bSel, `<option value="${pVal}">${pDisp} (${Math.floor(bBalls/6)}.${bBalls%6} Ov)</option>`);
                 });
                 bSel.value = lm.bowler.name || '';
 
@@ -5016,13 +5149,13 @@
                 document.getElementById('sc-runner-run').innerText = lm.runner.runs; document.getElementById('sc-runner-ball').innerText = lm.runner.balls;
                 document.getElementById('sc-bowler-runs').innerText = lm.bowler.runs; document.getElementById('sc-bowler-wkts').innerText = lm.bowler.wickets;
                 document.getElementById('sc-bowler-overs').innerText = `${Math.floor(lm.bowler.balls / 6)}.${lm.bowler.balls % 6}`;
-                document.getElementById('sc-this-over').innerHTML = lm.currentOver.join('') || '<span class="text-sm font-normal text-gray-400">Start over...</span>';
+                window.setSafeHTML(document.getElementById('sc-this-over'), lm.currentOver.join('') || '<span class="text-sm font-normal text-gray-400">Start over...</span>');
                 
                 const badge = document.getElementById('sc-innings-badge');
                 const innLabel = lm.isSuperOver ? `⚡ SUPER OVER (${lm.innings === 2 ? '2nd' : '1st'})` : (lm.innings === 2 ? "2nd Innings" : "1st Innings");
                 if(lm.innings === 2) { badge.innerText = innLabel; badge.className = "ml-2 bg-indigo-500 text-white text-[10px] px-2 py-1 rounded font-black uppercase"; document.getElementById('end-innings-btn').classList.add('hidden'); } 
                 else { badge.innerText = innLabel; badge.className = lm.isSuperOver ? "ml-2 bg-amber-400 text-amber-950 text-[10px] px-2 py-1 rounded font-black uppercase" : "ml-2 bg-yellow-500 text-yellow-900 text-[10px] px-2 py-1 rounded font-black uppercase"; document.getElementById('end-innings-btn').classList.remove('hidden'); }
-                document.getElementById('sc-target-admin-container').innerHTML = targetHtmlAdmin;
+                window.setSafeHTML(document.getElementById('sc-target-admin-container'), targetHtmlAdmin);
 
                 // Toggle Score Lock & Manual Winner Decision Buttons when Draw + No Super Over is chosen
                 const manualPanel = document.getElementById('manual-winner-decision-panel');
@@ -5035,7 +5168,7 @@
                     }
                     if (manualPanel && manualBtnsWrap) {
                         manualPanel.classList.remove('hidden');
-                        manualBtnsWrap.innerHTML = `
+                        window.setSafeHTML(manualBtnsWrap, `
                             <div class="bg-white p-4 rounded-xl border-2 border-emerald-400 flex flex-col items-center justify-between gap-2 shadow-sm">
                                 <div class="font-black text-base text-gray-900 uppercase">${window.escapeHTML(lm.batTeam.name)}</div>
                                 <button type="button" onclick="declareManualTieWinner('${window.escapeJsString(lm.batTeam.id)}')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-lg shadow flex items-center justify-center gap-1.5 text-sm">
@@ -5047,7 +5180,7 @@
                                 <button type="button" onclick="declareManualTieWinner('${window.escapeJsString(lm.bowlTeam.id)}')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-lg shadow flex items-center justify-center gap-1.5 text-sm">
                                     <i class="ph-fill ph-trophy"></i> বিজয়ী ঘোষণা করুন
                                 </button>
-                            </div>`;
+                            </div>`);
                     }
                 } else {
                     if (keypadWrap) {
@@ -5061,7 +5194,7 @@
             const tossInfoHtml = lm.tossWinnerName ? `<div class="text-[11px] font-bold text-amber-300 mt-1">টসে জয়ী : ${window.escapeHTML(lm.tossWinnerName)}</div>` : '';
             const pubInnBadge = lm.isSuperOver ? `⚡ SUPER OVER (${lm.innings === 2 ? '2nd' : '1st'})` : (lm.innings === 2 ? '2nd Innings' : '1st Innings');
 
-            document.getElementById('public-live-scoreboard').innerHTML = `
+            window.setSafeHTML(document.getElementById('public-live-scoreboard'), `
                 <div class="bg-gray-900 text-white rounded-xl p-6 shadow-2xl relative flex flex-col h-full w-full">
                     <div class="absolute top-0 left-0 w-full h-1 bg-red-500 rounded-t-xl"></div>
                     <div class="flex flex-wrap justify-between items-center border-b border-gray-700 pb-4 mb-4 gap-2">
@@ -5098,7 +5231,7 @@
                             <div class="flex gap-1 flex-wrap text-sm score-digit">${lm.currentOver.length > 0 ? lm.currentOver.join('') : '<span class="text-gray-600">.</span>'}</div>
                         </div>
                     </div>
-                </div>`;
+                </div>`);
             window.updateFrontLiveScoreBanner();
             window.maybeShowLiveFullscreenHint();
         }
@@ -5108,12 +5241,12 @@
             const t2 = document.getElementById('manual-match-t2');
             if(!t1 || !t2) return;
             const prev1 = t1.value; const prev2 = t2.value;
-            t1.innerHTML = '<option value="">Select Team 1...</option>';
-            t2.innerHTML = '<option value="">Select Team 2...</option>';
+            window.setSafeHTML(t1, '<option value="">Select Team 1...</option>');
+            window.setSafeHTML(t2, '<option value="">Select Team 2...</option>');
             const approvedTeams = State.teams.filter(t => t.status === 'Approved' || String(t.status || '').includes('Paid'));
             approvedTeams.forEach(t => {
                 const opt = `<option value="${window.escapeHTML(t.id)}">${window.escapeHTML(t.name)}</option>`;
-                t1.innerHTML += opt; t2.innerHTML += opt;
+                window.appendSafeHTML(t1, opt); window.appendSafeHTML(t2, opt);
             });
             if (prev1 && approvedTeams.some(t => t.id === prev1)) t1.value = prev1;
             if (prev2 && approvedTeams.some(t => t.id === prev2)) t2.value = prev2;
@@ -5196,17 +5329,17 @@
 
             const backendUrl = window.getEffectiveBackendUrl();
             const btn = document.getElementById('login-submit-btn');
-            const origHtml = btn ? btn.innerHTML : 'Login';
+            const origNodes = btn ? window.snapshotElNodes(btn) : null;
 
             let isVerified = false;
             try {
-                if (btn) { btn.innerHTML = '<i class="ph ph-spinner animate-spin"></i> সার্ভার থেকে যাচাই হচ্ছে...'; btn.disabled = true; }
+                if (btn) { window.setSafeHTML(btn, '<i class="ph ph-spinner animate-spin"></i> সার্ভার থেকে যাচাই হচ্ছে...'); btn.disabled = true; }
                 const res = await fetch(backendUrl, {
                     method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify({ action: 'adminLogin', username: u, password: p })
                 });
                 const data = await res.json();
-                if (btn) { btn.innerHTML = origHtml; btn.disabled = false; }
+                if (btn) { window.restoreElNodes(btn, origNodes, 'Submit'); btn.disabled = false; }
                 if (data && data.verified) {
                     isVerified = true;
                     if (data.razorpayKeyId) {
@@ -5216,7 +5349,7 @@
                     }
                 } else return showToast(data.error || "ইউজারনেম বা পাসওয়ার্ড মেলেনি!", true);
             } catch (err) {
-                if (btn) { btn.innerHTML = origHtml; btn.disabled = false; }
+                if (btn) { window.restoreElNodes(btn, origNodes, 'Submit'); btn.disabled = false; }
                 return showToast("Google Apps Script সার্ভারে সংযোগ করা যায়নি!", true);
             }
 
@@ -5258,10 +5391,10 @@
         window.downloadSummaryPDF = async function() {
             if (!State.currentSummaryMatch) return showToast("ম্যাচ সামারি পাওয়া যায়নি!", true);
             const btn = document.getElementById('summary-download-btn');
-            const originalText = btn ? btn.innerHTML : 'Download Summary PDF (A4)';
-            if (btn) { btn.innerHTML = '<i class="ph ph-spinner animate-spin"></i> Downloading...'; btn.disabled = true; }
+            const originalNodes = btn ? window.snapshotElNodes(btn) : null;
+            if (btn) { window.setSafeHTML(btn, '<i class="ph ph-spinner animate-spin"></i> Downloading...'); btn.disabled = true; }
             await window.generateMatchSummaryPDF(State.currentSummaryMatch);
-            if (btn) { btn.innerHTML = originalText; btn.disabled = false; }
+            if (btn) { window.restoreElNodes(btn, originalNodes, 'Verify & Complete'); btn.disabled = false; }
         };
         
         window.downloadReceiptPDF = async function() {
@@ -5271,23 +5404,23 @@
             const isPaid = String(team.status || '').includes('Paid') || team.status === 'Approved' || (parseInt(State.settings.entryFee) || 0) === 0;
             if (!isPaid && !State.isLoggedIn) return showToast("পেমেন্ট সফল না হওয়া পর্যন্ত PDF ডাউনলোড করা যাবে না!", true);
             const btn = document.getElementById('receipt-download-btn');
-            const originalText = btn ? btn.innerHTML : 'Download PDF';
-            if (btn) { btn.innerHTML = '<i class="ph ph-spinner animate-spin"></i> Downloading...'; btn.disabled = true; }
+            const originalNodes = btn ? window.snapshotElNodes(btn) : null;
+            if (btn) { window.setSafeHTML(btn, '<i class="ph ph-spinner animate-spin"></i> Downloading...'); btn.disabled = true; }
             await generateCricketVectorPDF(team);
-            if (btn) { btn.innerHTML = originalText; btn.disabled = false; }
+            if (btn) { window.restoreElNodes(btn, originalNodes, 'Verify & Complete'); btn.disabled = false; }
         };
         
         window.renderPublicParticipants = function() {
             const list = document.getElementById('public-participants-list');
             if (!list) return;
-            list.innerHTML = '';
+            window.clearEl(list);
             const validTeams = State.teams.filter(t => t.status === 'Approved' || String(t.status || '').includes('Paid'));
             if(validTeams.length === 0) {
-                list.innerHTML = `<tr><td colspan="3" class="p-4 text-center text-gray-500 font-bold">এখনো কোনো পেমেন্ট-ভেরিফাইড দল নথিভুক্ত হয়নি।</td></tr>`;
+                window.setSafeHTML(list, `<tr><td colspan="3" class="p-4 text-center text-gray-500 font-bold">এখনো কোনো পেমেন্ট-ভেরিফাইড দল নথিভুক্ত হয়নি।</td></tr>`);
                 return;
             }
             validTeams.forEach(t => {
-                list.innerHTML += `
+                window.appendSafeHTML(list, `
                     <tr class="border-b hover:bg-gray-50 transition">
                         <td class="p-3 font-bold text-gray-700">${window.escapeHTML(t.regNo || t.id)}</td>
                         <td class="p-3 font-bold text-emerald-700 uppercase">${window.escapeHTML(t.name)}</td>
@@ -5296,7 +5429,7 @@
                                 <i class="ph ph-file-pdf"></i> অফিশিয়াল পিডিএফ (PDF)
                             </button>
                         </td>
-                    </tr>`;
+                    </tr>`);
             });
         };
 
@@ -5333,14 +5466,14 @@
         window.renderBowlerRules = function() {
             const container = document.getElementById('bowler-rules-container');
             if(!container) return;
-            container.innerHTML = '';
+            window.clearEl(container);
             let calcText = []; let totalOvers = 0; let hasUnlimited = false;
             const rules = State.settings.bowlerRules || [{bowlers: 3, overs: 2}, {bowlers: 2, overs: 1}];
             rules.forEach((r, i) => {
                 const bCount = r.bowlers; const oLimit = r.overs;
                 if(oLimit === 'unlimited') { calcText.push(`${bCount} জন × নো লিমিট`); hasUnlimited = true; }
                 else { calcText.push(`${bCount}×${oLimit}`); totalOvers += (parseInt(bCount) * parseInt(oLimit)); }
-                container.innerHTML += `
+                window.appendSafeHTML(container, `
                 <div class="flex gap-2 items-center bg-white p-2 rounded border shadow-sm">
                     <select onchange="updateBowlerRule(${i}, 'bowlers', this.value)" class="input-field !py-1 !px-2 text-sm flex-1">
                         ${[1,2,3,4,5,6,7,8,9,10,11].map(n => `<option value="${n}" ${bCount == n ? 'selected' : ''}>${n} জন বোলার</option>`).join('')}
@@ -5351,7 +5484,7 @@
                         <option value="unlimited" ${oLimit === 'unlimited' ? 'selected' : ''}>নো লিমিট</option>
                     </select>
                     <button type="button" onclick="removeBowlerRuleRow(${i})" class="bg-red-100 text-red-600 p-1.5 rounded hover:bg-red-200"><i class="ph ph-trash"></i></button>
-                </div>`;
+                </div>`);
             });
             document.getElementById('bowler-rules-calc').innerText = "হিসাব: " + (calcText.join(' + ') || '0');
             document.getElementById('bowler-rules-total').innerText = hasUnlimited ? 'আনলিমিটেড' : totalOvers;
@@ -5366,13 +5499,13 @@
         window.openBallCorrectionModal = function() {
             if (!State.liveMatch || !State.liveMatch.history || State.liveMatch.history.length === 0) return showToast("সংশোধন করার মতো কোনো বল এখনো এন্ট্রি করা হয়নি।", true);
             const list = document.getElementById('ball-correction-list');
-            list.innerHTML = '<div class="text-xs font-bold text-amber-800 bg-amber-50 p-2.5 rounded border border-amber-200 mb-2">যে বলটিতে ভুল হয়েছে সেটির নতুন রান/অপশন সিলেক্ট করে <b>সংশোধন করুন</b> বাটনে ক্লিক করুন:</div>';
+            window.setSafeHTML(list, '<div class="text-xs font-bold text-amber-800 bg-amber-50 p-2.5 rounded border border-amber-200 mb-2">যে বলটিতে ভুল হয়েছে সেটির নতুন রান/অপশন সিলেক্ট করে <b>সংশোধন করুন</b> বাটনে ক্লিক করুন:</div>');
             const hist = State.liveMatch.history;
             for (let idx = 0; idx < hist.length; idx++) {
                 let snap = {}; try { snap = JSON.parse(hist[idx]); } catch(e) { continue; }
                 const meta = snap._ballMeta || { overBall: `0.${idx+1}`, runs: 0, type: 'RUN', striker: '-', bowler: '-' };
                 const badgeText = meta.type === 'RUN' ? `${meta.runs} রান` : (meta.type === 'WICKET' ? `WICKET (${meta.runs} রান)` : `${meta.type}${meta.runs > 0 ? '+'+meta.runs : ''}`);
-                list.innerHTML += `
+                window.appendSafeHTML(list, `
                 <div class="flex flex-wrap items-center justify-between gap-2 bg-gray-50 p-3 rounded-lg border border-gray-200">
                     <div>
                         <span class="bg-amber-600 text-white text-xs font-black px-2 py-0.5 rounded mr-1.5">${toBengaliDigits(idx + 1)} নং</span>
@@ -5394,7 +5527,7 @@
                         <button type="button" onclick="applyBallCorrection(${idx})" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded text-xs font-bold">সংশোধন করুন</button>
                         <button type="button" onclick="revertToBall(${idx})" class="bg-red-100 hover:bg-red-200 text-red-700 px-2.5 py-1.5 rounded text-xs font-bold">মুছুন</button>
                     </div>
-                </div>`;
+                </div>`);
             }
             document.getElementById('ballCorrectionModal').classList.remove('hidden');
         };
@@ -5521,7 +5654,7 @@
         }
 
         window.openStream1440x780 = function() {
-            document.getElementById('stream-1440-body').innerHTML = buildStream1440HTML(State.liveMatch);
+            window.setSafeHTML(document.getElementById('stream-1440-body'), buildStream1440HTML(State.liveMatch));
             document.getElementById('streamOverlayModal').classList.remove('hidden');
         };
         window.buildStream1440HTML = buildStream1440HTML;
@@ -5912,7 +6045,7 @@
 
                 wrapper = document.createElement('div');
                 wrapper.style.position = 'fixed'; wrapper.style.left = '-99999px'; wrapper.style.top = '0';
-                wrapper.innerHTML = `
+                window.setSafeHTML(wrapper, `
                 <div id="a4-pdf-page" style="width:794px;height:1123px;${bgCss}color:#0f172a;font-family:'Hind Siliguri',sans-serif;box-sizing:border-box;overflow:hidden;">
                     <div id="a4-pdf-border" style="width:100%;height:100%;${letterheadB64 ? '' : 'border:2px solid #0f172a;padding:22px 26px;'}box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;">
                         <div id="a4-pdf-top-body" style="overflow:visible;">
@@ -5958,7 +6091,7 @@
                             </div>
                         </div>
                     </div>
-                </div>`;
+                </div>`);
                 document.body.appendChild(wrapper);
 
                 window.fitElementInsideA4(wrapper.querySelector('#a4-pdf-border'), wrapper.querySelector('#a4-pdf-top-body'), wrapper.querySelector('#a4-pdf-footer'));
